@@ -48,9 +48,9 @@ Stated by Rotem on 2026-09-15 for the controls sidebar; the sizes restated on 20
 | Hover | the container fills with the icon button hover colour, and the icon's line turns the icon line hover colour, both fading in by A1 (the line, Rotem, 2026-09-19) |
 | Name | every icon button carries its name and its key as a title, so it has a name without its text |
 
-Used by: the controls sidebar down the left edge of the editor, the eight tools. Highlight, Copy
+Used by: the controls sidebar down the left edge of the editor, the nine tools. Highlight, Copy
 and Save As left it on 2026-09-18 (Rotem); Copy and Save As stay on their keys. The colour
-picker joined it the same day.
+picker joined it the same day, and the line on 2026-11-28.
 
 ### Button group
 
@@ -245,6 +245,19 @@ its hash; the picture's own pixel, whatever note lies over it; a see-through pix
 shows, over the app background; a click off the picture copies nothing and keeps the tool;
 the line "copied #2D41D7 to the clipboard" where a copy of the picture says its own; it
 works over a file only viewed and makes no document for it.
+
+### Line
+
+Stated by Rotem on 2026-11-28 for the left sidebar.
+
+| Part | Value |
+|---|---|
+| Use | a drag draws a plain line from one end to the other: the arrow, without the arrowhead |
+| Where | a button in the controls sidebar, right under the arrow's, an icon button like the others |
+
+The rest is not stated yet. Provisional in the page until it is: the arrow's own red,
+`#ff5252`, 4 px thick with round ends; the icon, the arrow's drawing without its head; the
+key N; the tooltip's word, Line; a line drawn puts the tool down, as the arrow does.
 
 ### Capture size bubble
 

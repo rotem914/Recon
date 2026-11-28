@@ -2396,6 +2396,17 @@ Annotate and Copy were settled.
       all of the bar's are provisional, in `project-os/Design.md`. Section I of `--selftest`,
       and the stitcher's own tests. Not built: a way in from the keyboard, a scroll to the
       side, a page scrolled upwards from where it started.
+- [x] S3.8 Line, at Rotem's word on 2026-11-28: a plain line from one end to the other,
+      the arrow without its head, its button in the sidebar under the arrow's. Model:
+      Opus 5, the shape mechanics exist.
+      **Built 2026-11-28, on Fable.** A shape of its own kind beside the arrow, drawn by
+      the same drag as one stroke from where the drag began to where it ended, in the
+      arrow's red and thickness with round ends; selected by a click with a handle at each
+      end, moved whole by a drag, removed by Delete, undone and redone, saved with the
+      notes and back after a restart, in the export layer as it is on screen. A drag
+      shorter than four pixels makes nothing, and a line drawn puts the tool down, as the
+      arrow does. N and the button after Arrow; the key, the icon and the look are
+      provisional. Section 46 of the editor checks.
 - [x] S2.6 Export beyond PNG: Save As offering JPEG beside PNG, the same never-overwrite
       path, the quality fixed rather than asked. Model: Opus 5, the path exists.
       **Built 2026-09-14, on Fable at Rotem's word.** The Save As dialog offers JPEG beside

@@ -2083,7 +2083,7 @@ export async function runChecks(editor, invoke) {
     const buttons = [...controls.querySelectorAll('button')];
     const boxes = buttons.map((b) => b.getBoundingClientRect());
     const iconWidth = (b) => Math.max(...[...b.querySelectorAll('svg')].map((s) => Math.round(s.getBoundingClientRect().width)));
-    check('eight icon buttons, 48 by 48 with a 32 by 32 icon drawn with a 2 px #C3C6CA line, 8 px apart, on 13 px corners, named, with no fill of their own', buttons.length === 8
+    check('nine icon buttons, 48 by 48 with a 32 by 32 icon drawn with a 2 px #C3C6CA line, 8 px apart, on 13 px corners, named, with no fill of their own', buttons.length === 9
       && buttons.every((b) => getComputedStyle(b).borderRadius === '13px')
       && boxes.every((b) => Math.round(b.width) === 48 && Math.round(b.height) === 48)
       && boxes.every((b, i) => i === 0 || Math.round(b.top - boxes[i - 1].bottom) === 8)
@@ -2094,11 +2094,11 @@ export async function runChecks(editor, invoke) {
     check('a hover fills the square with #21222C, fading in by A1: 144 ms, ease-out', !!hoverRule && hoverRule.style.backgroundColor === 'rgb(33, 34, 44)'
       && buttons.every((b) => getComputedStyle(b).transitionProperty === 'background-color' && getComputedStyle(b).transitionDuration === '0.144s' && getComputedStyle(b).transitionTimingFunction === 'ease-out'),
       `${hoverRule && hoverRule.style.backgroundColor}, ${getComputedStyle(buttons[0]).transition}`);
-    // One container around the eight, centred across the sidebar; a tooltip on each button's right (Rotem, 2026-09-15).
+    // One container around the nine, centred across the sidebar; a tooltip on each button's right (Rotem, 2026-09-15).
     const group = document.getElementById('buttons');
     const gbox = group.getBoundingClientRect();
     const stageBottom = Math.round(stage.getBoundingClientRect().bottom);
-    check('one container holds all eight buttons, centred in the sidebar\'s height and across it, the sidebar running from the top bar to the timeline', !!group && group.parentElement === controls && buttons.every((b) => group.contains(b))
+    check('one container holds all nine buttons, centred in the sidebar\'s height and across it, the sidebar running from the top bar to the timeline', !!group && group.parentElement === controls && buttons.every((b) => group.contains(b))
       && Math.abs((gbox.left + gbox.right) / 2 - (cbox.left + cbox.right) / 2) < 0.5 && Math.round(gbox.width) === 48
       && Math.round(cbox.bottom) === stageBottom && Math.abs((gbox.top + gbox.bottom) / 2 - (cbox.top + cbox.bottom) / 2) < 0.5,
       `container ${Math.round(gbox.left)}-${Math.round(gbox.right)} by ${Math.round(gbox.top)}-${Math.round(gbox.bottom)}, centred at ${(gbox.left + gbox.right) / 2},${(gbox.top + gbox.bottom) / 2}; the sidebar ${Math.round(cbox.top)}-${Math.round(cbox.bottom)}, centred at ${(cbox.left + cbox.right) / 2},${(cbox.top + cbox.bottom) / 2}; the stage ends at ${stageBottom}`);
@@ -4736,6 +4736,153 @@ export async function runChecks(editor, invoke) {
     text = await invoke('editor_clipboard_text').catch((err) => `none: ${err}`);
     const store = await invoke('editor_store_list');
     check('a click there copies the HEX the circle showed, and no document is made for the file', /^#[0-9A-F]{6}$/.test(text) && text === shown && model.tool === null && model.mode === 'view' && store.length === storeBefore, `clipboard "${text}", circle "${shown}", mode ${model.mode}, store ${storeBefore} then ${store.length}`);
+  }
+
+  // ---------------------------------------------------------------- 46. the line
+  say('');
+  say('The line (Rotem, 2026-11-28): N or the button under the arrow, then a drag draws a straight line from where it began to where it ended, the arrow without its head; it is selected, moved, deleted, undone, saved and exported as the arrow is');
+  {
+    const stage = editor.stage;
+    await invoke('editor_store_reset');
+    const shot = await invoke('editor_capture_probe', { width: 400, height: 300 });
+    await editor.loadImage(shot);
+    await editor.setZoom(1);
+    const box = () => stage.getBoundingClientRect();
+    const css = (ix, iy) => ({ x: box().left + model.offset.x + ((ix - model.pan.x) * model.zoom) / editor.ratioOf(), y: box().top + model.offset.y + ((iy - model.pan.y) * model.zoom) / editor.ratioOf() });
+    const pointer = (type, target, ix, iy) => {
+      const at = css(ix, iy);
+      target.dispatchEvent(new PointerEvent(type, { pointerId: 16, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: at.x, clientY: at.y, bubbles: true, cancelable: true }));
+    };
+    const press = (init) => { const e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }); window.dispatchEvent(e); return e.defaultPrevented; };
+    // The scene redraws its shapes on every layout, so the element is looked up afresh.
+    const shapeEl = () => model.shapes[0] && document.querySelector(`#arrows [data-shape="${model.shapes[0].id}"]`);
+    const ends = () => model.shapes[0] ? `${model.shapes[0].kind} ${model.shapes[0].a.x},${model.shapes[0].a.y} to ${model.shapes[0].b.x},${model.shapes[0].b.y}` : 'no shape';
+    const isAt = (ax, ay, bx, by) => model.shapes.length === 1 && model.shapes[0].kind === 'line'
+      && model.shapes[0].a.x === ax && model.shapes[0].a.y === ay && model.shapes[0].b.x === bx && model.shapes[0].b.y === by;
+
+    const button = document.querySelector('#tools [data-tool="line"]');
+    const arrowButton = document.querySelector('#tools [data-tool="arrow"]');
+    const bb = button ? button.getBoundingClientRect() : null;
+    const ab = arrowButton.getBoundingClientRect();
+    check('the Line button sits right under the arrow in the sidebar, 8 px below it and before Rectangle, named Line, an icon button like the others',
+      !!button && button.previousElementSibling === arrowButton && button.nextElementSibling.dataset.tool === 'rect' && button.getAttribute('aria-label') === 'Line'
+      && Math.round(bb.top - ab.bottom) === 8 && Math.round(bb.left) === Math.round(ab.left) && Math.round(bb.width) === 48 && Math.round(bb.height) === 48,
+      bb ? `the arrow ends at ${Math.round(ab.bottom)}, the line starts at ${Math.round(bb.top)}` : 'no button');
+    const iconPaths = button ? [...button.querySelectorAll('svg path')].map((p) => p.getAttribute('d')) : [];
+    const arrowPaths = [...arrowButton.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
+    check('its icon is the arrow\'s own line without the head', iconPaths.length === 1 && arrowPaths.length === 2 && iconPaths[0] === arrowPaths[0], `${iconPaths.join(' | ')} against ${arrowPaths.join(' | ')}`);
+
+    button.click();
+    await sleep(0);
+    check('a click on the button puts the line in hand: the button lit, the pointer the crosshair', model.tool === 'line' && button.classList.contains('active') && getComputedStyle(stage).cursor === 'crosshair', `tool ${model.tool}, cursor ${getComputedStyle(stage).cursor}`);
+    button.click();
+    await sleep(0);
+    check('a click on the lit button puts it down', model.tool === null && !button.classList.contains('active'), `tool ${model.tool}`);
+    press({ key: 'n', code: 'KeyN' });
+    check('N picks the line too', model.tool === 'line' && button.classList.contains('active'), `tool ${model.tool}`);
+
+    // The drag: the line follows the pointer while it lasts, and is one step of history at the release.
+    const stepsBefore = model.history.index;
+    pointer('pointerdown', stage, 60, 220);
+    pointer('pointermove', stage, 200, 100);
+    const during = shapeEl() && shapeEl().querySelector('line');
+    check('while the drag lasts the line runs from where it began to the pointer', !!during && during.getAttribute('x1') === '60' && during.getAttribute('y1') === '220' && during.getAttribute('x2') === '200' && during.getAttribute('y2') === '100',
+      during ? `${during.getAttribute('x1')},${during.getAttribute('y1')} to ${during.getAttribute('x2')},${during.getAttribute('y2')}` : 'nothing drawn');
+    pointer('pointermove', stage, 260, 80);
+    pointer('pointerup', stage, 260, 80);
+    check('a drag draws a line from where it began to where it ended, with no callout made, one step of history, and puts the tool down',
+      isAt(60, 220, 260, 80) && model.callouts.length === 0 && model.history.index === stepsBefore + 1 && model.tool === null && !button.classList.contains('active'),
+      `${ends()}, history ${stepsBefore} then ${model.history.index}, tool ${model.tool}`);
+    const drawn = shapeEl();
+    const stroke = drawn && drawn.querySelector('line');
+    check('in the scene it is one stroke from end to end, the arrow\'s red, 4 px, round ends, and no head',
+      !!stroke && drawn.children.length === 1 && !drawn.querySelector('polygon') && !drawn.querySelector('polyline')
+      && stroke.getAttribute('x1') === '60' && stroke.getAttribute('y1') === '220' && stroke.getAttribute('x2') === '260' && stroke.getAttribute('y2') === '80'
+      && stroke.getAttribute('stroke') === '#ff5252' && stroke.getAttribute('stroke-width') === '4' && stroke.getAttribute('stroke-linecap') === 'round',
+      drawn ? drawn.innerHTML : 'not in the scene');
+
+    // The copy, in its own pixels: the middle of the line and its far end are the line's red,
+    // a place beside the end where an arrow's head would lie is empty, and the same place is
+    // painted once the same shape is drawn as an arrow, which is what makes the empty one mean
+    // something.
+    const layerPixels = async () => {
+      const layer = await editor.exportLayer();
+      const bitmap = await createImageBitmap(new Blob([layer.bytes], { type: 'image/png' }));
+      const probe = document.createElement('canvas');
+      probe.width = bitmap.width;
+      probe.height = bitmap.height;
+      const context = probe.getContext('2d', { willReadFrequently: true });
+      context.drawImage(bitmap, 0, 0);
+      const pic = editor.pictureRect();
+      const at = (ix, iy) => [...context.getImageData(ix + model.margin.left - pic.x, iy + model.margin.top - pic.y, 1, 1).data];
+      return { layer, at };
+    };
+    const red = (p) => p[0] > 240 && Math.abs(p[1] - 82) < 12 && Math.abs(p[2] - 82) < 12 && p[3] > 240;
+    const asLine = await layerPixels();
+    const lineMid = asLine.at(160, 150);
+    const lineEnd = asLine.at(259, 80);
+    const lineHead = asLine.at(251, 91);
+    const lineAway = asLine.at(100, 60);
+    model.shapes[0].kind = 'arrow';
+    editor.layoutScene();
+    const asArrow = await layerPixels();
+    const arrowHead = asArrow.at(251, 91);
+    model.shapes[0].kind = 'line';
+    editor.layoutScene();
+    check('the copy carries the line and not the handles: red at its middle and at its far end, nothing away from it',
+      asLine.layer.markup.includes('data-shape') && asLine.layer.markup.includes('<line') && !asLine.layer.markup.includes('<polygon') && !asLine.layer.markup.includes('id="handles"') && !asLine.layer.markup.includes('<circle')
+      && red(lineMid) && red(lineEnd) && lineAway[3] === 0,
+      `middle ${lineMid.join(',')}, end ${lineEnd.join(',')}, away ${lineAway.join(',')}`);
+    check('and no head: the place an arrow\'s head covers is empty in the line\'s copy, and painted when the same shape is an arrow', lineHead[3] === 0 && red(arrowHead),
+      `as a line ${lineHead.join(',')}, as an arrow ${arrowHead.join(',')}`);
+
+    // A click makes nothing, and the tool stays in hand for the drag that will.
+    press({ key: 'n', code: 'KeyN' });
+    pointer('pointerdown', stage, 300, 250);
+    pointer('pointerup', stage, 300, 250);
+    check('a click with the tool makes nothing and keeps it in hand', isAt(60, 220, 260, 80) && model.callouts.length === 0 && model.tool === 'line', `${model.shapes.length} shapes, tool ${model.tool}`);
+    editor.setTool(null);
+
+    // Selected, moved whole, and each of them one step of Ctrl+Z and Ctrl+Shift+Z.
+    pointer('pointerdown', shapeEl(), 160, 150);
+    const circles = [...editor.handles.querySelectorAll('circle')].map((c) => `${c.getAttribute('cx')},${c.getAttribute('cy')}`);
+    check('a click on the line selects it, with a handle at each end', model.selectedShape === model.shapes[0] && circles.length === 2 && circles[0] === '60,220' && circles[1] === '260,80', `handles at ${circles.join(' and ')}`);
+    pointer('pointermove', stage, 180, 170);
+    pointer('pointerup', stage, 180, 170);
+    check('a drag on it moves both ends', isAt(80, 240, 280, 100), ends());
+    press({ key: 'z', code: 'KeyZ', ctrlKey: true });
+    check('Ctrl+Z puts it back where it was drawn', isAt(60, 220, 260, 80), ends());
+    press({ key: 'z', code: 'KeyZ', ctrlKey: true });
+    check('Ctrl+Z again takes the line back', model.shapes.length === 0 && !document.querySelector('#arrows [data-shape]'), ends());
+    press({ key: 'Z', code: 'KeyZ', ctrlKey: true, shiftKey: true });
+    check('Ctrl+Shift+Z draws it again', isAt(60, 220, 260, 80) && !!shapeEl(), ends());
+    press({ key: 'Z', code: 'KeyZ', ctrlKey: true, shiftKey: true });
+    check('and once more moves it again', isAt(80, 240, 280, 100), ends());
+    press({ key: 'z', code: 'KeyZ', ctrlKey: true });
+
+    // Saved with the notes, back after a restart.
+    await editor.saveNow();
+    editor.documents.clear();
+    model.shapes = [];
+    model.image = { width: 0, height: 0, source: '' };
+    await editor.loadImage(await invoke('editor_store_reload'));
+    check('after a restart the line is back from the disk, a line still', isAt(60, 220, 260, 80) && !!shapeEl() && !!shapeEl().querySelector('line') && !shapeEl().querySelector('polygon'), ends());
+
+    // Delete removes the selected line, one step of undo.
+    await editor.setMode('annotate');
+    pointer('pointerdown', shapeEl(), 160, 150);
+    pointer('pointerup', stage, 160, 150);
+    press({ key: 'Delete', code: 'Delete' });
+    check('Delete removes the selected line', model.shapes.length === 0 && model.selectedShape === null && !document.querySelector('#arrows [data-shape]'), ends());
+    press({ key: 'z', code: 'KeyZ', ctrlKey: true });
+    check('Ctrl+Z brings it back', isAt(60, 220, 260, 80) && !!shapeEl(), ends());
+    press({ key: 'Z', code: 'KeyZ', ctrlKey: true, shiftKey: true });
+    check('Ctrl+Shift+Z deletes it again', model.shapes.length === 0, ends());
+
+    model.callouts = [];
+    model.shapes = [];
+    editor.layoutScene();
+    editor.setTool(null);
   }
 
   // ---------------------------------------------------------------- an opened file in the timeline

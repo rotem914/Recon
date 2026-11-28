@@ -416,6 +416,7 @@
     <div id="tools">
       <button type="button" data-tool="callout" aria-label="Callout"><svg viewBox="-2 -3 32 32"><path d="M9.5 1H18.5A8.5 8.5 0 0 1 23.657 16.254L15.5 23.728V18H9.5A8.5 8.5 0 0 1 1 9.5A8.5 8.5 0 0 1 9.5 1Z" stroke-width="2"/></svg></button>
       <button type="button" data-tool="arrow" aria-label="Arrow"><svg viewBox="0 0 20 20"><path d="M4 16L16 4"/><path d="M9 4h7v7"/></svg></button>
+      <button type="button" data-tool="line" aria-label="Line"><svg viewBox="0 0 20 20"><path d="M4 16L16 4"/></svg></button>
       <button type="button" data-tool="rect" aria-label="Rectangle"><svg viewBox="-4 -5 32 32"><rect x="1" y="1" width="22" height="20" rx="4" stroke-width="2"/></svg></button>
       <button type="button" data-tool="text" aria-label="Text"><svg viewBox="0 0 20 20"><path d="M4 4h12M10 4v12M7 16h6"/></svg></button>
       <button type="button" data-tool="blur" aria-label="Blur"><svg viewBox="0 0 20 20"><path d="M10 3c-3 4-5 6.5-5 9a5 5 0 0 0 10 0c0-2.5-2-5-5-9z"/></svg></button>
@@ -1569,6 +1570,10 @@
       const right = { x: base.x + uy * wing, y: base.y - ux * wing };
       return `<g data-shape="${shape.id}"><line x1="${shape.a.x}" y1="${shape.a.y}" x2="${base.x.toFixed(1)}" y2="${base.y.toFixed(1)}" ${stroke} />` +
         `<polygon points="${shape.b.x},${shape.b.y} ${left.x.toFixed(1)},${left.y.toFixed(1)} ${right.x.toFixed(1)},${right.y.toFixed(1)}" fill="#ff5252" stroke="#ff5252" stroke-width="2" stroke-linejoin="round" /></g>`;
+    }
+    // The line (Rotem, 2026-11-28): the arrow without its head, one stroke from end to end.
+    if (shape.kind === 'line') {
+      return `<g data-shape="${shape.id}"><line x1="${shape.a.x}" y1="${shape.a.y}" x2="${shape.b.x}" y2="${shape.b.y}" ${stroke} /></g>`;
     }
     const r = rectOfShape(shape);
     if (shape.kind === 'rect') {
@@ -3140,7 +3145,7 @@
       startPan(event);
       return;
     }
-    if (model.tool === 'arrow' || model.tool === 'rect' || model.tool === 'blur' || model.tool === 'ruler') {
+    if (model.tool === 'arrow' || model.tool === 'line' || model.tool === 'rect' || model.tool === 'blur' || model.tool === 'ruler') {
       const shape = createShape(model.tool, toImage(event));
       drag = { kind: 'draw', shape };
       try { stage.setPointerCapture(event.pointerId); } catch (e) { /* a synthetic pointer */ }
@@ -3452,6 +3457,7 @@
     if (model.image.width && !event.ctrlKey && !event.altKey && !event.metaKey) {
       if (event.code === 'KeyC') { pickTool('callout').catch((err) => console.error('tool', err)); event.preventDefault(); return; }
       if (event.code === 'KeyL') { pickTool('arrow').catch((err) => console.error('tool', err)); event.preventDefault(); return; }
+      if (event.code === 'KeyN') { pickTool('line').catch((err) => console.error('tool', err)); event.preventDefault(); return; } // provisional key
       if (event.code === 'KeyR') { pickTool('rect').catch((err) => console.error('tool', err)); event.preventDefault(); return; }
       if (event.code === 'KeyT') { pickTool('text').catch((err) => console.error('tool', err)); event.preventDefault(); return; }
       if (event.code === 'KeyB') { pickTool('blur').catch((err) => console.error('tool', err)); event.preventDefault(); return; }
