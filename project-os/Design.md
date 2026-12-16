@@ -117,6 +117,7 @@ Stated by Rotem on 2026-09-16 for the timeline's tabs.
 | Tab name | a click on the selected tab's name edits it in place; Enter keeps it |
 | Tab delete | a right press on a tab after Main opens a dropdown with Delete, which deletes it; no × on the tab (Rotem, 2026-09-18, from a × pressed twice) |
 | Tab spacing | two new tabs as far apart as Main and the first new tab (Rotem, 2026-09-18) |
+| Hour | a tab after Main, once entered, goes back to Main by itself one hour later, captures on it not lengthening the hour; the selected tab shows the minutes left after its name (Rotem, 2026-12-14) |
 
 The rest of the tabs' look is not stated yet. Provisional in the page until it is: 32 px tall,
 the top bar title's #cfd4da, 8 px between, the icon button hover colour as the selected tab's
@@ -124,7 +125,8 @@ fill and as the hover; the dropdown in the same fill on the tabs' 10 px corners,
 Delete red under the pointer, opening above the bar at the pointer; the
 bar stops at the middle of the window less 80 px, short of the size text; a name is cut at 240 px with an
 ellipsis, the whole name as the tab's tooltip, so a long one cannot push Main and the plus out of
-the bar (Visual QA 2026-10-06, T3).
+the bar (Visual QA 2026-10-06, T3). The minutes left: 60 min down to 1 min, 14 px in the Settings
+switch knob's #8b9098, 6 px after the name; they widen the selected tab by about 50 px.
 
 ### Done mark
 
