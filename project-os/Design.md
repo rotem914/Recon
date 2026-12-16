@@ -248,16 +248,20 @@ works over a file only viewed and makes no document for it.
 
 ### Line
 
-Stated by Rotem on 2026-11-28 for the left sidebar.
+Stated by Rotem on 2026-11-28 for the left sidebar; the ends and the move on 2026-11-29.
 
 | Part | Value |
 |---|---|
 | Use | a drag draws a plain line from one end to the other: the arrow, without the arrowhead |
 | Where | a button in the controls sidebar, right under the arrow's, an icon button like the others |
+| Ends | each end can be dragged to another place on its own |
+| The line itself | a press on the line moves it whole, as one unit |
 
 The rest is not stated yet. Provisional in the page until it is: the arrow's own red,
 `#ff5252`, 4 px thick with round ends; the icon, the arrow's drawing without its head; the
-key N; the tooltip's word, Line; a line drawn puts the tool down, as the arrow does.
+key N; the tooltip's word, Line; a line drawn puts the tool down, as the arrow does; an end
+is taken within ten screen pixels of it, on the line or around a selected line's handle; an
+end never comes within 4 px of the other.
 
 ### Capture size bubble
 

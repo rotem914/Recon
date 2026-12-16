@@ -147,40 +147,10 @@ task touches. A line in _italics_ means part of that entry no longer holds.
 - 2026-10-19 · The everyday copy re-points Start with Windows to itself at every start, told by its folder's name, `app`.
 - 2026-10-20 · The kit's reply rules take the numbers after Recon's own, 20 on; their numbers are mapped at every update.
 - 2026-10-26 · The second instance raises the editor window itself, with the right the click gave it, and the hand-off message is Recon's own; both outcomes go to the timing log.
+- 2026-11-29 · A line's end is taken by a press near it and by an unpainted hold under its handle, ten screen pixels at any zoom; the drawn handles stay a mark.
+- 2026-12-14 · A tab's hour counts from entering it, on the clock and kept in the tabs' file; the return to Main waits for what is in hand, never for a tab dragged, and a capture past the hour is Main's alone.
 
 ---
-
-## 2026-09-19 · The magnifier is one unit in the host: the page asks for the finished panel and paints it, Rotem's choice of two
-
-### Context
-The zoom circle with the text above it stood in three places, the capture overlay, the Ruler and the Color picker, drawn by two pieces of code: the overlay's in Rust and a copy of it in the page's JavaScript. Every value Rotem tuned had to be changed twice, and the two had already drifted in their comments. He asked for one unit, updated in one place.
-
-### Options
-1. One drawing: the host draws the whole panel for all three, and the page shows the picture.
-2. One list of values handed to the page, the circle still drawn twice.
-
-### Decision
-Option 1, Rotem's, of the two put to him. `host/src/magnifier.rs` holds every number, the layout, the text and the drawing. The overlay hands it the frozen pixels around the pointer and blends the panel onto its window; the page asks `region://?panel&...` with the picture's pixel, the part that may show, its scale and what stands above the circle, and paints the bytes. The answer carries the panel's size, the gap to the pointer and where the circle is, so the page places it and the checks read it without a number of their own. The text is drawn by Windows' text drawing in both, so the bundled Google Sans is unpacked to a .ttf and given to the process alone from memory; its spacing is measured from a digit's own top and the line it stands on, because this face's line is more than twice as tall as its digits.
-
-### Consequences
-A value changes once. In the editor the panel arrives with the host's answer, so it shows a moment after the pointer enters the picture, and a change of its text lands with the next answer. The placing rule, below and right by the gap and flipped at an edge, is still written twice, in `place_panel` and in the page's `placeMag`, since the page must move the panel with every pointer move without waiting; the gap itself comes from the host. The page's own colour picker click still reads its pixel by the older `mag&` request. Revisit if the moment's wait is seen, or if the placing rule ever changes.
-
-
-## 2026-09-19 · Rotem's inspector is in his own builds of Recon only, behind a build switch, never in the public release
-
-### Context
-Rotem wanted his Rocket Inspector extension in his everyday Recon, not only in the demo window of the check build (`f1e3cbf`). A browser extension runs with full reach into the editor's page, and Recon is meant for a public release.
-
-### Options
-1. The product loads whatever folder an environment variable names, in every build. Anyone who can set that variable makes every copy of Recon load their code.
-2. A build switch, `own-extensions`, off by default: only a build made with it has the code at all, and it still needs `RECON_PRODUCT_EXTENSIONS` to name the folder.
-3. The demo window only, as landed.
-
-### Decision
-Option 2, Rotem's GO after the costs were put to him. The variable has a name of its own, not the demo's `RECON_EXTENSIONS`, so setting it for the whole user never keeps a session's demo run open. The window gets a profile of its own, `%LOCALAPPDATA%\Recon\webview-ext`: WebView2 refuses a second process on one profile whose options differ (documented, not measured here), and the check runs use the default profile while his Recon is open.
-
-### Consequences
-The release Rotem runs is built with `--features own-extensions` (`project-os/Workflow.md` step 16); a public release is built without it. With the extension loaded, the key left of 1 belongs to the inspector, so it types nothing in a note, and in Hebrew that key is the semicolon. The height of the timeline, which the page keeps in the browser's storage, starts over once in the new profile.
 
 ## 2026-09-22 · The captured pointer is an element in the notes carrying its own picture, never pixels of the capture
 
@@ -975,3 +945,77 @@ first open after the release is the proof, and the two lines in the timing log s
 failed if it fails again. Revisit then: it would mean the launching process's own right does
 not survive the shell finishing the launch either, and the routes left are the shell's own
 activation of the window, or force.
+
+## 2026-11-29 · A line's end is taken by a press near it and by an unpainted hold under its handle, ten screen pixels at any zoom; the drawn handles stay a mark
+
+### Context
+Rotem asked on 2026-11-29 that each end of a line can be dragged to another place, and that a
+press on the line itself moves it whole. The two handles of a selected shape are drawn in image
+pixels, 5 in radius, so on a large capture shown whole they are about two screen pixels wide,
+2.4 measured at zoom 0.24: too small to press. They are also the handles of every shape, and
+only the line was asked about.
+
+### Options
+1. The drawn handles take the pointer: nothing new in the page, and an end that cannot be hit
+   at a small zoom.
+2. The drawn handles sized in screen pixels, as the crop's are: easy to hit, and a new look for
+   every shape's handles, which nobody asked for.
+3. An unpainted hold under each handle of a selected line, ten screen pixels around its end at
+   any zoom, and a press on the line's own stroke within the same reach of an end, selected or
+   not; the drawn handles untouched.
+
+### Decision
+Option 3, the assistant's, Rotem's to veto. The reach is ten screen pixels, never less than the
+handle drawn there, 6 image pixels, and never more than a third of the line, so the middle of a
+short line still moves it whole. An end never comes within 4 px of the other, the least a drawn
+shape may be. The line only: an arrow's handles are a mark, as before.
+
+### Consequences
+An end is taken at any zoom with no new look to state, and the handles stay one look for every
+shape. The cost: a press within ten screen pixels of a selected line's end takes the end even
+where nothing is painted, so with a tool in hand a new shape cannot start there until the line
+is no longer selected. A line shorter than three times the reach is split in thirds: an end, the
+move, the other end. Revisit when Rotem states the handles' size or look, or asks the same of
+the arrow: `endReach` and the holds in `drawArrows`, in `editor/index.html`, are the two places.
+
+---
+
+## 2026-12-14 · A tab's hour counts from entering it, on the clock and kept in the tabs' file; the return to Main waits for what is in hand, never for a tab dragged, and a capture past the hour is Main's alone
+
+### Context
+Rotem asked on 2026-12-14 that a tab after Main, once opened or entered, goes back to Main by
+itself after one hour, so captures stop being filed under it. Asked, he chose the hour from
+entering the tab over the hour from the last capture, and the time left shown on the tab. Left
+to the assistant: what the hour is when Recon is closed or the computer sleeps, what happens
+when it ends in the middle of a drag or a rename, and whether the return is a step of undo.
+
+### Options
+1. A timer in the page from the moment of entering, in memory only: a restart or a sleep starts
+   the hour over, so a Recon started in the morning on yesterday's tab files into it for another
+   hour.
+2. The moment of entering on the clock, kept in `tabs.json` beside the selection, and counted
+   against the clock every second while the tab is selected, at every capture and at every
+   start: time with Recon closed or the computer asleep counts too.
+3. As 2, with the return held while a picture is dragged, a name edited, thumbnails are marked by
+   Ctrl or the menu is open, and a capture past the hour kept out of the tab meanwhile.
+
+### Decision
+Option 3, the assistant's, Rotem's to veto. The return is a change of the tab shown, as a click
+on Main is, so it is no step of undo. A tab being dragged does not hold it: a change of the
+selection leaves that drag whole, and the tab drag has no way to end when its release is never
+heard, which would hold the return for good (review). A file from before the hour, with no
+moment in it, starts the hour at the first start; so does a moment ahead of the clock, a clock
+set back, at a start or while the tab is selected. The file stays the page's own object, which
+the host keeps whole: `since` joins it at schema 1, and a Recon from before this change ignores
+it and drops it at its next write, which only starts the hour over.
+
+### Consequences
+A Recon started past the hour opens on Main, and a capture taken the moment a computer wakes
+lands in Main alone even before the clock's next second. A marking left alone holds the return
+until the next capture or click, either of which ends it. The costs: a timer every second while
+a tab after Main is selected, none on Main; and the selected tab is wider by its time, about
+50 px, so the plus leaves the bar one tab sooner while a tab after Main is selected, and a tab
+picked to the right of the selected one moves left under the pointer by that width (review);
+whether the time keeps its room in the row is Rotem's call. Revisit if Rotem wants the hour to
+start again with each capture after all (`captureIntoTab` would set the moment), or another
+length (`TAB_HOUR` in `editor/index.html`, and check section 40c, which states it).

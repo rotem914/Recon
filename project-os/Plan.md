@@ -608,7 +608,9 @@ rendering library's private, unversioned serialization.
   selected. In a tab every thumbnail carries a round done mark at its top left, shown on
   hover and kept once pressed, to say that picture is dealt with in that tab; nothing else
   follows from it. Adding, deleting and renaming a tab and the mark are in undo. The list
-  is kept whole in `tabs.json` beside the documents.
+  is kept whole in `tabs.json` beside the documents. A tab after Main holds for one hour
+  from the moment it is entered, captures on it not lengthening it, and then Main is
+  selected again by itself; the selected tab shows the minutes left (Rotem, 2026-12-14).
 - Full-resolution image data is loaded when needed. Thumbnails and inactive documents must
   not make memory grow with the size of the library.
 - The same discipline applies to a folder walk: one decoded image at a time, plus whatever
@@ -2407,6 +2409,14 @@ Annotate and Copy were settled.
       shorter than four pixels makes nothing, and a line drawn puts the tool down, as the
       arrow does. N and the button after Arrow; the key, the icon and the look are
       provisional. Section 46 of the editor checks.
+      **The ends, at Rotem's word on 2026-11-29, built that day on Fable.** Each end of a
+      line is dragged to another place on its own, and a press anywhere else on the line
+      still moves it whole. An end is taken by a press on the line within ten screen pixels
+      of it, selected or not, and by an unpainted hold of the same reach under each handle
+      of a selected line, so it is as easy to take on a large capture shown whole as at
+      1:1. An end never comes within four pixels of the other. One step of undo each. The
+      line only: the arrow's handles are a mark, as before. The reach and the hold are
+      provisional. Section 46 again.
 - [x] S2.6 Export beyond PNG: Save As offering JPEG beside PNG, the same never-overwrite
       path, the quality fixed rather than asked. Model: Opus 5, the path exists.
       **Built 2026-09-14, on Fable at Rotem's word.** The Save As dialog offers JPEG beside

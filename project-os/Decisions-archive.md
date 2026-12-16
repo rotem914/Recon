@@ -2259,3 +2259,34 @@ lands; at rest the view is the ordinary paint, placed as F74 asks. The keys' zoo
 `setZoomAround` still paint the direct way. The first info of a picture costs one pass over its
 pixels in the host, not measured here. Revisit if the soft moment reads as a fault, or if Rotem
 wants a glide between notches, which was offered and left for after this.
+
+## 2026-09-19 · The magnifier is one unit in the host: the page asks for the finished panel and paints it, Rotem's choice of two
+
+### Context
+The zoom circle with the text above it stood in three places, the capture overlay, the Ruler and the Color picker, drawn by two pieces of code: the overlay's in Rust and a copy of it in the page's JavaScript. Every value Rotem tuned had to be changed twice, and the two had already drifted in their comments. He asked for one unit, updated in one place.
+
+### Options
+1. One drawing: the host draws the whole panel for all three, and the page shows the picture.
+2. One list of values handed to the page, the circle still drawn twice.
+
+### Decision
+Option 1, Rotem's, of the two put to him. `host/src/magnifier.rs` holds every number, the layout, the text and the drawing. The overlay hands it the frozen pixels around the pointer and blends the panel onto its window; the page asks `region://?panel&...` with the picture's pixel, the part that may show, its scale and what stands above the circle, and paints the bytes. The answer carries the panel's size, the gap to the pointer and where the circle is, so the page places it and the checks read it without a number of their own. The text is drawn by Windows' text drawing in both, so the bundled Google Sans is unpacked to a .ttf and given to the process alone from memory; its spacing is measured from a digit's own top and the line it stands on, because this face's line is more than twice as tall as its digits.
+
+### Consequences
+A value changes once. In the editor the panel arrives with the host's answer, so it shows a moment after the pointer enters the picture, and a change of its text lands with the next answer. The placing rule, below and right by the gap and flipped at an edge, is still written twice, in `place_panel` and in the page's `placeMag`, since the page must move the panel with every pointer move without waiting; the gap itself comes from the host. The page's own colour picker click still reads its pixel by the older `mag&` request. Revisit if the moment's wait is seen, or if the placing rule ever changes.
+
+## 2026-09-19 · Rotem's inspector is in his own builds of Recon only, behind a build switch, never in the public release
+
+### Context
+Rotem wanted his Rocket Inspector extension in his everyday Recon, not only in the demo window of the check build (`f1e3cbf`). A browser extension runs with full reach into the editor's page, and Recon is meant for a public release.
+
+### Options
+1. The product loads whatever folder an environment variable names, in every build. Anyone who can set that variable makes every copy of Recon load their code.
+2. A build switch, `own-extensions`, off by default: only a build made with it has the code at all, and it still needs `RECON_PRODUCT_EXTENSIONS` to name the folder.
+3. The demo window only, as landed.
+
+### Decision
+Option 2, Rotem's GO after the costs were put to him. The variable has a name of its own, not the demo's `RECON_EXTENSIONS`, so setting it for the whole user never keeps a session's demo run open. The window gets a profile of its own, `%LOCALAPPDATA%\Recon\webview-ext`: WebView2 refuses a second process on one profile whose options differ (documented, not measured here), and the check runs use the default profile while his Recon is open.
+
+### Consequences
+The release Rotem runs is built with `--features own-extensions` (`project-os/Workflow.md` step 16); a public release is built without it. With the extension loaded, the key left of 1 belongs to the inspector, so it types nothing in a note, and in Hebrew that key is the semicolon. The height of the timeline, which the page keeps in the browser's storage, starts over once in the new profile.

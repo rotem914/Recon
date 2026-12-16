@@ -4144,6 +4144,253 @@ export async function runChecks(editor, invoke) {
       `in the trash ${goneWithIt}, back ${gBack}, ${model.callouts.length} notes, "${model.callouts[0] ? model.callouts[0].text : ''}"`);
   }
 
+  // ---------------------------------------------------------------- 40c. the hour on a tab
+  say('');
+  say('The hour on a tab (Rotem, 2026-12-14): a tab after Main, once entered, holds for one hour from that moment, captures on it not lengthening it, and then Main is selected again by itself; the selected tab shows the minutes left; the hour is the clock\'s, kept in the tabs\' file; the return is no step of undo; it waits while a picture is dragged, a name edited, thumbnails marked or the menu open, never for a tab dragged');
+  {
+    const tabbar = editor.tabbar;
+    const plus = document.getElementById('tab-add');
+    const menu = document.getElementById('tab-menu');
+    const HOUR = 60 * 60 * 1000; // the product's hour, stated here: a change to it is a change to this check
+    const until = async (test, tries = 80) => { for (let i = 0; i < tries && !test(); i += 1) await sleep(50); return test(); };
+    const thumbs = () => editor.stripCells().filter((c) => c.kind === 'doc').map((c) => c.doc.id);
+    const thumbOf = (id) => document.querySelector(`#strip .thumb[data-id="${id}"]`);
+    const tabEls = () => [...tabbar.querySelectorAll('.tab')];
+    const tabElOf = (id) => tabEls().find((el) => Number(el.dataset.tab) === id);
+    const selectedName = () => { const t = tabbar.querySelector('.tab.selected'); return t ? t.querySelector('.name').textContent : ''; };
+    const timeOf = (el) => el.querySelector('.time');
+    const shownTimes = () => tabEls().filter((el) => getComputedStyle(timeOf(el)).display !== 'none').map((el) => `${el.querySelector('.name').textContent}=${timeOf(el).textContent}`).join();
+    const feed = () => editor.tabsOf().list[0];
+    const onDisk = async () => { await sleep(150); return invoke('editor_tabs'); };
+    // A start of Recon with the tab selected and the hour's moment as the file holds it; undefined: a file from before the hour.
+    // The page's own save still on its way, a return to Main just before, lands first: written after this file, it put
+    // Main in it and the start opened on Main (seen on 2026-12-14).
+    const startWith = async (since) => {
+      await sleep(250);
+      const file = { schema: 1, selected: feed().id, tabs: editor.tabsOf().list };
+      if (since !== undefined) file.since = since;
+      await invoke('editor_save_tabs', { tabs: file });
+      await editor.loadTabs();
+      await editor.refreshStrip();
+    };
+    const press = (init) => window.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+    const undoKey = () => press({ key: 'z', code: 'KeyZ', ctrlKey: true });
+    await invoke('editor_store_reset');
+    await invoke('editor_save_tabs', { tabs: { schema: 1, selected: 0, tabs: [] } });
+    await editor.loadTabs();
+    editor.setStripHeight(96);
+    const a = await invoke('editor_capture_probe', { width: 320, height: 200 });
+    await editor.loadImage(a);
+    await editor.refreshStrip();
+
+    // Entered by the plus: the hour starts at the press, on disk with the selection, and the tab shows 60 min after its name.
+    const before = Date.now();
+    plus.click();
+    const after = Date.now();
+    const t1 = feed();
+    const since = editor.tabsOf().since;
+    let saved = await onDisk();
+    check('the plus enters New tab and its hour starts at the press, on disk with the selection', selectedName() === 'New tab' && since >= before && since <= after && !!saved && saved.selected === t1.id && saved.since === since,
+      `"${selectedName()}", since ${since - before} ms into the press, disk ${JSON.stringify(saved && { selected: saved.selected, since: saved.since })}`);
+    const tabEl = tabElOf(t1.id);
+    const timeBox = timeOf(tabEl).getBoundingClientRect();
+    const nameBox = tabEl.querySelector('.name').getBoundingClientRect();
+    const timeStyle = getComputedStyle(timeOf(tabEl));
+    check('the selected tab shows 60 min, 6 px after its name and 10 px before its end, in 14 px #8b9098; Main shows none',
+      shownTimes() === 'New tab=60 min' && Math.round(timeBox.left - nameBox.right) === 6 && Math.round(tabEl.getBoundingClientRect().right - timeBox.right) === 10
+        && timeStyle.fontSize === '14px' && timeStyle.color === 'rgb(139, 144, 152)',
+      `${shownTimes()}, ${Math.round(timeBox.left - nameBox.right)} px after the name, ${Math.round(tabEl.getBoundingClientRect().right - timeBox.right)} px before the end, ${timeStyle.fontSize} ${timeStyle.color}`);
+
+    // A capture on the tab joins its feed and leaves the hour where it started.
+    await sleep(30);
+    const b = await invoke('editor_capture_probe', { width: 330, height: 200 });
+    await editor.loadImage(b);
+    check('a capture on the tab joins its feed, and the hour stays where it started', await until(() => thumbs().join() === String(b.document_id)) && editor.tabsOf().since === since,
+      `${JSON.stringify(thumbs())}, the hour moved by ${editor.tabsOf().since - since} ms`);
+
+    // Both sides of the hour, at stated moments: the minutes counted up, and the tab kept to the last millisecond.
+    editor.tickTab(since + HOUR - 60001);
+    const twoLeft = shownTimes();
+    editor.tickTab(since + HOUR - 1);
+    check('a minute and a millisecond before the hour it shows 2 min, a millisecond before it 1 min, the tab still selected', twoLeft === 'New tab=2 min' && shownTimes() === 'New tab=1 min' && selectedName() === 'New tab',
+      `${twoLeft}, then ${shownTimes()}, "${selectedName()}"`);
+
+    // At the hour, Main by itself. A note made just before is the last thing done, so a Ctrl+Z after the return
+    // that takes the note and leaves Main shows the return is no step of undo.
+    const note = editor.createCallout({ x: 30, y: 30 });
+    note.text = 'made just before the hour ran out';
+    editor.layoutScene();
+    editor.record();
+    const up = editor.tickTab(since + HOUR);
+    saved = await onDisk();
+    check('at the hour Main is selected by itself: the whole library in the timeline, no time shown, Main on disk with no hour',
+      up === true && selectedName() === 'Main' && await until(() => thumbs().length === 2) && shownTimes() === '' && !!saved && saved.selected === 0 && saved.since == null && saved.tabs.length === 1,
+      `"${selectedName()}", ${thumbs().length} thumbnails, "${shownTimes()}", disk ${JSON.stringify(saved && { selected: saved.selected, since: saved.since, tabs: saved.tabs.length })}`);
+    undoKey();
+    check('Ctrl+Z after it takes the note, the last thing done, and Main stays selected with the tab kept', await until(() => model.callouts.length === 0) && selectedName() === 'Main' && editor.tabsOf().list.length === 1,
+      `${model.callouts.length} notes, "${selectedName()}", ${editor.tabsOf().list.length} tabs`);
+
+    // Entered again by a click: a new hour. Then the clock set back while it runs: the hour starts again at the
+    // clock's new time, as a start does, so it never shows more than 60 min (review).
+    const beforeClick = Date.now();
+    tabElOf(t1.id).click();
+    const clickSince = editor.tabsOf().since;
+    check('entered again by a click, the hour starts again at 60 min', selectedName() === 'New tab' && clickSince >= beforeClick && shownTimes() === 'New tab=60 min' && await until(() => thumbs().join() === String(b.document_id)),
+      `"${selectedName()}", since ${clickSince - beforeClick} ms after the click, ${shownTimes()}`);
+    const setBack = clickSince - 10 * 60000;
+    editor.tickTab(setBack);
+    const afterSetBack = { since: editor.tabsOf().since, time: shownTimes(), selected: selectedName() };
+    saved = await onDisk();
+    check('a clock set back 10 minutes while the tab is selected starts the hour again at the clock\'s new time: 60 min, never 70, on disk too',
+      afterSetBack.since === setBack && afterSetBack.time === 'New tab=60 min' && afterSetBack.selected === 'New tab' && !!saved && saved.since === setBack,
+      `${JSON.stringify(afterSetBack)} for ${setBack}, disk ${saved && saved.since}`);
+
+    // The page's own clock: the file's moment set so the hour runs out 1.5 s from now; a start keeps it, and the clock,
+    // which ticks once a second, selects Main by itself at its first tick past the hour, never before it: 1.3 s allowed.
+    const soon = Date.now() - HOUR + 1500;
+    await startWith(soon);
+    check('a start inside the hour keeps the tab and the file\'s moment, 1 min left', selectedName() === 'New tab' && editor.tabsOf().since === soon && shownTimes() === 'New tab=1 min',
+      `"${selectedName()}", since ${editor.tabsOf().since - soon} ms off the file, ${shownTimes()}`);
+    const byClock = await until(() => selectedName() === 'Main', 100);
+    const late = Date.now() - soon - HOUR;
+    check('with nothing in hand the page\'s own clock selects Main by itself past the hour, never before it, 1.3 s allowed', byClock && late >= 0 && late <= 1300 && await until(() => thumbs().length === 2),
+      `"${selectedName()}", seen ${late} ms past the hour, ${thumbs().length} thumbnails`);
+
+    // Starts: past the hour, from a file before the hour, and with a moment ahead of the clock.
+    await startWith(Date.now() - HOUR - 5 * 60000);
+    saved = await onDisk();
+    check('a start past the hour opens on Main, the tab and its feed kept, and the file says Main', selectedName() === 'Main' && feed().docs.join() === String(b.document_id) && !!saved && saved.selected === 0 && saved.since == null && saved.tabs.length === 1,
+      `"${selectedName()}", feed ${JSON.stringify(feed().docs)}, disk ${JSON.stringify(saved && { selected: saved.selected, since: saved.since })}`);
+    const beforeOld = Date.now();
+    await startWith(undefined);
+    saved = await onDisk();
+    check('a file from before the hour keeps its tab and starts the hour at the start, written to the file', selectedName() === 'New tab' && editor.tabsOf().since >= beforeOld && !!saved && saved.since === editor.tabsOf().since && shownTimes() === 'New tab=60 min',
+      `"${selectedName()}", since ${editor.tabsOf().since - beforeOld} ms, disk ${saved && saved.since}`);
+    const beforeAhead = Date.now();
+    await startWith(Date.now() + 10 * HOUR);
+    check('a moment ahead of the clock, a clock set back, starts the hour at the start', selectedName() === 'New tab' && editor.tabsOf().since >= beforeAhead && editor.tabsOf().since <= Date.now() && shownTimes() === 'New tab=60 min',
+      `since ${editor.tabsOf().since - beforeAhead} ms, ${shownTimes()}`);
+
+    // Past the hour with something in hand the return waits, showing 0 min, and the first tick after it ends selects Main.
+    // Each case starts with 1.5 s of the hour left on the clock and lets it pass; the tick that judges is asked for by
+    // hand, so the page's own clock and its timing play no part in what these compare (review).
+    const pastHour = async () => { await sleep(1600); return editor.tickTab(); };
+
+    // The tab's menu: the return waits, and a capture meanwhile is Main's alone, never the tab's; the menu closed, Main.
+    await startWith(Date.now() - HOUR + 1500);
+    const t1El = tabElOf(t1.id);
+    const tBox = t1El.getBoundingClientRect();
+    t1El.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: tBox.left + 12, clientY: tBox.top + 16 }));
+    const menuUp = await pastHour();
+    const waited = { up: menuUp, selected: selectedName(), menu: getComputedStyle(menu).display, time: shownTimes() };
+    check('past the hour with the tab\'s menu open the return waits, the tab kept showing 0 min', waited.up === true && waited.selected === 'New tab' && waited.menu === 'block' && waited.time === 'New tab=0 min',
+      JSON.stringify(waited));
+    const c = await invoke('editor_capture_probe', { width: 340, height: 200 });
+    await editor.loadImage(c);
+    await sleep(100);
+    check('a capture meanwhile lands in Main alone, never in the tab', feed().docs.join() === String(b.document_id), `feed ${JSON.stringify(feed().docs)}`);
+    menu.querySelector('button').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape', code: 'Escape' }));
+    editor.tickTab();
+    check('the menu closed, the next tick selects Main, the capture in its timeline', getComputedStyle(menu).display === 'none' && selectedName() === 'Main' && await until(() => thumbs().includes(c.document_id)),
+      `"${selectedName()}", ${JSON.stringify(thumbs())}`);
+
+    // A picture dragged in the tab: the return waits for the drop, which lands in the tab's order; then Main.
+    tabElOf(t1.id).click(); // a new hour
+    await until(() => thumbs().join() === String(b.document_id));
+    const d = await invoke('editor_capture_probe', { width: 350, height: 200 });
+    await editor.loadImage(d);
+    const bd = `${b.document_id},${d.document_id}`;
+    const db = `${d.document_id},${b.document_id}`;
+    const fed = await until(() => thumbs().join() === db) && feed().docs.join() === bd;
+    await startWith(Date.now() - HOUR + 1500);
+    await until(() => !!thumbOf(b.document_id) && !!thumbOf(d.document_id));
+    const drag = (el, type, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }));
+    const bEl = thumbOf(b.document_id);
+    const bBox = bEl.getBoundingClientRect();
+    const dBox = thumbOf(d.document_id).getBoundingClientRect();
+    drag(bEl, 'pointerdown', bBox.left + 30, bBox.top + 40);
+    drag(bEl, 'pointermove', dBox.left + 30, bBox.top + 40);
+    const dragUp = await pastHour();
+    const held = { up: dragUp, selected: selectedName(), dragging: bEl.classList.contains('dragging'), time: shownTimes() };
+    drag(bEl, 'pointerup', dBox.left + 30, bBox.top + 40);
+    bEl.click(); // the click that ends a drag, swallowed
+    saved = await onDisk();
+    check('past the hour with a picture dragged in the tab the return waits, showing 0 min, and the drop lands in the tab\'s order, on disk too',
+      fed && held.up === true && held.selected === 'New tab' && held.dragging && held.time === 'New tab=0 min' && feed().docs.join() === db && !!saved && saved.tabs[0].docs.join() === db,
+      `fed ${fed}, ${JSON.stringify(held)}, feed ${JSON.stringify(feed().docs)}, disk ${JSON.stringify(saved && saved.tabs[0].docs)}`);
+    editor.tickTab();
+    check('dropped, the next tick selects Main', selectedName() === 'Main', `"${selectedName()}"`);
+
+    // The tab's name being edited: the return waits, the name still in hand; Enter keeps it, and the next tick selects Main.
+    await startWith(Date.now() - HOUR + 1500);
+    const nameEl = tabElOf(t1.id).querySelector('.name');
+    nameEl.click();
+    const renameUp = await pastHour();
+    const editing = { up: renameUp, selected: selectedName(), editable: nameEl.isContentEditable, time: shownTimes() };
+    check('past the hour with the tab\'s name being edited the return waits, the name still open, showing 0 min', editing.up === true && editing.selected === 'New tab' && editing.editable && editing.time === 'New tab=0 min',
+      JSON.stringify(editing));
+    nameEl.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter', code: 'Enter' }));
+    editor.tickTab();
+    check('Enter keeps the name, and the next tick selects Main', !nameEl.isContentEditable && tabElOf(t1.id).querySelector('.name').textContent === 'New tab' && selectedName() === 'Main',
+      `editable ${nameEl.isContentEditable}, "${selectedName()}"`);
+
+    // Thumbnails marked by Ctrl in the tab: the return waits, the marking kept; a plain click ends it, and the next tick
+    // selects Main (review: the return would otherwise drop a marking in hand).
+    await startWith(Date.now() - HOUR + 1500);
+    await until(() => !!thumbOf(b.document_id));
+    thumbOf(b.document_id).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+    const markUp = await pastHour();
+    const marking = { up: markUp, selected: selectedName(), picks: editor.picksOf(), time: shownTimes() };
+    check('past the hour with a thumbnail marked by Ctrl in the tab the return waits, the marking kept, showing 0 min',
+      marking.up === true && marking.selected === 'New tab' && !!marking.picks && marking.picks.includes(b.document_id) && marking.time === 'New tab=0 min',
+      JSON.stringify(marking));
+    thumbOf(b.document_id).click();
+    editor.tickTab();
+    check('a plain click ends the marking, and the next tick selects Main', editor.picksOf() == null && selectedName() === 'Main', `picks ${JSON.stringify(editor.picksOf())}, "${selectedName()}"`);
+
+    // A tab dragged when the hour runs out holds nothing, and its drag stays whole: Main is selected under the hand, and
+    // the drop puts the tab in its new place, on disk (review: a release never heard would otherwise hold the return).
+    plus.click(); // a second tab after Main, selected with an hour of its own
+    await sleep(100);
+    const t2 = editor.tabsOf().list[1];
+    const t2El = tabElOf(t2.id);
+    const t1At = tabElOf(t1.id).getBoundingClientRect();
+    const t2At = t2El.getBoundingClientRect();
+    const tabPointer = (type, x) => t2El.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: t2At.top + 16 }));
+    tabPointer('pointerdown', t2At.left + 20);
+    tabPointer('pointermove', t2At.left + 12);
+    const tabUp = editor.tickTab(editor.tabsOf().since + HOUR);
+    const during = { up: tabUp, selected: selectedName(), dragging: t2El.classList.contains('dragging') };
+    tabPointer('pointermove', t1At.left + 4);
+    tabPointer('pointerup', t1At.left + 4);
+    t2El.click(); // the click that ends a drag, swallowed
+    saved = await onDisk();
+    const order = editor.tabsOf().list.map((t) => t.id).join();
+    check('a tab dragged when the hour runs out holds nothing: Main is selected under the hand, and the drop puts the tab before the other, on disk',
+      during.up === true && during.selected === 'Main' && during.dragging && order === `${t2.id},${t1.id}` && !!saved && saved.tabs.map((t) => t.id).join() === order && selectedName() === 'Main',
+      `${JSON.stringify(during)}, order ${order}, disk ${saved && saved.tabs.map((t) => t.id).join()}, then "${selectedName()}"`);
+
+    // Entered by Ctrl+Z: the plus's tab taken back, the tab before it is selected again with a new hour, its time alone shown.
+    tabElOf(t1.id).click(); // t1 selected, a new hour
+    await sleep(30);
+    plus.click();
+    await sleep(60);
+    const beforeUndo = Date.now();
+    undoKey();
+    check('Ctrl+Z of a tab just added selects the tab before it again, with a new hour and its time alone shown', await until(() => editor.tabsOf().list.length === 2) && editor.tabsOf().selected === t1.id && editor.tabsOf().since >= beforeUndo && shownTimes() === 'New tab=60 min',
+      `${editor.tabsOf().list.length} tabs, selected ${editor.tabsOf().selected === t1.id ? 'the first' : editor.tabsOf().selected}, since ${editor.tabsOf().since - beforeUndo} ms after the press, ${shownTimes()}`);
+
+    // Reset by the file and a load alone, once the page's own saves have landed: tabs deleted one by one queue saves of
+    // their own, and the first of them, still carrying a selected tab, landed after the empty file and left that tab
+    // selected for the rest of the run and the next one (seen on 2026-12-14; BugAtlas row 11).
+    await sleep(250);
+    await invoke('editor_save_tabs', { tabs: { schema: 1, selected: 0, tabs: [] } });
+    await editor.loadTabs();
+    await editor.refreshStrip();
+    model.callouts = [];
+    editor.layoutScene();
+  }
+
   // ---------------------------------------------------------------- 41. the callout in two clicks
   say('');
   say('The callout in two clicks (Rotem, 2026-09-16): the first click marks the end of the line, the bubble follows the pointer, the second click locks it and the typing begins; Escape, Ctrl+Z or another tool between them drops the unplaced bubble');
@@ -4740,7 +4987,7 @@ export async function runChecks(editor, invoke) {
 
   // ---------------------------------------------------------------- 46. the line
   say('');
-  say('The line (Rotem, 2026-11-28): N or the button under the arrow, then a drag draws a straight line from where it began to where it ended, the arrow without its head; it is selected, moved, deleted, undone, saved and exported as the arrow is');
+  say('The line (Rotem, 2026-11-28): N or the button under the arrow, then a drag draws a straight line from where it began to where it ended, the arrow without its head; it is selected, moved, deleted, undone, saved and exported as the arrow is; and each of its ends is dragged on its own, the middle moving it whole (2026-11-29)');
   {
     const stage = editor.stage;
     await invoke('editor_store_reset');
@@ -4845,7 +5092,8 @@ export async function runChecks(editor, invoke) {
 
     // Selected, moved whole, and each of them one step of Ctrl+Z and Ctrl+Shift+Z.
     pointer('pointerdown', shapeEl(), 160, 150);
-    const circles = [...editor.handles.querySelectorAll('circle')].map((c) => `${c.getAttribute('cx')},${c.getAttribute('cy')}`);
+    // The handles are the painted circles; the unpainted hold under each names its end.
+    const circles = [...editor.handles.querySelectorAll('circle:not([data-end])')].map((c) => `${c.getAttribute('cx')},${c.getAttribute('cy')}`);
     check('a click on the line selects it, with a handle at each end', model.selectedShape === model.shapes[0] && circles.length === 2 && circles[0] === '60,220' && circles[1] === '260,80', `handles at ${circles.join(' and ')}`);
     pointer('pointermove', stage, 180, 170);
     pointer('pointerup', stage, 180, 170);
@@ -4859,6 +5107,130 @@ export async function runChecks(editor, invoke) {
     press({ key: 'Z', code: 'KeyZ', ctrlKey: true, shiftKey: true });
     check('and once more moves it again', isAt(80, 240, 280, 100), ends());
     press({ key: 'z', code: 'KeyZ', ctrlKey: true });
+
+    // Each end on its own (Rotem, 2026-11-29): a press on the line near an end, or on a handle
+    // of the selected line, drags that end alone; a press on its middle still moves it whole;
+    // a press that moves nothing is no step; each drag is one step of Ctrl+Z and Ctrl+Shift+Z.
+    const stepsAtEnds = model.history.index;
+    const handleSpots = () => [...editor.handles.querySelectorAll('circle:not([data-end])')].map((c) => `${c.getAttribute('cx')},${c.getAttribute('cy')}`).join(' and ');
+    // Not selected, pressed 4 px short of its far end along the stroke.
+    pointer('pointerdown', shapeEl(), 257, 82);
+    pointer('pointermove', stage, 297, 42);
+    const stretched = shapeEl() && shapeEl().querySelector('line');
+    check('a press on the line near an end takes that end alone: it follows the pointer while the drag lasts, the other end stays, and the line is selected with its handles on the two ends',
+      !!stretched && stretched.getAttribute('x1') === '60' && stretched.getAttribute('y1') === '220' && stretched.getAttribute('x2') === '300' && stretched.getAttribute('y2') === '40'
+      && model.selectedShape === model.shapes[0] && handleSpots() === '60,220 and 300,40',
+      stretched ? `${stretched.getAttribute('x1')},${stretched.getAttribute('y1')} to ${stretched.getAttribute('x2')},${stretched.getAttribute('y2')}, handles at ${handleSpots()}` : 'nothing drawn');
+    pointer('pointerup', stage, 297, 42);
+    check('at the release the end is where it was dropped, one step of history', isAt(60, 220, 300, 40) && model.history.index === stepsAtEnds + 1, `${ends()}, history ${stepsAtEnds} then ${model.history.index}`);
+
+    // Under each handle of the selected line lies a hold: unpainted, it names its end, takes
+    // the pointer, and reaches ten screen pixels from the end at any zoom.
+    const holdOf = (name) => editor.handles.querySelector(`[data-end="${name}"]`);
+    const tenOnScreen = () => Math.max(6, (10 * editor.ratioOf()) / model.zoom).toFixed(2);
+    const reachAtOne = holdOf('a') ? holdOf('a').getAttribute('r') : 'no hold';
+    const wantAtOne = tenOnScreen();
+    const unpainted = !!holdOf('a') && holdOf('a').getAttribute('fill') === 'none' && !!holdOf('b') && holdOf('b').getAttribute('fill') === 'none';
+    // A picture this small zooms no further out than 1, so the other zooms are closer ones.
+    await editor.setZoom(1.25);
+    const zoomCloser = model.zoom;
+    const reachCloser = holdOf('a') ? holdOf('a').getAttribute('r') : 'no hold';
+    const wantCloser = tenOnScreen();
+    await editor.setZoom(4);
+    const reachClosest = holdOf('a') ? holdOf('a').getAttribute('r') : 'no hold';
+    await editor.setZoom(1);
+    check('the hold under a handle is unpainted and ten screen pixels around its end at zoom 1 and at zoom 1.25 alike, and never smaller than the handle itself, 6 image pixels at zoom 4',
+      unpainted && reachAtOne === wantAtOne && zoomCloser === 1.25 && reachCloser === wantCloser && Number(reachCloser) < Number(reachAtOne) && reachClosest === '6.00',
+      `${reachAtOne} image pixels at zoom 1, ${reachCloser} at zoom ${zoomCloser}, ${reachClosest} at zoom 4`);
+    // Where the scene takes no pointer, the holds take none either.
+    const holdTakes = () => (holdOf('a') ? getComputedStyle(holdOf('a')).pointerEvents : 'no hold');
+    editor.setTool('picker');
+    const withPicker = holdTakes();
+    editor.setTool(null);
+    document.body.classList.add('space');
+    const withSpace = holdTakes();
+    document.body.classList.remove('space');
+    document.body.classList.add('viewing');
+    const inViewing = holdTakes();
+    document.body.classList.remove('viewing');
+    check('with the colour picker in hand, with Space held and in viewing the holds take no pointer, and take it again after', withPicker === 'none' && withSpace === 'none' && inViewing === 'none' && holdTakes() === 'all',
+      `picker ${withPicker}, Space ${withSpace}, viewing ${inViewing}, after ${holdTakes()}`);
+    const handleA = holdOf('a');
+    const handleB = holdOf('b');
+    const spotA = css(60, 220);
+    // Everything that takes the pointer at that spot, topmost first; this run's own report
+    // lies over the page, so the handle is looked for in the pile and not at its top.
+    const pile = document.elementsFromPoint(spotA.x, spotA.y);
+    const handleDepth = pile.indexOf(handleA);
+    const lineDepth = pile.findIndex((el) => !!(el.closest && el.closest('#arrows [data-shape]')));
+    check('the two holds of the selected line name its ends and take the pointer, the one over the near end on top of the line there',
+      !!handleA && !!handleB && handleA.getAttribute('cx') === '60' && handleB.getAttribute('cx') === '300'
+      && getComputedStyle(handleA).pointerEvents === 'all' && getComputedStyle(handleA).cursor === 'move' && handleDepth !== -1 && lineDepth !== -1 && handleDepth < lineDepth,
+      handleA ? `pointer-events ${getComputedStyle(handleA).pointerEvents}, cursor ${getComputedStyle(handleA).cursor}, the hold ${handleDepth} deep and the line ${lineDepth} deep in the pile under the pointer` : 'no hold names an end');
+    pointer('pointerdown', handleA, 62, 223);
+    pointer('pointermove', stage, 42, 253);
+    pointer('pointerup', stage, 42, 253);
+    check('a drag on a handle moves its end alone, by exactly the pointer\'s move, one step of history', isAt(40, 250, 300, 40) && model.history.index === stepsAtEnds + 2, `${ends()}, history ${model.history.index}`);
+    pointer('pointerdown', shapeEl(), 297, 42);
+    pointer('pointerup', stage, 297, 42);
+    check('a press on an end with no move changes nothing and is no step', isAt(40, 250, 300, 40) && model.history.index === stepsAtEnds + 2, `${ends()}, history ${model.history.index}`);
+    pointer('pointerdown', shapeEl(), 170, 145);
+    pointer('pointermove', stage, 180, 155);
+    pointer('pointerup', stage, 180, 155);
+    check('a drag on the middle of the line still moves it whole', isAt(50, 260, 310, 50) && model.history.index === stepsAtEnds + 3, `${ends()}, history ${model.history.index}`);
+    press({ key: 'z', code: 'KeyZ', ctrlKey: true });
+    const undoneMove = isAt(40, 250, 300, 40);
+    press({ key: 'z', code: 'KeyZ', ctrlKey: true });
+    const undoneHandle = isAt(60, 220, 300, 40);
+    press({ key: 'z', code: 'KeyZ', ctrlKey: true });
+    check('Ctrl+Z three times takes back the move, then the one end, then the other, each on its own', undoneMove && undoneHandle && isAt(60, 220, 260, 80), `move ${undoneMove}, handle ${undoneHandle}, then ${ends()}`);
+    press({ key: 'Z', code: 'KeyZ', ctrlKey: true, shiftKey: true });
+    check('Ctrl+Shift+Z moves the end again', isAt(60, 220, 300, 40), ends());
+    press({ key: 'z', code: 'KeyZ', ctrlKey: true });
+
+    // An end never comes closer to the other than 4 px, the least a drawn shape may be: carried
+    // onto the other end it waits where it last could be, and goes on from 4 px away.
+    pointer('pointerdown', shapeEl(), 257, 82);
+    pointer('pointermove', stage, 160, 150);
+    pointer('pointermove', stage, 57, 222);
+    const heldBack = isAt(60, 220, 163, 148);
+    pointer('pointermove', stage, 59, 221);
+    const stillHeld = isAt(60, 220, 163, 148);
+    pointer('pointermove', stage, 61, 222);
+    pointer('pointerup', stage, 61, 222);
+    check('an end carried onto the other end stops where it last could be, and the line is never shorter than 4 px', heldBack && stillHeld && isAt(60, 220, 64, 220), `on the other end ${heldBack}, 2 px from it ${stillHeld}, then ${ends()}`);
+    press({ key: 'z', code: 'KeyZ', ctrlKey: true });
+
+    // A short line: its ends reach a third of it each, so its middle still moves it whole.
+    model.shapes[0].a = { x: 100, y: 100 };
+    model.shapes[0].b = { x: 112, y: 100 };
+    editor.layoutScene();
+    pointer('pointerdown', shapeEl(), 106, 100);
+    pointer('pointermove', stage, 116, 110);
+    pointer('pointerup', stage, 116, 110);
+    const shortMoved = isAt(110, 110, 122, 110);
+    pointer('pointerdown', shapeEl(), 121, 110);
+    pointer('pointermove', stage, 141, 130);
+    pointer('pointerup', stage, 141, 130);
+    check('a 12 px line moves whole from its middle and by one end from its end', shortMoved && isAt(110, 110, 142, 130), `whole ${shortMoved}, then ${ends()}`);
+    press({ key: 'z', code: 'KeyZ', ctrlKey: true });
+    press({ key: 'z', code: 'KeyZ', ctrlKey: true });
+
+    // The line only: the same shape as an arrow, pressed at its tip, moves whole, and its
+    // handles are a mark that takes no pointer.
+    model.shapes[0].kind = 'arrow';
+    editor.layoutScene();
+    pointer('pointerdown', shapeEl(), 257, 82);
+    pointer('pointermove', stage, 297, 42);
+    pointer('pointerup', stage, 297, 42);
+    const arrowNow = model.shapes[0];
+    const arrowHandle = editor.handles.querySelector('circle');
+    check('an arrow pressed at its tip still moves whole, and its handles name no end and take no pointer',
+      arrowNow.kind === 'arrow' && arrowNow.a.x === 100 && arrowNow.a.y === 180 && arrowNow.b.x === 300 && arrowNow.b.y === 40
+      && editor.handles.querySelectorAll('[data-end]').length === 0 && !!arrowHandle && getComputedStyle(arrowHandle).pointerEvents === 'none',
+      `${ends()}, ${editor.handles.querySelectorAll('[data-end]').length} named handles, pointer-events ${arrowHandle && getComputedStyle(arrowHandle).pointerEvents}`);
+    press({ key: 'z', code: 'KeyZ', ctrlKey: true });
+    check('and the line is back as it was drawn, a line still', isAt(60, 220, 260, 80), ends());
 
     // Saved with the notes, back after a restart.
     await editor.saveNow();

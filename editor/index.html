@@ -141,6 +141,9 @@
   /* A name is cut at 240 px with an ellipsis, the whole name as the tab's tooltip, so a long one
      cannot push Main and the plus out of the bar (Visual QA 2026-10-06, T3); provisional. */
   .tab .name { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+  /* The minutes left of the selected tab's hour, after its name (Rotem, 2026-12-14). Provisional
+     until he states a look: 14 px in the Settings switch knob's #8b9098, the tab's own 6 px gap. */
+  .tab .time { font-size: 14px; color: #8b9098; font-variant-numeric: tabular-nums; }
   /* The tab's menu (Rotem, 2026-09-18, in place of the × on the tab): a right press on a tab
      after Main opens it at the pointer, above the bar, with Delete in it. Outside the bar,
      which clips. Provisional look until Rotem states one: the tabs' fill, text and corners. */
@@ -331,6 +334,12 @@
   body.picking #scene { pointer-events: none; }
   #arrows [data-shape] { pointer-events: visiblePainted; cursor: move; }
   #handles { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  /* Under each handle of a selected line, an unpainted hold takes the pointer and drags that
+     end alone (Rotem, 2026-11-29). */
+  #handles [data-end] { pointer-events: all; cursor: move; }
+  /* Where the scene takes no pointer, in viewing, with Space held and with the colour picker
+     in hand, the holds take none either. */
+  body.viewing #handles [data-end], body.space #handles [data-end], body.picking #handles [data-end] { pointer-events: none; }
   .blur { position: absolute; cursor: move; border: 1px dashed rgba(255,82,82,.6); box-sizing: border-box; }
   /* The ruler (Rotem, 2026-09-16): a box in the scene like the blur, its size in image pixels
      written beside the corner the drag ended at, so while the drag lasts the size sits beside
@@ -1545,8 +1554,13 @@
     handles.setAttribute('width', String(model.image.width || 1));
     handles.setAttribute('height', String(model.image.height || 1));
     const s = model.selectedShape;
+    // Under each handle of a selected line lies a hold: an unpainted circle that names its end
+    // and takes the pointer (the CSS gives it to what carries the name), as wide as the end's
+    // reach, so an end is as easy to take at a small zoom as at a large one. The handles
+    // themselves stay a mark only, on every shape, as before.
+    const hold = (name) => (s.kind === 'line' ? `<circle data-end="${name}" cx="${s[name].x}" cy="${s[name].y}" r="${endReach(s).toFixed(2)}" fill="none" />` : '');
     handles.innerHTML = s
-      ? `<circle cx="${s.a.x}" cy="${s.a.y}" r="5" fill="#7aa7ff" stroke="#0d1014" stroke-width="2" /><circle cx="${s.b.x}" cy="${s.b.y}" r="5" fill="#7aa7ff" stroke="#0d1014" stroke-width="2" />`
+      ? `${hold('a')}${hold('b')}<circle cx="${s.a.x}" cy="${s.a.y}" r="5" fill="#7aa7ff" stroke="#0d1014" stroke-width="2" /><circle cx="${s.b.x}" cy="${s.b.y}" r="5" fill="#7aa7ff" stroke="#0d1014" stroke-width="2" />`
       : '';
   };
 
@@ -1595,6 +1609,24 @@
     w: Math.abs(shape.b.x - shape.a.x),
     h: Math.abs(shape.b.y - shape.a.y),
   });
+
+  // How far from an end of a line a press still takes that end, in image pixels (Rotem,
+  // 2026-11-29): ten screen pixels at any zoom, never less than the handle drawn there, and
+  // never more than a third of the line, so the middle of a short line still moves it whole.
+  const endReach = (shape) => {
+    const length = Math.hypot(shape.b.x - shape.a.x, shape.b.y - shape.a.y);
+    return Math.min(length / 3, Math.max(6, (10 * dpr()) / model.zoom));
+  };
+
+  // Which end of a line a press at `point` takes hold of, or none: the nearer end, when the
+  // press is within its reach.
+  const lineEndAt = (shape, point) => {
+    if (shape.kind !== 'line') return null;
+    const toA = Math.hypot(point.x - shape.a.x, point.y - shape.a.y);
+    const toB = Math.hypot(point.x - shape.b.x, point.y - shape.b.y);
+    if (Math.min(toA, toB) > endReach(shape)) return null;
+    return toA <= toB ? 'a' : 'b';
+  };
 
   const createShape = (kind, at) => {
     const shape = { id: `s${model.nextShape}`, kind, a: { x: Math.round(at.x), y: Math.round(at.y) }, b: { x: Math.round(at.x), y: Math.round(at.y) } };
@@ -2124,15 +2156,24 @@
   const tabbar = document.getElementById('tabbar');
   const tabAdd = document.getElementById('tab-add');
   const MAIN_TAB = 0;
-  const tabs = { list: [], selected: MAIN_TAB }; // list: { id, name, docs: [document ids], done: [document ids] }; selected: a tab's id
+  const tabs = { list: [], selected: MAIN_TAB, since: null }; // list: { id, name, docs: [document ids], done: [document ids] }; selected: a tab's id
   const tabElements = new Map();                 // id -> element, MAIN_TAB for Main
   const selectedTab = () => tabs.list.find((t) => t.id === tabs.selected) || null;
-  const tabsOf = () => ({ list: tabs.list.map((t) => ({ ...t, docs: [...t.docs], done: [...t.done] })), selected: tabs.selected });
+  const tabsOf = () => ({ list: tabs.list.map((t) => ({ ...t, docs: [...t.docs], done: [...t.done] })), selected: tabs.selected, since: tabs.since });
+  // The hour on a tab (Rotem, 2026-12-14): a tab after Main holds for one hour from the moment it
+  // is entered, by a click, by the plus, or by Ctrl+Z and Ctrl+Shift+Z selecting it again, and
+  // then Main is selected again by itself, so a capture after that lands in Main alone. Captures
+  // on the tab do not lengthen it. `since` is that moment on the clock, kept in the file, so time
+  // with Recon closed or the computer asleep counts too; Main has none. The return is no step of
+  // undo, as a click on Main is not.
+  const TAB_HOUR = 60 * 60 * 1000;
+  const hourUp = (now) => tabs.selected !== MAIN_TAB && tabs.since != null && now - tabs.since >= TAB_HOUR;
+  const setSelected = (id) => { tabs.selected = id; tabs.since = id === MAIN_TAB ? null : Date.now(); };
   // One write at a time, each carrying the list as it was when asked for, so two changes in
   // the same moment cannot land on disk in the wrong order (review).
   let tabsSaving = Promise.resolve();
   const saveTabs = () => {
-    const body = JSON.parse(JSON.stringify({ schema: 1, selected: tabs.selected, tabs: tabs.list }));
+    const body = JSON.parse(JSON.stringify({ schema: 1, selected: tabs.selected, since: tabs.since, tabs: tabs.list }));
     tabsSaving = tabsSaving.then(() => invoke('editor_save_tabs', { tabs: body }))
       .catch((err) => { console.error('the tabs were not saved', err); notice(`TABS NOT SAVED: ${err}`, 0); });
     return tabsSaving;
@@ -2145,10 +2186,18 @@
       .map((t) => ({ id: t.id, name: String(t.name || 'New tab'), docs: Array.isArray(t.docs) ? t.docs.filter((d) => Number.isFinite(d)) : [],
         done: Array.isArray(t.done) ? t.done.filter((d) => Number.isFinite(d)) : [] }));
     tabs.selected = saved && tabs.list.some((t) => t.id === saved.selected) ? saved.selected : MAIN_TAB;
+    // The selected tab's hour goes on from the moment in the file, and a start past it opens on
+    // Main; a file from before the hour, or a moment ahead of the clock, starts it now. The file
+    // is written only when the load changed one of the two, so it agrees.
+    const now = Date.now();
+    tabs.since = tabs.selected === MAIN_TAB ? null : Number.isFinite(saved.since) && saved.since <= now ? saved.since : now;
+    const lapsed = hourUp(now);
+    if (lapsed) { tabs.selected = MAIN_TAB; tabs.since = null; }
     // The bar is rebuilt: an element keeps the tab it was made for, and these are new objects.
     for (const el of tabElements.values()) el.remove();
     tabElements.clear();
     renderTabs();
+    if (lapsed || (tabs.since != null && tabs.since !== saved.since)) saveTabs();
   };
   let tabDragged = false;
   let renaming = null; // the name element being edited
@@ -2192,6 +2241,11 @@
     name.className = 'name';
     name.textContent = tab.name;
     el.appendChild(name);
+    // The minutes left of the hour, shown on the selected tab after Main alone (showTabTime).
+    const time = document.createElement('span');
+    time.className = 'time';
+    time.hidden = true;
+    el.appendChild(time);
     el.addEventListener('click', (event) => {
       if (tabDragged) { tabDragged = false; return; }
       // The selected tab's name, clicked, is edited; any other click on a tab selects it.
@@ -2294,11 +2348,43 @@
       if (previous.nextSibling !== el) tabbar.insertBefore(el, previous.nextSibling);
       previous = el;
     }
+    showTabTime(Date.now());
+    armTabClock();
+  };
+  // The clock of the hour: every second while a tab after Main is selected, the minutes left on
+  // it, and Main selected once the hour is up. While a picture is dragged, a name edited,
+  // thumbnails marked by Ctrl or the menu open, the return waits for it to end, so nothing in
+  // hand is lost; a capture meanwhile already lands in Main alone (captureIntoTab). A tab dragged
+  // does not hold it: a change of the selection leaves that drag whole, and a release never heard
+  // would hold it for good (review). True when the hour is up.
+  let tabClock = null;
+  const tabBusy = () => !!(renaming || (thumbDrag && thumbDrag.moving) || tabMenuFor != null || currentPicks());
+  const showTabTime = (now) => {
+    for (const [id, el] of tabElements) {
+      const time = el.querySelector('.time');
+      const on = id !== MAIN_TAB && id === tabs.selected && tabs.since != null;
+      if (time.hidden === on) time.hidden = !on;
+      const text = on ? `${Math.max(0, Math.ceil((TAB_HOUR - (now - tabs.since)) / 60000))} min` : '';
+      if (time.textContent !== text) time.textContent = text;
+    }
+  };
+  const tickTab = (now = Date.now()) => {
+    // A clock set back before the hour's moment starts the hour again, as a start does (review).
+    if (tabs.since != null && tabs.since > now) { tabs.since = now; saveTabs(); }
+    const up = hourUp(now);
+    if (up && !tabBusy()) selectTab(MAIN_TAB); // renders the bar, which stops the clock
+    else showTabTime(now);
+    return up;
+  };
+  const armTabClock = () => {
+    const wanted = tabs.selected !== MAIN_TAB;
+    if (wanted && tabClock == null) tabClock = setInterval(() => tickTab(), 1000);
+    if (!wanted && tabClock != null) { clearInterval(tabClock); tabClock = null; }
   };
   const selectTab = (id) => {
     if (id !== MAIN_TAB && !tabs.list.some((t) => t.id === id)) return;
     if (id === tabs.selected) return;
-    tabs.selected = id;
+    setSelected(id);
     renderTabs();
     saveTabs();
     refreshStrip().catch(() => {});
@@ -2313,14 +2399,14 @@
   const putTab = (tab, at, select) => {
     if (tabs.list.some((t) => t.id === tab.id)) return;
     tabs.list.splice(Math.max(0, Math.min(tabs.list.length, at)), 0, tab);
-    if (select) tabs.selected = tab.id;
+    if (select) setSelected(tab.id);
     applyTabs();
   };
   const takeTab = (id, selectAfter) => {
     const at = tabs.list.findIndex((t) => t.id === id);
     if (at < 0) return -1;
     tabs.list.splice(at, 1);
-    if (tabs.selected === id) tabs.selected = selectAfter != null && (selectAfter === MAIN_TAB || tabs.list.some((t) => t.id === selectAfter)) ? selectAfter : MAIN_TAB;
+    if (tabs.selected === id) setSelected(selectAfter != null && (selectAfter === MAIN_TAB || tabs.list.some((t) => t.id === selectAfter)) ? selectAfter : MAIN_TAB);
     applyTabs();
     return at;
   };
@@ -2425,7 +2511,9 @@
     return true;
   };
   // A capture taken while a tab other than Main is selected joins that tab's feed as well.
+  // Past the tab's hour it is Main's alone, even while the bar still waits to show Main.
   const captureIntoTab = (documentId) => {
+    if (tickTab()) return;
     const tab = selectedTab();
     if (!tab || !Number.isFinite(documentId) || tab.docs.includes(documentId)) return;
     tab.docs.push(documentId);
@@ -3075,6 +3163,19 @@
       return;
     }
 
+    // A handle of the selected line (Rotem, 2026-11-29): the drag moves that end alone.
+    const endEl = target.closest && target.closest('#handles [data-end]');
+    if (endEl && model.selectedShape) {
+      if (model.editing) commitEditing();
+      const shape = model.selectedShape;
+      const end = endEl.dataset.end;
+      const point = toImage(event);
+      drag = { kind: 'end', shape, end, dx: shape[end].x - point.x, dy: shape[end].y - point.y };
+      try { stage.setPointerCapture(event.pointerId); } catch (e) { /* a synthetic pointer */ }
+      event.preventDefault();
+      return;
+    }
+
     const shapeEl = target.closest && target.closest('[data-shape]');
     if (shapeEl) {
       const shape = model.shapes.find((s) => s.id === shapeEl.dataset.shape);
@@ -3092,7 +3193,12 @@
       model.selected = null;
       model.selectedShape = shape;
       const point = toImage(event);
-      drag = { kind: 'shape', shape, dx: shape.a.x - point.x, dy: shape.a.y - point.y, bx: shape.b.x - point.x, by: shape.b.y - point.y, moved: false };
+      // A press on a line near one of its ends takes that end alone, selected or not; anywhere
+      // else on it, and on every other shape, the drag moves the whole shape.
+      const end = lineEndAt(shape, point);
+      drag = end
+        ? { kind: 'end', shape, end, dx: shape[end].x - point.x, dy: shape[end].y - point.y }
+        : { kind: 'shape', shape, dx: shape.a.x - point.x, dy: shape.a.y - point.y, bx: shape.b.x - point.x, by: shape.b.y - point.y, moved: false };
       try { stage.setPointerCapture(event.pointerId); } catch (e) { /* a synthetic pointer */ }
       layoutScene();
       event.preventDefault();
@@ -3217,6 +3323,16 @@
       drag.shape.b = { x: Math.round(point.x + drag.bx), y: Math.round(point.y + drag.by) };
       drag.moved = true;
       if (drag.shape.kind === 'blur' || drag.shape.kind === 'ruler') layoutScene(); else drawArrows();
+      return;
+    }
+    if (drag.kind === 'end') {
+      const next = { x: Math.round(point.x + drag.dx), y: Math.round(point.y + drag.dy) };
+      // An end never comes closer to the other than 4 px, the least a drawn shape may be: a
+      // line of no length would be a dot with no end left to take hold of.
+      const other = drag.shape[drag.end === 'a' ? 'b' : 'a'];
+      if (Math.hypot(next.x - other.x, next.y - other.y) < 4) return;
+      drag.shape[drag.end] = next;
+      drawArrows();
       return;
     }
     if (drag.kind === 'anchor') {
@@ -3986,6 +4102,7 @@
     loadTabs,
     addTab,
     selectTab,
+    tickTab,
     deleteTab,
     moveTab,
     renameTab,
