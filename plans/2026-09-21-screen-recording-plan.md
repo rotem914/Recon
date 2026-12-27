@@ -1,7 +1,27 @@
 # Screen recording in Recon: the complete plan
 
-Plan, version 2, 2026-09-21. Asked for by Rotem on 2026-09-20. Nothing of it is built, and
-nothing is built until he says so.
+Plan, version 3, 2026-12-26. Asked for by Rotem on 2026-09-20; version 2 was of 2026-09-21.
+The first three of its six gates, S5.1 to S5.3, are built and closed in the checks build;
+nothing of it is in the product yet, and nothing is built until he says so.
+
+**What version 3 changes, all of it from Rotem's words on 2026-12-26.**
+
+- **The way in.** No shortcut of its own: in capture mode, after Ctrl+4, a plain click or drag
+  takes a picture as today, and the same click or drag with Ctrl held records the area as
+  video (D4, 3.13). Ctrl held there has had another job since 2026-09-22, so C22 is wanted
+  first.
+- **The bar.** Small, at the bottom of the screen, with the time counting up from 00:00,
+  Pause, Stop and X (D5). That answers C11 and re-puts C9, C12 and C13.
+- **Playing.** In the editor: play, moving along the timeline, volume. No notes and no
+  elements on the video (D6), which re-puts trim and "annotate this frame" as C27.
+- **Getting it out.** An easy export to Google Drive that gives back a share link (D7, 3.14,
+  step S5.16), over the line that refused cloud upload and share links.
+- **The engine, asked again.** Another assistant suggested FFmpeg. 3.12 is the check and its
+  verdict: keep Windows' own encoders, with FFmpeg as the named exit. The call is C23.
+- **Ideas around the feature,** asked for by him: Part 8.
+- **Answered by him the same day, after reading it:** Ctrl's copy with Recon left down goes
+  from Recon altogether (D8); Windows' own encoders (D9); and how the export looks and
+  behaves (D10).
 
 **Where this file stands.** It is a file of its own in `plans/` because Rotem asked for one.
 It is Stage 5 of `project-os/Plan.md`: §3.10 there keeps video and GIF capture out of v1 and
@@ -22,6 +42,15 @@ Recon's code were not re-checked that way. The finished draft was then read by f
 reviewers, against the research, against the project's rules, as the engineer who must build
 from it, and as Rotem; their seventy-nine findings are folded into this version.
 
+**How version 3 was made, and what that is worth.** Eleven readers were started on
+2026-12-26 for the engine, the licences, Google Drive, playing, other recorders and ideas.
+Rotem stopped them before any had finished, to save their cost. What they had already
+fetched was read back from their logs: a claim below marked [source] names its page in
+Part 7, and one marked [source, by search] was found by a search and its page was not
+opened. None of version 3 was re-checked by a skeptic, and no reviewer read it. The ideas in
+Part 8 are the plan's own. Version 2's claims stand as they were and were not checked again,
+except where this version says so.
+
 Every technical claim carries one of three marks:
 
 - **[source]** read in Microsoft's documentation or in the named project's source code.
@@ -37,38 +66,50 @@ host, a tall display; part 6 says for each what stands in.
 
 # Part 1: what it is, as Rotem would use it
 
-1. He presses a shortcut of its own, picked in Settings under the capture shortcuts.
+1. He presses the capture shortcut, Ctrl+4 today, as for any capture. Recording has no
+   shortcut of its own (D4).
 2. Choosing the area works exactly as a capture does today, his call: the screen freezes and
    dims, the window or the part of a window under the pointer is lit and a click takes it, a
    drag draws a free area, the zoom circle and the guide lines are there, Escape cancels, and
-   an area stays inside one display. The freeze is only for choosing and lifts when he lets go.
-3. A thin outline stays around the area. A small bar appears just under it, or inside it
-   when there is no room, with the microphone's name, a live level for his voice, whether the
-   computer's sound is on, a word when the file will be scaled, and a count of three.
-4. It records: the picture, the pointer, his voice and the computer's sound. The bar shows
-   the running time, Pause and Stop. The outline and the bar are never in the recording. The
-   area cannot be moved or resized while recording, as in every recorder surveyed.
-5. The same shortcut, or Stop, ends it. Escape belongs to the application being recorded the
-   whole time: Recon never listens for it once the area is chosen, because a walkthrough of an
-   interface presses Escape to close that interface's menus. Throwing a recording away is a
-   button on the bar.
+   an area stays inside one display. With nothing held, the click or the drag takes a picture,
+   as today. With Ctrl held, pressed again after the shortcut, the same click or drag starts a
+   recording of that area, and the overlay says so while Ctrl is down (D4, 3.13). The freeze
+   is only for choosing and lifts when he lets go.
+3. A thin outline stays around the area. A small bar appears at the bottom of the screen
+   (D5) with the time at 00:00, Pause, Stop and X. Whether anything about the sound shows
+   before the recording starts is C9. There is no count of three: it records at once (C12).
+4. It records: the picture, the pointer, his voice and the computer's sound. The time on the
+   bar counts up, and stands still while paused. The outline and the bar are never in the
+   recording. The area cannot be moved or resized while recording, as in every recorder
+   surveyed.
+5. Stop on the bar ends it, and so does the capture shortcut pressed again, if C13 says so.
+   Escape belongs to the application being recorded the whole time: Recon never listens for
+   it once the area is chosen, because a walkthrough of an interface presses Escape to close
+   that interface's menus. X on the bar throws the recording away (C7).
 6. Recon comes forward with the recording on the timeline like a capture, its thumbnail
    carrying its length. After a short "finishing" state it is ready to play in the window
-   where a picture would be, with sound.
+   where a picture would be: play and pause, a line of its whole length to move along, and
+   the volume (D6). Nothing is drawn on it and nothing in it is edited.
 7. Copy puts the recording on the clipboard as a file with a readable name. A paste into a
    folder attaches it. Slack, a chat and a mail are each tested by pasting, in step S5.12, and
    are not promised before that; each also has a size limit. Copy and Return works as it does
-   on a capture. Save As writes a new MP4 and never writes over anything.
+   on a capture. Save As writes a new MP4 and never writes over anything. Export to Drive
+   uploads the recording to his own Google Drive and puts its share link on the clipboard
+   (D7, 3.14).
 8. "Annotate this frame" takes the picture on screen as a still and makes an ordinary
    document of it, with callouts, as Plan.md §3.5 already does for an animation. That the
-   still is the exact frame he was looking at is what gate S5.5 proves.
+   still is the exact frame he was looking at is what gate S5.5 proves. It is in the
+   first version (C27).
 
-## Seven things he should know before anything else
+## Nine things he should know before anything else
 
 - **Claude does not take video at all.** Its upload list is documents and still pictures, and
   of an animated GIF it reads the first frame only [source]. So for Claude the useful output
   of a recording is stills: "annotate this frame" first, "copy the key frames" later (step
-  S5.14). Whether ChatGPT takes an MP4 could not be read and is tested by pasting.
+  S5.14). Searched again on 2026-12-26: Claude's documentation still has a page for pictures
+  and none for video input [source, by search]; ChatGPT now lists video understanding on some
+  of its plans [source]; Gemini takes video uploads [source, by search]. Each is still tested
+  by pasting.
 - **A clicked window is an area, not a window.** The recording takes the rectangle the window
   had at the click. If the window moves afterwards, the recording does not follow it. The
   Snipping Tool's window mode behaves the same way [source]. The Game Bar and OBS do follow a
@@ -98,32 +139,46 @@ host, a tall display; part 6 says for each what stands in.
 - **A recording that dies with the machine is recovered at the next start,** up to its last
   second or so, if gate S5.4 proves the method. Until it does, that is the design and not a
   promise.
+- **A Drive link needs Google's sign-in once, and a registration only he can make.** The
+  first export opens his browser on Google's own page; after that it is one press. Before
+  any of it, Google wants Recon registered in its console under his account, about ten
+  minutes, once (C25, 3.14).
+- **A link opened right after the upload may say the video is still processing,** and Drive
+  plays at most 1920x1080 in the browser, whatever was uploaded [source]. The whole
+  recording is what a visitor downloads.
 
 ## What the first version must have
 
 Taken from what Snagit, the Snipping Tool, ShareX, ScreenToGif, Loom, CleanShot and the Game
 Bar share, cut down to a designer recording interface walkthroughs with his voice:
 
-1. The area chosen as a capture is, with its size beside the pointer as today. An area
-   smaller than 64 by 64 is refused with a word.
-2. The microphone's name, the computer's sound and a live voice level shown before the
-   recording starts. The top complaint in every recorder's support forum is a walkthrough
-   that turned out silent, or on the wrong microphone, found only afterwards.
-3. A count of three, with a switch.
-4. The outline and the bar, never in the file; the tray icon showing that a recording runs.
-5. Pause and resume, in one file, on the bar and on a key of its own. Six of the seven tools
-   surveyed have pause, and ShareX's users asked for about five years before they got it. It
-   changes how the recorder keeps time, so adding it later means rebuilding that part.
-6. Stop on the shortcut and on the button, and Stop always works, even when the part that
-   writes the video has failed.
-7. Throwing a recording away, from the bar.
+1. The area chosen as a capture is, with Ctrl held (D4), its size beside the pointer as
+   today, and a word on the overlay while Ctrl is down. An area smaller than 64 by 64 is
+   refused with a word.
+2. A recording that is never silent by surprise. The top complaint in every recorder's
+   support forum is a walkthrough that turned out silent, or on the wrong microphone, found
+   only afterwards. His bar has four things and none is about sound, so how Recon says it
+   before the first frame is C9.
+3. No count of three (C12), and his first words in the file, spoken the moment he lets go.
+4. The outline, and the bar at the bottom of the screen (D5), never in the file; the tray
+   icon showing that a recording runs.
+5. Pause and resume, in one file, on the bar and on a key of its own if C1 keeps one. Six of
+   the seven tools surveyed have pause, and ShareX's users asked for about five years before
+   they got it. It changes how the recorder keeps time, so adding it later means rebuilding
+   that part.
+6. Stop on the bar, and on the capture shortcut if C13 says so, and Stop always works, even
+   when the part that writes the video has failed.
+7. Throwing a recording away, with X on the bar.
 8. The pointer in the recording.
 9. Thirty pictures a second, in an MP4 of the kind every browser and chat plays, one sound
    track.
-10. At Stop, Recon opens with the recording kept and ready to play. Nothing needs saving.
-11. Trim at the start and the end. After a trim, Copy and Save As take a moment, seconds per
-    minute of video [untested], because the kept part is written fresh.
+10. At Stop, Recon opens with the recording kept and ready to play, with a line to move
+    along and the volume (D6). Nothing needs saving.
+11. "Annotate this frame", at the recording's full size (C27). Trim waits; after a trim,
+    Copy and Save As take a moment, seconds per minute of video [untested], because the kept
+    part is written fresh.
 12. Copy as a file, Copy and Return, and Save As with a date and time in the name.
+13. Export to Google Drive, with the share link on the clipboard (D7).
 
 And one rule over all of them: a failure in the middle, a full disk, a display unplugged, a
 lock, ends the recording cleanly with what it has and says so. After sleep or a crash, at
@@ -132,7 +187,7 @@ worst it is recovered at the next start.
 ## What waits, in the order daily use is likely to ask for it
 
 1. A smaller copy for places with a size limit. It is first because the limits bite early:
-   GitHub's free plan stops at 10 MB, which is about a minute.
+   GitHub's free plan stops at 10 MB, which is one busy minute or three still ones.
 2. Choosing a microphone other than Windows' default. Until then a wrong microphone means
    Cancel, changing Windows' default, and starting again.
 3. The key frames copied as stills for Claude.
@@ -142,9 +197,14 @@ worst it is recovered at the next start.
 7. GIF export. Sixty pictures a second. Shown keystrokes. Sound as separate tracks.
 8. Following a window that moves, by recording the window itself.
 
+Part 8 holds the ideas Rotem asked for on 2026-12-26. None of them is in scope until he
+picks it.
+
 ## What Recon refuses, each for a reason
 
-- A webcam picture, cloud upload, share links, accounts: Recon is local and has no server.
+- A webcam picture, a server of Recon's own, an account of Recon's own: Recon is local. One
+  thing leaves the machine since 2026-12-26, at his press and never by itself: a recording
+  exported to his own Google Drive, with its share link (D7).
 - Drawing on the screen while recording, automatic zoom, backgrounds, a multi-track editor,
   cutting a piece out of the middle, joining recordings, noise removal, captions, summaries:
   that is a video editor, which this plan rules out here. Trimming the two ends is the only
@@ -154,9 +214,9 @@ worst it is recovered at the next start.
 - Switching Windows' notifications off while recording: there is no public way for a program
   like Recon to do it [source]. The README says to turn on Do Not Disturb by hand.
 - Recording a protected film: Windows hands such content over as black, silently [source].
-- Playing video files from outside Recon. His rule that viewing a file never changes it is
-  not touched by this feature at all: a recording is Recon's own file from its first byte, and
-  no outside file is opened.
+- Playing video files from outside Recon, unless C26 says otherwise. His rule that viewing a
+  file never changes it is not touched by this feature at all: a recording is Recon's own
+  file from its first byte, and no outside file is opened.
 
 ---
 
@@ -170,6 +230,20 @@ worst it is recovered at the next start.
 | D2 | Choosing what to record | Exactly as the regular capture works today. |
 | D3 | An area wider than 4096 px | Scaled down to 4096 across, one file type that plays everywhere. |
 
+## Decided by Rotem, 2026-12-26
+
+| # | The call | His answer |
+|---|---|---|
+| D4 | The way in | In capture mode, after Ctrl+4: a plain click and drag exports the area as a picture, and the same with Ctrl held, pressed again after the shortcut, starts a video recording of the area. No shortcut of its own. |
+| D5 | The bar | A small bar at the bottom of the screen: the time counting up from 00:00, a Pause button, a Stop button and an X. |
+| D6 | Playing | In Recon's editor: play, move along the timeline, volume. No notes, no elements, nothing done to the video itself. |
+| D7 | Google Drive | An easy export of the recording into Google Drive that gives back a share link. |
+| D8 | Ctrl held today | He does not use the copy with Recon left down, so it is taken out of Recon and Ctrl is free. Answers C22. |
+| D9 | The engine | Windows' own encoders, as 3.12 recommends. Answers C23. |
+| D10 | The export, as he sees it | A button, Export, at the top right corner of Recon. A press opens a dropdown with Export to Google Drive. A press on that starts the upload, and the button shows loading until the upload ends. The link to the file in Drive goes to the clipboard by itself as soon as it can. When the upload ends, a Windows notification says so. |
+| D11 | HDR | Not used and never switched on, his word on 2026-12-27: it does not look good on his screen. No clip is made for it at S5.2, nothing is built for it, and how a recording looks with it on stays unjudged. |
+| D12 | Light before polished | His word on 2026-12-27: the recordings are for critique, comments and notes, for talking to people, and not to be videos of high quality. So what they weigh comes before how finely they are drawn. He would wait a minute or two after Stop for a lighter file; S5.3 found no use for it, since the card squeezes as well while it records (Part 5). |
+
 ## Open, each put as what he would see
 
 The recommendation is the plan's. The answer is his. The first group changes how the
@@ -180,10 +254,12 @@ named over it.
 
 | # | The call | Recommended |
 |---|---|---|
-| C1 | **Pause.** A Pause button on the bar and a second shortcut in Settings for pause and resume, and the recording carries on in the same file; or no pause in the first version. Snagit, which he uses today, has one key for start, pause and resume and another for stop; this plan has one for start and stop and one for pause. Saying yes costs roughly one more session in each of the engine and sound steps. | Pause, with its own key. |
-| C2 | **How long, and how much disk.** No longest recording and a plain warning when the disk runs low; or a limit. A minute of a 1920x1080 area is expected at 5 to 15 MB [untested]. "No limit" holds only if gate S5.4 shows the working file can pass 4 GB, which Microsoft does not promise [source]; if it cannot, the recording ends cleanly before that point, announced on the bar beforehand and never applied silently. | No limit, a low-disk warning. |
-| C3 | **An area taller than 2304 px,** a display turned on its side. It is scaled down to fit too, keeping its shape; or left as it is if gate S5.3 shows Windows' own player and Recon's window play a taller file. The 2304 comes from Microsoft's documentation of its player [source], not from D3, which speaks of width only. | Scaled, until the gate shows a taller file plays. |
-| C4 | **Other people's code.** Several open projects do parts of this under licences that allow copying with their copyright lines, which would mean a notices file in Recon's release; or everything is written anew and those projects are read for the idea only, as the first draft said. Rule 21 makes this his word. | Written anew. One less thing in the release, and the licence of Recon is not yet chosen. |
+| C1 | **A key for Pause.** Answered by Rotem on 2026-12-26: no key. Pause is the button on his bar (D5), and reaching it with the mouse is fine. | Decided: the button alone. |
+| C2 | **How long, and how much disk.** Answered by Rotem on 2026-12-26: no longest recording. His recordings run half an hour to an hour, two hours at the most, and he stops one himself or makes room first; the low-disk warning stays. Measured at S5.3 with the settings as they now are, sound included: an hour of a 1920x1080 area takes 0.2 GB standing still and 0.55 when it is busy throughout, and an hour of his whole screen 0.5 to 0.6 GB standing still and 1.8 with four columns of text scrolling at once for half of it. So two hours of his whole screen take 1 to 4 GB, and only the busiest come near the size Microsoft does not promise for the working file [source]. Gate S5.4 settles that before anything leans on it; if the file cannot pass 4 GB, the recording ends cleanly before that point, announced on the bar beforehand and never applied silently. | Decided: no limit, a low-disk warning. |
+| C3 | **An area taller than 2304 px,** a display turned on its side. Not relevant to him, his word on 2026-12-26: his screen is 1440 tall. For other screens the plan keeps its recommendation: scaled down to fit, keeping its shape, until gate S5.3 shows a taller file plays. The 2304 comes from Microsoft's documentation of its player [source]. | Stands as recommended; nothing for him to see. |
+| C4 | **Other people's code.** Answered by Rotem on 2026-12-26: everything is written anew and is Recon's own. Nothing is built on what other people wrote for their recorders, since bugs or something malicious can hide there; those projects are read for the idea only (3.11). The libraries Recon already stands on were not what he was asked about. | Decided: written anew. |
+| C22 | **What Ctrl held does in capture mode.** Answered by D8: the copy with Recon left down by Ctrl held, his ask of 2026-09-22, is taken out, and Ctrl held records. The checkbox Show Recon after a screenshot, in Settings since 2026-09-27, stays exactly as it is: he wants it, his word on 2026-12-26. | Decided. |
+| C23 | **The engine.** Answered by D9: Windows' own encoders. FFmpeg stays the named exit of 3.12, taken only at his word. | Decided. |
 
 **Wanted before the engine, S5.7**
 
@@ -198,13 +274,13 @@ named over it.
 
 | # | The call | Recommended |
 |---|---|---|
-| C9 | **The sound switches.** Two small switches on the bar, microphone and computer's sound, that remember how he left them, next to the live level; or the switches only in Settings and the bar only shows their state. They can be changed until the count ends and are locked while recording. Principle 2 says no routine decisions during capture; a remembered switch is not a question, but it is his principle. | On the bar, remembered. |
+| C9 | **How Recon says the sound is on.** His bar has the time, Pause, Stop and X, nothing else (D5). So the microphone and the computer's sound are two switches in Settings that remember how he left them, and when a recording starts with the microphone off, absent or giving no signal, the bar says so for a moment where the time is. Or two small switches and a live level join the bar, as version 2 had them. | Settings, and a word on the bar only when something is wrong. The bar stays his four things. |
 | C10 | **Recon's own window.** Today a capture does not hide Recon; its window can even be picked. For a recording: the same, Recon stays where it is and comes forward at Stop; or Recon steps out of the way when the recording starts and returns at Stop. | The same as a capture, since D2 says so. It also lets him record Recon itself. |
-| C11 | **Where the bar sits.** Normally just under the area, or inside it when the area touches the screen's edge. When the whole screen is recorded there is no outside: it sits inside at the top middle, never in the file, and can be dragged; or at the bottom middle, which on Windows 11 covers the centred taskbar icons; or it collapses to a small timer in a corner. | Top middle, draggable. Its look is his, from the design system or a spec. |
-| C12 | **The count of three.** On, off, or a Settings switch. | On, with a switch. The Snipping Tool's cannot be turned off and its users complain. |
-| C13 | **A capture shortcut pressed during a recording.** It is ignored; or it takes a still capture in the middle of the recording, whose freeze and dimming would then be in the video. | Ignored in the first version. |
-| C14 | **The record shortcut at first.** Empty until he picks one, as "Open Recon" was, with a "Record" item in the tray menu as the way in meanwhile; or a default key. | Empty, with the tray item. Any default can collide with Snagit while both are installed. |
-| C15 | **The keys while a recording is shown.** Space plays and pauses; `[` and `]` step one frame, as they do for an animation today; Ctrl+C copies the file; Ctrl+Enter copies and returns; Ctrl+S is Save As; Page Up and Page Down walk the timeline as today. The recording is always fitted to the window, with no zoom or pan in the first version. | As written, his to change. |
+| C11 | **Where the bar sits.** Answered by D5: at the bottom of the screen. The plan adds only what he did not say: the bottom middle of the display the area is on, above the taskbar, and it can be dragged aside when it covers something he needs to see. It is never in the file, wherever it is. | Decided. The dragging is the plan's and his to veto; its look is his, from the design system or a spec. |
+| C12 | **The count of three.** Answered by Rotem on 2026-12-26: no count, and no switch for one. He turned Snagit's off because it annoyed him: he presses record and starts talking at once. So the first words must be in the file (3.4). | Decided: no count. |
+| C13 | **The capture shortcut pressed during a recording.** Recording has no shortcut of its own any more (D4), so this key is the only one in reach. It stops the recording, as Stop on the bar does; or it is ignored; or it takes a still capture in the middle of the recording, whose freeze and dimming would then be in the video. | It stops the recording. A second way to stop, which needs no aim at a small bar. |
+| C14 | **The record shortcut at first.** Retired by D4: recording has no shortcut of its own, and the tray needs no Record item. | Retired. |
+| C15 | **The keys while a recording is shown.** Space plays and pauses; the left and right arrows move along the line by five seconds; the up and down arrows change the volume and M mutes; `[` and `]` step one frame, as they do for an animation today; Ctrl+C copies the file; Ctrl+Enter copies and returns; Ctrl+S is Save As; Page Up and Page Down walk the timeline as today. The recording is always fitted to the window, with no zoom or pan in the first version. | As written, his to change. The arrows, the volume keys and M are new in version 3. |
 
 **Wanted before getting it out, S5.12**
 
@@ -215,6 +291,21 @@ named over it.
 | C18 | **The name of a copied or saved file.** `Recon 2026-09-21 14.32.mp4`; or with the recorded window's title in it. | The date and time only. A window's title can carry a client's name into a file he forgot he sent. |
 | C19 | **A copied recording in Windows' clipboard history (Win+V) and its synced clipboard.** Kept out; or allowed, as his captures are today. | Kept out, since a client's screen is on it. The same question for still captures is not changed here; it goes to the Backlog at his word. |
 | C20 | **How long a deleted recording stays in Recon's trash.** Thirty days like captures; or a shorter stay, since a recording of a client's screen is heavier to keep than a picture. | The same thirty days. |
+
+**Wanted before the Drive export, S5.16**
+
+| # | The call | Recommended |
+|---|---|---|
+| C24 | **Who can open a Drive link.** Anyone who has the link can watch, with no sign-in; or the link opens only for people he then adds in Drive, and for nobody until he does. A recording can show a client's screen. | Anyone with the link, since the ask is a link to share, and the notice says "anyone with the link" at every export, so it is never a surprise. On a work account that forbids it, Recon says so and gives the closed link. |
+| C25 | **Whose registration at Google.** Google lets an app into Drive only under a registration in its console. For now it can only be his: his Google account, a project, the Drive switch on, a client of the kind "Desktop app", about ten minutes, once; the steps come with S5.16. At the public release, every user brings their own the same way; or Recon ships his, which puts his quota and Google's review of the app behind every stranger's upload. | His own now; at the release, everyone their own, with the steps in the README. The largest open tool of this kind is retiring its shared registration during 2026 [source]. |
+| C28 | **Where Export shows.** Answered by Rotem on 2026-12-26: only while a video is on screen. He does not share pictures through Drive, and for now Recon is built around his own needs. For a picture the button is not there. | Decided. |
+
+**Wanted with C9 to C15, before the interface, S5.11**
+
+| # | The call | Recommended |
+|---|---|---|
+| C26 | **Video files that are not Recon's recordings.** "Play in the editor" is read here as: what Recon recorded plays in Recon. The other reading: an MP4 opened from Explorer, or dropped on the window, plays there too, as a picture opens today. | Recordings only, in this stage. The day outside videos come in, his rule that viewing a file never changes it covers them as it covers pictures. |
+| C27 | **Trim, and "annotate this frame".** Answered by Rotem on 2026-12-26: they are split. "Annotate this frame" is in the first version: a paused frame, at the recording's own full size, becomes an ordinary document with all the notes tools. Trim waits. | Decided. |
 
 **Wanted after the first version**
 
@@ -258,10 +349,13 @@ graphics card and is not stretched to carry them.
 **No codec and no encoder is shipped.** H.264 and AAC are encoded by what Windows and the
 graphics driver provide, so the open-source release carries no patent-encumbered library and
 no licence question [inference]. The cost is total dependence on the user's Windows and
-driver, and 3.10 lists where that bites. A later contributor must not "fix" recording by
-bundling FFmpeg or x264: that is the one move that would bring the licence question in. A
-rewriter of the MP4 container in Recon's own code, should S5.4 call for one, is container code
-only and stays clean.
+driver, and 3.10 lists where that bites. That inference was checked on 2026-12-26, when
+Rotem asked about FFmpeg (3.12): the licence allows an FFmpeg built without its GPL parts
+beside Recon, and what shipping one would bring is the patents on H.264, which have not all
+run out, and 81 MB or more. So a later contributor does not "fix" recording by bundling
+FFmpeg or x264: FFmpeg comes in only as 3.12's named exit, at Rotem's word (C23). A
+rewriter of the MP4 container in Recon's own code, should S5.4 call for one, is container
+code only and stays clean.
 
 ## 3.2 Getting the frames
 
@@ -318,8 +412,9 @@ Windows.Graphics.Capture, per display.
   FFmpeg switch to a wider pool and tone-map it themselves [source]. The first version reads
   the display's state at start, records the standard-range view, says so once, and logs it as
   the still capture does (F61). A change of HDR state or of frame format mid-recording ends
-  the recording. How it looks on this panel is [untested]; S5.2 records one clip with HDR
-  switched on for Rotem to judge, and the wider pool with a tone map is the named later fix.
+  the recording. How it looks on this panel is [untested] and stays so: Rotem never has HDR
+  on (D11), so S5.2 made no clip of it. The wider pool with a tone map is the named later
+  fix, for whoever does.
 - **What ends a recording at once** (C6), each a privacy matter as much as a technical one:
   the session locks, because the lock screen can sometimes land in the frames [source]; the
   display arrangement changes, because a capture has briefly delivered the OTHER display's
@@ -357,10 +452,14 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
 - The driver's "automatic processing" on the video processor is switched off. Left on, the
   NVIDIA control panel's video settings, edge enhancement, noise reduction, dynamic range, can
   change the pixels of text [source].
-- **The scaled case is a shrink to four fifths, the worst case for text,** and the video
-  processor's filter is the driver's choice with no setting [inference, confirmed by the
-  skeptic]. If S5.3 shows soft text, the fallback is one small shader pass, area or bicubic,
-  used only when scaling, with the video processor converting one to one.
+- **The scaled case is a shrink to four fifths, the worst case for text, and Recon does it
+  itself.** S5.3 measured what NVIDIA's video processor does: the plainest filter there is,
+  two neighbours weighed at each place, with the colours taken from single pixels, so text of
+  12 px came out uneven and tinted. So a small shader shrinks first, across and then down, by
+  Catmull and Rom's cubic curve made as much wider as the picture gets smaller, and the video
+  processor converts one to one. Small letters are even and grey, and what moves takes a
+  quarter less of the file. It is used only when scaling (`project-os/Decisions.md`,
+  2026-12-27). Rotem's eye on it is owed.
 - Each frame in flight gets its own texture from a small pool, because the encoder keeps its
   inputs alive; one reused texture corrupts frames [source]. The device context is flushed
   before a texture is handed over: Chromium's source says NVIDIA's encoder "may not see the
@@ -368,8 +467,8 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
 - **Sizes.** H.264 wants even numbers. An odd area loses its last column or row rather than
   gaining a black one that was never on screen. The floor is 64x64: Chromium decodes in
   hardware only from there and Microsoft's decoder starts at 48x48 [source]; NVIDIA's encoder
-  minimum is reported near 145x49 and is unverified, so S5.3 records which encoder takes the
-  64x64 case [untested]. The width ceiling is D3's. The height ceiling of 2304 is the plan's,
+  minimum is reported near 145x49 and measured at 146 across, so a picture under 256 px on a
+  side goes through Windows' own encoder, which takes 64x64 (S5.3). The width ceiling is D3's. The height ceiling of 2304 is the plan's,
   from Microsoft's decoder page, and is C3. NVIDIA's H.264 encoder is reported capped at
   4096x4096 on every generation, this card included; that figure is from secondary sources and
   the only authority is the encoder refusing the type [untested], which is fine since Recon
@@ -377,8 +476,9 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
 - **The level.** Microsoft's own decoder is documented up to level 5.1 [source]. The rate is
   capped from the output size by `floor(983040 / (ceil(w/16) * ceil(h/16)))`. At thirty a
   second everything up to 4096x1440 fits, and so does a 2160x3840 display on its side; only
-  4096x2304 itself goes past, and is capped at twenty-six. Whether the encoder picks the level
-  by itself and whether real players refuse 5.2 is [untested].
+  4096x2304 itself goes past, and is capped at twenty-six. The encoder picks the level by
+  itself, and too high past 2160 rows, where Recon states it (S5.3). Whether real players
+  refuse 5.2 is [untested], and nothing asks it of them.
 - **The encoder is hosted by the Sink Writer,** NV12 in and H.264 out, hardware transforms
   allowed, the same Direct3D device. That gives one writer for picture and sound, and the
   AAC encoder for free. That it also falls back to software by itself on a machine with no
@@ -393,7 +493,7 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
   quality, key frames and colour [source].
 - **Every setting is set and read back.** No default can be assumed: the documented ones
   belong to Microsoft's software encoder, and the one dump of NVIDIA's shows different ones
-  [source]. Set: High profile, quality-based rate control, no B-frames (so the order frames
+  [source]. Set: High profile, a step stated for each kind of picture, below, no B-frames (so the order frames
   are decoded in is the order they are shown in, which trim and stepping both lean on), CABAC
   on, low-latency mode explicitly off, because Microsoft's software encoder otherwise stays in
   its lower-quality slice mode [source]. The B-frame count must reach the encoder before its
@@ -401,9 +501,34 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
   Reading a setting back does not show what is in the file, so S5.1 builds a small box walker
   that prints, from the file itself, the profile and level, the colour description, whether
   B-frames exist, and the time base. The name of the encoder actually loaded is logged.
-- **Key frames by the clock, not by count.** The encoder's spacing is counted in frames. A key
-  frame is forced every two seconds of wall time, which the certified encoders must support
-  [source], so seeking stays tight.
+- **How finely it draws is said in H.264's own steps, 0 to 51 and less is finer: 15 for the
+  key frames and 26 between them, Rotem's pick from the samples on 2026-12-27.** Fifteen is
+  the last step at which the format leaves a key frame alone; from sixteen on it smooths each
+  of them across its blocks' edges, and a still page flickered at every one, at a "quality" of
+  100 too (Part 5). The setting is `AVEncVideoEncodeFrameTypeQP`, which a
+  certified encoder has to take; one that has a single step for every picture takes
+  `AVEncVideoEncodeQP` in its place [source: Microsoft's pages on both]. "Quality" is not
+  used: 70 of it was step 24 in Windows' own encoder, and NVIDIA's does not say what it made
+  of it.
+- **Key frames by the clock, not by count, and five seconds apart.** The encoder's spacing is
+  counted in frames, a hundred and fifty of them at a constant thirty. While nothing moves the
+  key frames are nearly the whole of the file, and nothing that is seen hangs on their spacing
+  any more, so with D12 they went from two seconds to five: a third off a busy minute, three
+  fifths off a still one. A click on the timeline then shows its picture within an eighth of a
+  second at 1920x1080 and a quarter for his whole screen, at the worst, in Edge on this
+  machine; ten seconds apart it was a quarter and a half (Part 5). S5.5 times it once more in
+  the web view, and by dragging.
+- **The card takes its time:** `AVEncCommonQualityVsSpeed` at 100. It takes an eighth off a
+  busy minute and is still several times faster than thirty a second. Windows' own encoder keeps its
+  default, since there it is the processor's time.
+- **No pass over the file after Stop.** It was tried, since Rotem would wait for it (D12): an
+  hour takes the card six minutes at 1920x1080 and twelve for his whole screen, and comes out no
+  lighter than the same settings used while recording: six per cent heavier the one, four
+  lighter the other. Among the newer formats, tried while recording, HEVC gave a twentieth at
+  the same looks. AV1 gave a third off a busy minute at 1920x1080 and a tenth off his whole
+  screen, and does not open for everyone, which D3 rules out; it is the exit to take if a
+  lighter file is ever worth that. Fifteen pictures a second in place of thirty made the file
+  heavier: what scrolls then jumps too far from one picture to the next to be followed.
 - **The colour tag is an open problem, named.** A file with no colour tag is guessed at, and
   the guesses differ: Chromium reads untagged video under 720 px tall as BT.601 and above as
   BT.709; mpv switches on width as well; Windows' own player is reported to assume 601 even
@@ -430,15 +555,21 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
   variable-rate files are a documented cause of sound drifting in Vegas and Premiere. A
   constant rate costs almost nothing, since a repeated frame encodes to next to no bytes,
   keeps the sound and the picture ending together, and plays the same in a browser, an editor
-  and a chat's re-encoder. Re-submitting the very same texture in two live samples is
-  [untested]; if the encoder refuses, the pool gives the repeat its own copy.
-- **One epoch for everything:** the first accepted frame's time. Sound from before it is
-  dropped. Picture and sound are stamped from the same clock, QPC in 100-nanosecond units.
+  and a chat's re-encoder. The very same texture goes in again in a sample of its own, which
+  the encoder takes (S5.3).
+- **One epoch for everything:** the moment he lets go of the mouse, never the first frame's
+  arrival, which can be late (Rotem, 2026-12-26: no count, he talks at once). Sound is kept
+  from that moment, and the first frame that arrives fills the picture back to it. To be
+  ready by then, the capture, the encoder and both sounds are prepared while he marks the
+  area, from the moment Ctrl counts (3.13); what is heard before the release is never kept,
+  and a cancelled selection keeps nothing [design, untested: S5.7 and S5.8 prove it]. Picture and sound are stamped from the same clock, QPC in 100-nanosecond units.
   That the capture's timestamp uses those units is a strong [inference], since Microsoft's own
   recorders pass it straight through; the recorder reads the clock's frequency at start, logs
   it, and refuses to assume. The two stamps mark different events, when the screen was
   composed and when the sound card captured, so a constant offset of up to a frame plus the
-  device's delay remains and is measured, not assumed away.
+  device's delay remains and is measured, not assumed away. S5.2 measured the first of the
+  two: a frame's stamp is the moment the display shows it, on Windows' clock in those units,
+  and can lie up to one picture of the display ahead of the handler's call (Part 5).
 - Timestamps are clamped to zero or later and strictly rising. ZoomIt's source records what
   happens otherwise: a first frame stamped a hair before the start makes the file's length
   balloon to the raw clock value [source].
@@ -482,7 +613,8 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
   are not an option on this route [source]; and standard players play only the first track
   anyway. Separate tracks later would mean a different muxer.
 - Microsoft's AAC encoder takes 16-bit PCM only, at 44.1 or 48 kHz, and four bit rates, 96 to
-  192 kbps for stereo. Every sample needs a time and a length that is not zero; a zero length
+  192 kbps for stereo. Recon asks for 96, enough for speech (D12); 192 was a third of a still
+  page's file. Rotem's ear on it is owed at S5.8. Every sample needs a time and a length that is not zero; a zero length
   crashes it with a division by zero [source]. So the mixer turns its floating-point sum into
   16-bit, through a limiter, itself.
 - **Drift is measured first, then corrected.** The sound advances on the sound card's crystal
@@ -507,7 +639,7 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
 - **No microphone, or the privacy switch off.** No device is one error and a refused one is
   another [source]. In both, the computer's sound is still recorded, the bar says the
   microphone is off and why, and a button opens the right page of Settings. The microphone is
-  opened when the area is set, before the count, so a refusal, and the consent window Windows
+  opened while the area is marked, once Ctrl counts, so a refusal, and the consent window Windows
   is about to add for desktop programs in 26H2 [press reports], is settled before the first
   frame and never lands inside the recording. The live level comes from the same samples.
 - **Recon makes no sound of its own while recording.** Starting a recording pauses any
@@ -651,8 +783,8 @@ way, and that delete is undone by Ctrl+Z as a capture's is, once the trash accep
 with no `source.png`. Throwing a recording away from the bar goes to the same trash (C7), so
 it is undone the same way. A trim is one act, undone and redone. "Annotate this frame" makes
 an ordinary document and no act, whose own notes have their own undo. Starting, pausing and
-stopping are not acts: a recording cannot be un-recorded into the past. The bar's switches
-and the count's switch are settings, and Settings stays outside undo.
+stopping are not acts: a recording cannot be un-recorded into the past. The sound
+switches are settings, and Settings stays outside undo.
 
 ## 3.8 Playing it
 
@@ -690,13 +822,19 @@ and the count's switch are settings, and Settings stays outside undo.
   processing is not used, because it converts frame rates and can restamp frames; the simple
   one is software only and cannot be combined with the graphics card [source]. The frame is
   cropped to its real size, since the decoder pads to sixteen pixels [source]. With a key
-  frame every two seconds that is at most sixty frames. It runs on its own thread, since
+  frame every five seconds that is at most a hundred and fifty frames. It runs on its own thread, since
   every slice is completed on the window's thread and anything slow there stalls the video
   [source].
 - Whether the time Chromium reports and the time Media Foundation reports are the same number
   for the same picture is [untested]. Chromium starts its timeline at the earlier of the two
   tracks [source], which is another reason both start at zero. If the two decoders disagree
   by a constant, that offset is measured and stored with the index.
+- **The volume** is the video element's own, set from Recon's control and remembered with
+  the settings; mute is one press. Whether a recording with sound may start playing
+  without a press is the browser's policy: the layer under Tauri has a switch that lifts
+  it [source: wry's source], and C17 has it waiting for a press anyway. D6 asks for play,
+  the line to move along and the volume, so the first version's controls are those three
+  and the keys of C15.
 - **If ranged serving fails in S5.5,** the fallback is WebView2's own mapping of a folder to a
   host name, which one recent report says now seeks a 4 GB file instantly [unverified]. It
   maps a folder by path and not a document by number, which is why it is second choice.
@@ -742,7 +880,7 @@ and the count's switch are settings, and Settings stays outside undo.
   trim; the trim is two numbers in the document, and the player honours them by clamping its
   time. **Copy and Save As always write the exact cut,** a fresh hardware encode of the kept
   range, so an export never holds a frame outside the handles. A cut without re-encoding can
-  only start on a key frame [source], up to two seconds early, which keeps footage he meant to
+  only start on a key frame [source], up to five seconds early, which keeps footage he meant to
   remove; it is not offered in the first version. A "smart" splice re-encoding only the first
   second is refused: LosslessCut's tracker shows it glitching, and Media Foundation gives no
   safe way to make the two halves match [source].
@@ -775,14 +913,31 @@ and the count's switch are settings, and Settings stays outside undo.
 - Windows now has a per-recording list of windows to leave out, shipped in 2026 [source]. It
   avoids every trap above, but it needs a newer `windows` crate than the one Tauri shares, so
   it is a later improvement.
-- **The tray.** The icon is built once today and no handle to it is kept. A recording state
-  needs the handle, a second icon, and "Record", "Pause" and "Stop recording" items.
-- **The shortcuts,** two new slots with C1, join six hard-coded places each: the settings
-  list, its tests, the saved file and its fixed save signature, the handler in `main.rs`, one
-  row and one list in the page. The same press stops a running recording, so the handler asks
-  the recorder's state before anything else. The sound switches and the count's switch are the
-  first settings in `recon.json` that are not shortcuts, so they bring the first Settings row
-  of a new type.
+- **Where the bar sits (D5).** At the bottom middle of the display the area is on, above
+  the taskbar, whatever the area is. It is kept out of the file, so it may lie over the
+  recorded area: then it hides what is under it from him and not from the file, which is
+  why it can be dragged aside [inference; the dragging is the plan's, his to veto]. The
+  screenshot bar of macOS sits at the bottom of the screen by default and is dragged the
+  same way [source, by search].
+- **A bar already exists to learn from.** The scrolling capture's bar, built the day after
+  version 2, is a window of the host's: topmost, taking no focus, kept out of screen copies
+  by the same flag, with its own drawing and hit testing, and Done and cancel on it
+  [source: `host/src/scrolling/mod.rs`, `project-os/Design.md`]. It is drawn with per-pixel
+  transparency, which the first point of this list rules out for builds before 24H2. So
+  S5.11 chooses: reuse that drawing and keep the bar out of the file on 24H2 and later
+  only, or draw a plain window as that point says. Its look, a pill 56 px tall, is the
+  nearest stated thing to D5's bar; every value of the new bar is still his.
+- **The tray.** The icon is built once, under the id `recon-tray` [source:
+  `host/src/main.rs`]. Version 2 said no handle to it is kept; the id is the way to reach
+  it [inference]. A recording state needs a second icon, and "Pause" and "Stop recording"
+  items; a "Record" item went with C14.
+- **The shortcuts.** D4 leaves one new slot at most, the pause key of C1. A slot joins six
+  hard-coded places: the settings list, its tests, the saved file and its fixed save
+  signature, the handler in `main.rs`, one row and one list in the page. The capture
+  shortcut's handler asks the recorder's state before anything else, since the same press
+  may stop a running recording (C13). Settings has had a switch row since 2026-09-21 and a
+  checkbox row since 2026-09-27 [source: `project-os/Design.md`], so the sound switches
+  reuse those rows; version 2 called them the first of a new type.
 - **Windows N and KN editions ship without Media Foundation.** The `windows` crate binds its
   functions as static imports, so the moment Recon imports them the PROGRAM would not start
   there, the still capture and the viewer with it, not only recording [source for the missing
@@ -809,6 +964,199 @@ recorded once.
 | WebRTC, Chromium (BSD) | Cap, except its `scap-*` and `cap-camera*` crates |
 | NAudio, `wasapi-rs`, `drag-rs` (MIT or Apache) | untrunc, gifski, libimagequant |
 
+## 3.12 The engine, asked again on 2026-12-26
+
+Rotem asked on 2026-12-26, after another assistant suggested FFmpeg: check it, compare the
+others, and say whether it carries Recon for years. 3.1's refusal to bundle it was an
+[inference]; this is its check, cut short as "How this plan was made" says.
+
+**An engine has four jobs here:** get the frames, get both sounds, compress to H.264 and
+AAC, and write a file that survives a crash and plays everywhere.
+
+| The job | Windows' own encoders, the September route | With FFmpeg |
+|---|---|---|
+| Getting the frames | Recon's code, 3.2 | Recon's code still |
+| Getting both sounds | Recon's code, 3.5 | Recon's code still: FFmpeg has no input for the computer's sound on Windows [source] |
+| Compressing | Windows and the card's driver, nothing shipped | FFmpeg driving the same card, or its own encoders |
+| Writing a file that survives a crash | Media Foundation, unproven until S5.4 | FFmpeg, built in and long used [source] |
+| Pause | Recon's clock, 3.4 | Recon's clock still: no pause is documented for FFmpeg's command line [inference] |
+| Added to the download | nothing: one program of 15 MB, as today [measured] | 81 MB zipped at the least [source] |
+| In the release beside the program | nothing | a notices file and the source offered; the H.264 patents if its encoders are used |
+
+**FFmpeg, the facts.**
+
+- It is alive: FFmpeg 9.1 was released on 2026-11-20 [source]. It will outlive Recon, so
+  lasting for years is not the question.
+- It cannot hear the computer on Windows: the request for a WASAPI input, ticket 9408, is
+  still open [source]. Recorders built on it install a virtual sound device or capture the
+  sound themselves, and ShareX's tracker holds years of reports around that device
+  [source].
+- It has had a Windows.Graphics.Capture source since its 8.1 release [source, by search],
+  the code 3.2's teardown crash was reported in. That source cannot feed Windows' own
+  encoder: issue 20808, open since 2025-10-31 [source].
+- So in every design that is sound for Recon, Recon still gets the frames and both sounds
+  itself, and FFmpeg does only the last two jobs, compressing and writing, which are the
+  two Windows already does.
+- Where it is better is the file. It writes a file in fragments and turns it into an
+  ordinary one at close, by one setting, `hybrid_fragmented` [source]: all of 3.6's design
+  and gate S5.4, already built. It can also write two sound tracks, which 3.5 says
+  Microsoft's writer cannot.
+- What it weighs: its Windows builds without the GPL parts are 81 MB zipped as libraries
+  and 171 MB zipped as one program [source: the builds' release list, 2026-12-26]. A build
+  cut down to what Recon needs would be far smaller [inference], and then Recon keeps an
+  FFmpeg build of its own alive for years.
+- The licence: FFmpeg is LGPL unless it is built with GPL parts such as x264 [source]. An
+  LGPL build beside Recon is allowed under whatever licence Recon picks, with its notices
+  and its source offered [source]. Its legal page does not speak of a separate program
+  started as a child [source]; that this is the easy case is an [inference].
+- The patents: not all of H.264's have run out. The last known one in the United States
+  runs to about 2027-11-29 and the last anywhere, in Brazil, to 2030-11-10 [source, by
+  search]. An encoder that Windows or the graphics card supplies is theirs to license; one
+  inside a file Recon ships is Recon's question [inference]. So 3.1 was half right: the
+  licence is not the obstacle, the patents and the size are.
+
+**The others.**
+
+- **Windows' own encoders,** the September route. Microsoft's ZoomIt records MP4 with the
+  computer's sound and a microphone and ships no FFmpeg [source, by search; its route is in
+  3.11]. No statement that Media Foundation is being retired was found, which is not proof
+  that none exists. Its weak point is 3.6: the file that survives a crash is the part
+  nobody has a source for.
+- **The closest relative, Cap,** a recorder on Tauri and Rust like Recon: frames from
+  Windows.Graphics.Capture, a Media Foundation hardware encoder of its own, and FFmpeg's
+  libraries for writing the file and as the fallback encoder [source: its crates
+  `scap-direct3d`, `enc-mediafoundation`, `mediafoundation-ffmpeg`, `enc-ffmpeg`]. A
+  hybrid: Windows compresses, FFmpeg writes. Its licence is not Recon's to copy from (3.11).
+- **GStreamer:** maintained, 1.28.9 on 2026-11-06 [source, by search]. A whole framework
+  with its own plugins to ship, for jobs Recon does in a few files [inference].
+- **The web view recording by itself:** Chromium's recorder writes MP4 since version 126
+  [source, by search], but the pixels would pass through the page, which 3.1's first
+  boundary forbids.
+- **libobs:** GPL, and an application's worth of code [inference].
+
+**The verdict was a recommendation, and Rotem accepted it on 2026-12-26 (D9).** Keep the September route: Windows
+compresses, nothing is shipped, Recon stays one small program. FFmpeg is good enough for
+years and more. The reason not to carry it is that it would replace the two jobs Windows
+already does and neither of the two Recon must write anyway, at five to eleven times
+Recon's own size. It gets one named role, **the exit:** if S5.4 shows Media Foundation's
+working file cannot be trusted, FFmpeg writes the file from what Windows compressed, the
+way Cap is built; if S5.3 shows the card's encoder under Media Foundation fails the pixel
+check, FFmpeg drives the card instead. Either exit is taken at Rotem's word, with a
+Decisions entry, and whether FFmpeg is then put beside Recon or fetched once is asked then.
+That FFmpeg can write a file from frames already compressed, fed through a pipe at a
+constant thirty a second, is [untested].
+
+**What would change it.** S5.3 or S5.4 failing. Or Rotem weighing the two differently: the
+shortest road to a first working recording is FFmpeg writing the file, and the lightest
+product is Windows alone.
+
+## 3.13 The way in: Ctrl held in the capture overlay (D4)
+
+- **Today** [source: the code]. The overlay reads Ctrl once, at the release that makes the
+  selection, the click on a lit area and the end of a drag alike (`host/src/overlay.rs`,
+  `GetKeyState` in `WM_LBUTTONUP`), and keeps it beside the outcome. `host/src/main.rs`
+  takes it after the selection and, with Ctrl held or with Show Recon after a screenshot
+  unchecked, copies the capture and leaves the editor where it was. The round button's
+  scrolling capture ignores Ctrl.
+- **D4 gives that read a new meaning:** with Ctrl counting at the release, the selected
+  rectangle goes to the recorder and no picture is made. It is read at the release and not
+  at the press, so he can change his mind in the middle of a drag by letting go.
+- **Ctrl counts only once it has been let go after the shortcut and pressed again,** his
+  own words. The shortcut is Ctrl+4, so Ctrl is down when the overlay appears; counted as
+  it stands, a quick click would start a recording nobody asked for. Today the same
+  accident only leaves Recon down, which is harmless. So the overlay must see Ctrl up once
+  before a Ctrl down means video [inference; how it sees that while it holds the screen is
+  S5.11's].
+- **The overlay says which of the two a release will make,** while Ctrl counts. Provisional
+  until he states it, as `project-os/Design.md` asks: the size above the zoom circle gains
+  a red dot and the word REC.
+- **A click records too.** With Ctrl counting, a click on a lit window records that
+  window's rectangle, as a drag records an area: D2 says choosing works as a capture does.
+  The second thing to know in Part 1 holds: it is the rectangle, not the window.
+- **A recording never starts while one runs.** What the capture shortcut does then is C13.
+- **Undo (rule 23).** Starting a recording is not an act of undo (3.7).
+- **The copy with Recon left down goes (D8).** Ctrl held no longer copies a picture with the
+  editor left where it was: the read's old meaning and what `main.rs` does with it are taken
+  out when S5.11 is built, or sooner at his word, with a Decisions entry that supersedes the
+  one of 2026-09-22 and the line in Plan.md §3.2. The Settings checkbox, Show Recon after a
+  screenshot, stays as it is, his word the same day, so the path it shares with Ctrl stays
+  in the code for it.
+
+## 3.14 Export to Google Drive (D7)
+
+**What he sees (D10).** A button, Export, at the top right corner of Recon; where exactly
+beside the window's own buttons, and its look, are his to state. A press opens a dropdown
+with one item, Export to Google Drive. A press on it starts the upload, and the button shows
+loading until the upload ends. The link to the file in Drive is on the clipboard by itself,
+as soon as Drive has given the file its id and before the upload ends ("The id first",
+below). When the upload ends, a Windows notification says so. A failure says why in plain
+words, in the notification and in Recon, and the recording is kept as it was.
+
+**The one thing his flow cannot skip.** The very first export, once, opens his browser on
+Google's own page, where he lets Recon add files to his Drive. Google refuses a sign-in
+inside a program's own window [source], so no design avoids it. After that once, the flow
+is exactly D10's, with no browser.
+
+**How.**
+
+- **The sign-in** is Google's flow for a program on a desktop: the system's browser, the
+  answer coming back to an address on this machine, with PKCE [source]. Google's guide
+  says desktop programs must open the system browser, so the sign-in never happens inside
+  Recon's window [source].
+- **The registration (C25).** Google gives a client id only from a project in its console.
+  A desktop client's secret is not treated as a secret [source], so nothing in Recon has to
+  be hidden for this. While a project is in "Testing", a sign-in lasts seven days
+  [source], so the project is set to "In production". Recon asks for one permission,
+  `drive.file`: it sees only the files it made itself, and Google classes that permission
+  as non-sensitive, needing only its basic review for a public app [source]. What the
+  consent page shows for his own registration is [untested].
+- **The token** is kept by Windows for his user, never in `recon.json` and never in a log
+  [inference: Credential Manager, or a file protected by Windows under
+  `%LOCALAPPDATA%\Recon\`; S5.16 picks]. Sign out, in Settings, removes it and tells
+  Google.
+- **The upload** is Drive's resumable one: an address for this upload, then the file in
+  pieces that are multiples of 256 KB. The address lives a week, so an upload cut by the
+  network or by Quit carries on [source]. The file lands in one folder Recon makes once,
+  under the readable name Copy gives it (C18).
+- **The id first.** Drive hands out a file's id ahead of the upload, and an upload tried
+  again under the same id never makes a second file [source]. That makes a retry safe, and
+  it is how D10's link reaches the clipboard before the upload ends: the id is asked for
+  first, and the link is built from it and copied. For the link to open for others that
+  early, the file is made empty under that id, the permission of C24 added, and the bytes
+  sent into it; or the permission is added the moment the upload ends. Which of the two
+  Drive allows is [untested], and S5.16 tries the first. Someone who opens the link before
+  the bytes are there meets a page with nothing to play [inference].
+- **The Windows notification** is Windows' own. A program with no package needs an
+  identity registered before its notifications show [inference]; whether Recon, run from
+  `app\`, gets one through Tauri's own plugin or needs Windows' call is [untested].
+- **The link.** One permission is added to that one file, "anyone with the link can view"
+  if C24 says so, and the file's own link is read back [source: Drive's sharing guide and
+  its permissions reference, the pages named and not read line by line]. On a work
+  account an administrator can forbid such links; Recon then says so and gives the link
+  that opens only for people he adds [inference; the refusal's shape is untested].
+- **After the upload,** Drive needs a while before a new video streams for other people,
+  and a visitor meanwhile is told it is still processing. Drive plays at most 1920x1080
+  [source]. So a recording 4096 across is watched smaller in the browser and is whole only
+  when downloaded; the notice says that once.
+- **The first network call Recon ever makes.** `reqwest` is in the tree already, through
+  Tauri, with no TLS library beside it [source: `host/Cargo.lock`]. S5.16 picks between
+  giving it Windows' own TLS and calling Windows' own HTTP through the `windows` crate, by
+  what each adds to the program [untested]. The page's content policy is not touched: the
+  host uploads, and the page only names the document by its number, never a path and never
+  a token (3.1).
+- **What leaves the machine:** that one file, at that one press. No other call, no
+  measuring, no update check. The README says it in those words.
+- **The public release.** rclone, the largest open tool that talks to Drive, says its
+  shared registration is being retired and stops working during 2026, and tells its users
+  to make their own [source]. So Recon ships none of Rotem's: each user brings one, by the
+  README's steps (C25).
+- **Undo (rule 23).** An export is an output, like Copy and Save As, and is no act of
+  undo: Ctrl+Z never deletes a file from Drive. Closing a link and removing an upload are
+  items of their own (Part 8, idea 4).
+- **With no sign-in at all,** Save As into the folder Google's own desktop program syncs
+  already puts a recording in Drive from S5.12. No way to read a share link back from that
+  folder was found, which is not proof there is none; so that route gives no link.
+
 ---
 
 # Part 4: what could go wrong, and where it is caught
@@ -817,7 +1165,7 @@ recorded once.
 |---|---|
 | Recon will not start on Windows N | S5.1: the built program's import table; a flag that makes the late loader look for a wrong name, which must give the Media Feature Pack wording while still capture works. A real N edition is listed as unverified until someone has one |
 | The border stays, or the user's setting forbids removing it | S5.2 by eye and in the frames, with the request and without it, with Windows' setting on and off; the help line |
-| HDR on clips or washes out the picture | S5.2: one clip with HDR switched on, judged by Rotem; a change mid-recording ends it |
+| HDR on clips or washes out the picture | Not judged: Rotem never has HDR on (D11), and the README says a recording made with it on is unverified; a change mid-recording ends it |
 | The encoder's output is wrong in colour or content, a known history on NVIDIA | S5.3: a decoded frame against the synthetic source's exact truth; a crop shifted by 1 px and a frame converted with the wrong matrix must both FAIL at the same tolerance (`project-os/QA.md` §12) |
 | Washed-out or crushed contrast from a range mismatch | S5.3: pure black and white come back as 0 and 255 in Edge and in the host's decoded frame |
 | Colours shift between players because the file carries no tag | S5.3: patches at a height under 720 and one over, the tag read from the file by the box walker |
@@ -828,7 +1176,7 @@ recorded once.
 | Media Foundation cannot read its own working file, or a killed file has no stream description | S5.4, with Recon's own rewriter and the sidecar as named exits |
 | The video does not play or seek in the window, or memory climbs | S5.5: a file over 1 GB scrubbed for ten minutes, growth between minute 2 and minute 10 under a stated figure |
 | "This frame" is not the frame that was on screen, or its colours differ | S5.5: the page's time, the host's decoded frame and the counter in the picture agree; the still's patches against the paused player |
-| A silent walkthrough, or the wrong microphone | S5.6 for the facts, S5.8 and S5.11 for the name and the live level before the count |
+| A silent walkthrough, or the wrong microphone | S5.6 for the facts, S5.8 and S5.11 for the name and the word when no sound comes in (C9) |
 | Sound drifts from the picture, from the computer's sound or from the microphone | S5.8: the corrector proved by mis-stating a source's rate, and the same run with it switched off must FAIL; one run through the microphone |
 | Windows turns the computer's sound down when the microphone opens | S5.6: a steady tone's level before and after the microphone opens; more than 1 dB fails |
 | The lock screen or the other display lands in a recording | S5.7: a real lock and a real display change; every frame read back must carry the markers |
@@ -843,6 +1191,15 @@ recorded once.
 | A trimmed export still holds the cut footage | S5.13: the export's first and last counters are the handles' |
 | Recording slows the thing being recorded | S5.3's load figures, judged by Rotem as F59 was |
 | A later contributor bundles FFmpeg to "fix" something | 3.1 and the README say why not |
+| A recording starts by surprise, because Ctrl was still down from the shortcut | S5.11: Ctrl+4 and a click with Ctrl never let go takes a picture; let go, pressed again and held, the same click records |
+| The checkbox Show Recon after a screenshot stops working when Ctrl's copy is taken out, since both use one path | S5.11: with it unchecked a capture is still copied with Recon left down, the QA row of that name passing |
+| The link on the clipboard opens for nobody, because it was copied before the file could be shared | S5.16: the link opened signed in to nothing, before the notification and after it |
+| The Windows notification never shows, for a program with no package | S5.16, on the copy in `app\` |
+| A client's screen is open to anyone by a link he did not mean | C24; the notice names who can open the link at every export; S5.16 opens the link signed in to nothing |
+| The Drive sign-in dies every week | S5.16: the project "In production", and a token used again after eight days |
+| An upload cut by the network or by Quit leaves two files in Drive, or none | S5.16: the network cut mid-upload and Recon quit mid-upload, exactly one file after each |
+| The token lands in the settings file or a log | S5.16: both searched after an export |
+| The plan leans on a December claim nobody re-checked | Part 5 says which; a step that leans on one reads its page first |
 
 ---
 
@@ -877,6 +1234,209 @@ keeps copied files in clipboard history; real drift in parts per million; whethe
 accepts the fixed sound format; loopback following the master volume; the megabytes a minute
 on a real scrolling session.
 
+**Read on 2026-12-26, for version 3, each marked where it is used:** FFmpeg 9.1 and its
+date; that FFmpeg has no input for the computer's sound on Windows; that its Windows capture
+cannot feed Windows' encoder; the weight of its Windows builds; its licence page; Cap's
+crates; Google's guide for a desktop sign-in, its Drive permissions, uploads and ids ahead
+of time; Drive's help on video; rclone's notice about its shared registration; ChatGPT's
+upload page. Found by search and not opened: the H.264 patent dates, ZoomIt's recording
+settings, FFmpeg's capture source in 8.1, GStreamer's version, Chromium's MP4 recorder,
+Gemini's uploads, Snagit's two keys, the macOS bar. Measured here: Recon's program is
+15 MB; `reqwest` is in the tree through Tauri with no TLS library; the overlay reads Ctrl
+once, at the release; the tray icon has an id.
+
+**Assumed until a step measures it, new in version 3:** that Ctrl let go and pressed again
+is told apart reliably while the overlay holds the screen; what Google's consent page shows
+for his own registration; the refusal on a work account; how long Drive takes before a new
+recording streams; what TLS adds to the program's size; that FFmpeg can write a file from
+frames Windows has already compressed, should 3.12's exit ever be taken; every idea in
+Part 8. And one thing about method: nothing in version 3 was re-checked or reviewed.
+
+**Measured at S5.1, 2026-12-26, on this machine,** RTX 4090, build 26200, debug build, the
+synthetic source:
+
+- The colour tag is not a problem here: NVIDIA's encoder writes BT.709, 16 to 235, into the
+  stream, and the writer writes the same into the container. The encoder Windows falls back
+  to writes it into the container only.
+- As asked and as found in the file: High profile, no B-frames, a key frame every two
+  seconds, the level picked by the encoder, 4.0 at 1920x1080, 5.1 at 4096x1152, 5.2 at
+  4096x2304. The time base is 30000 for the picture and 48000 for the sound, and both
+  tracks start at zero.
+- **An area narrower than 146 px fails.** NVIDIA's encoder refuses 145 and takes 146; for
+  less, Windows picks "Microsoft AVC DX12 Encoder HMFT" by itself, which fails on the first
+  picture, 0xC00D36BB. The 64x64 floor of Part 1 does not stand on this route: S5.3 either
+  makes the software encoder take those, or raises the floor. It did the first, below.
+- **Wider than 4096, Windows falls back by itself** to an encoder that gives no name,
+  the software one [inference]: 5120x1440 of noise at 34 pictures a second. D3 is not
+  touched by it; it says the fallback exists and holds thirty a second here.
+- The sound loses its first ten milliseconds, the first 512 samples, at the very start of a
+  file and nowhere else; every later click is on its flash to the sample. Read back by
+  Windows' own decoder, so which side drops it is not established.
+- Windows' AAC encoder offers eleven rates at 48 kHz stereo here, 16 to 320 kbit/s, where
+  3.5 has four from the documentation.
+- A file in fragments gets about three of them a second by default, as 3.6 had it reported,
+  and Windows' reader reads it back whole with every time right to 0.03 ms.
+- Checked on 2026-12-27 in a release build: the three libraries are still found late, a
+  file of 1.24 GB is written in 7.9 s and read back whole, and wanting `d3d11.dll` at the
+  start costs 0.4 ms of a start of about 10 ms, over 300 starts each way.
+
+**Measured at S5.2, 2026-12-27, on this machine,** the display at 5120x1440 and 240 Hz, HDR
+off, a debug build, the real screen:
+
+- The route runs from a program with no package. The first frame comes 7 to 10 ms after the
+  start. Getting ready costs about 130 ms for the card, once, and 60 to 80 ms for each
+  capture, most of it opening the display: the time 3.4's "prepared while he marks the
+  area" has to cover.
+- **The border.** The switch alone is taken, with the request and without it, and the
+  request is answered "allowed". So 3.2's open question is answered here: the request is
+  not needed on this machine. Recon still makes it, since it costs under 20 ms and a machine
+  that wants it was not tried. The border is never in the frames, on or off.
+- **A GDI copy shows where the border is.** With the border left on, every outermost pixel
+  of a GDI copy of the screen is black, where the border lies; switched off, the copy has
+  the screen's own edge. By that reading Windows agreed here, and his eye is still owed.
+  Two things follow. Recon can tell a border that stayed, which S5.11's help line needs.
+  And a still capture taken while a bordered capture runs would carry that black edge.
+- **With Windows' setting switched off,** "Let desktop apps turn off the screenshot border",
+  run by Rotem on 2026-12-27: the request is answered "denied by the user"; the switch is
+  taken all the same and the session goes on saying the border is not required; and the
+  border stays, the black edge in a GDI copy with it, whatever was asked. So the session's
+  own word is not to be trusted. The request's answer and the screen's edge are, and
+  S5.11's help line is shown on them. Every other check passed as with the setting on.
+- In that run, opening the display took 2,065 ms, twice, where it takes 60; in a run
+  minutes later with the setting still off it took 60 again. The cause is not established.
+  S5.7's wait for the first frame, and the preparing of 3.4, have to bear two seconds.
+- His eye: the border is orange, and it runs around the whole screen. With the border asked
+  off and Windows' setting on, the screen's edge is clean, as the GDI copy had it.
+- Not tried: a company's policy.
+- The pointer is in the frames when switched on and not when switched off.
+- Both kinds of window kept out, the ordinary one and the one with its own transparency, as
+  the scrolling capture's bar is drawn, are absent from the frames and from a GDI copy. On
+  this build S5.11 is free to reuse that bar's drawing; 3.10's caution is for builds before
+  24H2.
+- A moving screen sends 60 frames a second, 16.68 ms apart, on a display that shows 240,
+  with the update interval left alone, as 3.2 has it from the source.
+- **A frame's own time is when the display shows it.** It is on Windows' clock, in
+  ten-millionths of a second, which 3.4 had as an inference; and the handler hears of a
+  frame from 2 ms before that moment to 4 ms after it. So a frame's time can lie a little
+  ahead of now, by one picture of the display at the most.
+- The area is cut on the exact pixel, through the one conversion.
+- Seven captures are started and let go in each run, and five runs ended cleanly, with the
+  capture library pinned and COM never left. Thirty in one process is still S5.7's.
+- A program with this code wants three libraries more at its start, each of them on every
+  Windows 10: `d3d11.dll`, `dxgi.dll` and the WinRT core.
+
+**Measured at S5.3 (a), 2026-12-27, on this machine,** a debug build, the made source:
+
+- **The card converts as it is told.** Read back before any encoder, every flat colour is
+  within 0.63 of its BT.709 numbers at 16 to 235, the rounding to whole numbers. 3.3 had
+  NVIDIA's honouring of the range and the matrix as untested; it honours both.
+- **The file holds what went in.** Decoded, every flat colour is within 1.22 of 255 on
+  every channel, black is 0 and white is 255, through NVIDIA's encoder and through
+  Windows' own in software alike, at quality 20, 70 and 100 alike. The loss of an H.264
+  file is in its detail, not in its flat colour.
+- Told to write BT.601 into a file that says BT.709, the card's numbers are 28 off before
+  any encoder and a colour 40 off after: the check that would have caught 3.3's fear.
+- Fed by the clock, a file gets 30.10 pictures a second; a picture takes 4 to 6 ms to
+  convert and hand over, at 4096x1152 with noise too.
+- Windows' own encoder in software, fed from memory, takes 216 pictures a second at
+  1920x1080 of the made source. Its name is not said by Windows, and it writes the colours
+  into the container only, as S5.1 saw past 4096.
+- **Windows' decoder pads a picture to sixteens and says the unpadded size.** The gate's
+  own reader took that size on trust at first and read every colour eight rows too high,
+  which looked exactly like colours bleeding 3% into each other. Two encoders showing the
+  identical fault gave it away. The layout is now told from the number of bytes. 3.8's
+  still, "annotate this frame", reads through the same reader and inherits the fix.
+
+**Measured at S5.3 (b) and (c), 2026-12-27, on this machine,** a debug build:
+
+- **From the real screen to the file, thirty a second, nothing lost.** Six recordings of a
+  1280x720 window: 360 pictures each in 12 seconds, none repeated, none skipped, none one
+  late, when the newest frame is taken 25 ms after the window changes. A picture took 2.4 ms
+  at the most to convert and hand over, and 12 once.
+- **A still screen sends no frames, and the encoder takes the same texture again.** Of the
+  120 still ticks, 97 or 98 had no new frame in five of the runs and 51 in the sixth; the
+  others had one because something else on the screen moved. A repeat costs about 120 bytes of a plain 1920x1080 picture. It holds on to
+  the picture it repeats; without that nothing was seen to go wrong here, and it stays as a
+  precaution, since the pool may hand the texture out again [inference].
+- **The key frames pulse.** A picture that stands still is drawn anew every two seconds, a
+  little coarser than the one the encoder had polished, and is whole again one picture
+  later. At quality 70 it is 256 pixels of two million, at the sharpest edges, by up to 43
+  of 255; at 90 it is 42 pixels, by as much. Windows' own encoder does the same. Whether it
+  shows on a page of text was left to (d), which found the cause and ended it, below.
+- **The whole of his screen, 5120x1440, shrinks true:** every edge within 0.29 px of its
+  computed place, and flat colours as exact as at full size. How the driver's shrinking
+  treats thin strokes of text is not judged by that; (d) did, and Recon now shrinks by itself.
+- **Small areas stand, 64x64 included,** through Windows' own encoder, which takes them all;
+  a picture under 256 px on a side goes there. So Part 1's floor holds. His screen's whole
+  width by 64 rows, shrunk to 4096x52, works too.
+- **4096x2304 at twenty-six a second** is level 5.1, as 3.3 reckoned.
+- **At thirty a second NVIDIA's encoder marks a picture taller than about 2160 rows as level
+  5.2,** however narrow, 720x2304 too, where 5.1 would do. It takes a stated level, so 5.1 is stated
+  there. Up to that height its own pick is 5.1 or less.
+- **Windows' own encoder in software keeps up at 4096x1152:** 127 pictures a second of the
+  plain source and 41 of noise, the reading back from the card included, and thirty by the
+  clock with noise. So 3.3's way out stands on this processor.
+
+**Measured at S5.3 (d), 2026-12-27, on this machine,** a release build of the checks, a page of
+Hebrew and English text, pictures and tables in a real Edge, scrolled and typed in through the
+browser's own input:
+
+- **Why a still page flickered, and that it no longer does.** At every key frame about a
+  thousand sharp pixels jumped by a quarter of the way to their neighbour and were back one picture
+  later: a letter's edge, or the whole side of a picture. The numbers are those of H.264's own
+  smoothing of a key frame's block edges, which the standard switches off below step 16. At 16
+  it is there, by up to 45 of 255; at 15 a still stretch is one picture to the last bit from
+  its first key frame on, through NVIDIA's encoder and Windows' own alike, and on the real
+  screen. What has only just changed settles once, at the next key frame, within two seconds
+  then and five now: 61 numbers of 1.4 million by up to 45, on the window that counts and
+  freezes. It cost a still page 6.7 MB a minute where the default step takes 3.9, both with a
+  key frame every two seconds.
+- **What the step between the key frames costs and gives,** the same scripted minute of
+  scrolling and typing at 1920x1080, all from the very same pictures: 16.6 MB at step 20, 12.9
+  at 26 and 10.8 at 32, the sound's 1.4 not counted. Text that stands still is the same in all
+  three. What moves, and the moment after it stops until the next key frame, is not: at 32
+  dark pictures show their blocks. The whole screen, forty seconds of which eighteen scroll
+  four columns at once: 62, 41 and 29 MB a minute.
+- **Lighter, at Rotem's word of the same day (D12).** The same minute, its pictures alone, all
+  from one run: 12.7 MB as picked, 8.7 with the key frames five seconds apart in place of two
+  and 7.4 at ten; the card unhurried took an eighth more off, 6.5 for 7.4. As all of it is set
+  now, in a run of its own, the minute takes 8.3. A still page went from 6.7 to 2.8, a wall of
+  photographs takes 3.6, his whole screen went from 41 to 29 while it scrolls for half the time
+  and from 18 to 8 standing still. With the sound at 96 kbit/s in
+  place of 192 there is 0.7 a minute to add in place of 1.4. Sixteen ways were weighed on that
+  minute, from the very same pictures; 3.3 has what was left out, and why.
+- **A click on the timeline,** sixty at random in each film, in Edge, until the picture shows:
+  at 1920x1080 the slowest took 39 ms with key frames two seconds apart, 123 at five and 263 at
+  ten; for his whole screen 80, 252 and 534.
+- **The card shrinks by the plainest filter,** found by shrinking the still capture ten ways
+  and holding each against the card's: two neighbours at each place, 49.6 dB alike, the next
+  best 41.5. Recon's own shader gives its formula's numbers within 1.3 of 255 on noise.
+- **The load.** The recorder keeps 2 to 6% of one of the processor's 32 threads busy, and of the
+  card 14% of its encoder at 1920x1080 and 26% for the whole screen, half of that before it was
+  unhurried, with half a percent of its drawing. The page beside it goes on drawing 239 to 240
+  pictures a second, with a recording and without one. NVIDIA's own tool says some ten watts more.
+- **Nothing dropped:** 1200 pictures of 1200 at 1920x1080 and for the whole screen, each read
+  for the moment of the page it shows, and 720 of 720 twice over at each with the lighter
+  settings. With a build of another session taking half the
+  processor, two pictures of the whole screen's 1200 showed nothing new: Windows had handed no
+  frame over, the page itself having stood still for 46 ms.
+- **In Edge** seven files play, seek and show their own colours, within 1 of 255 and 2.7 at
+  200x120, black 0 and white 255: 1920x1080, 960x540 by both encoders, his whole screen,
+  200x120, one in fragments, and 4096x2304. **In the playback engine
+  Windows gives its programs, its own player among them [inference],** the same seven,
+  within 1 and 2.4. So 3.3's report that Windows' player takes BT.601 does not
+  hold for a file with its colours said.
+- **How it was run.** The page was kept off the screen, since Rotem was working, and its window
+  recorded in place of the display, by a trial build that is not kept. The display itself was
+  recorded before that, twice for twelve seconds and the whole of it for eight: nothing
+  dropped there either. The window of (b) was recorded once more off the real screen with the
+  steps as they now are, and everything held.
+- **In the editing engine Windows gives its programs** a film was opened, cut at both ends away
+  from any key frame, joined to itself and written out: every one of its 530 pictures is the
+  right one for its moment. An editor's own window was not opened, nor the player's: Rotem was
+  at the computer. The file has none of what an editor stumbles on: thirty a second throughout,
+  no edit list, no B-frames, each read from its bytes.
+
 ---
 
 # Part 6: the steps
@@ -895,8 +1455,10 @@ gates need are opened in Edge, the same engine as the web view, until S5.5 build
 the web view needs. `ffprobe`, where Rotem has it, is a second opinion on his machine only,
 never shipped and never linked.
 
-- [ ] **S5.0 Rotem answers C1 to C4.** The others wait for the group named over them. His.
-- [ ] **S5.1 Gate: the ground.** (a) Build with the Media Foundation features on and list the
+- [x] **S5.0 Rotem answers C1 to C4.** Answered on 2026-12-26: Pause by its button alone, no
+      longest recording, the tall area as recommended, everything written anew; C22 and C23
+      by D8 and D9. The others wait for the group named over them.
+- [x] **S5.1 Gate: the ground.** (a) Build with the Media Foundation features on and list the
       program's import table. Pass: `mfplat.dll`, `mfreadwrite.dll` and `mf.dll` are not static
       imports; late loading or Recon's own run-time table is decided here, with a Decisions
       entry. (b) A synthetic source under `stage0-checks`: a frame counter, corner markers,
@@ -905,14 +1467,53 @@ never shipped and never linked.
       product will use. It gives exact pixel truth, makes a 1 GB file in minutes with noise,
       and lets S5.4 and S5.5 run without waiting on any capture question. (c) The box walker
       of 3.3. Model: Fable 5.1, it decides how everything after it is written.
-- [ ] **S5.2 Gate: frames only.** The capture of 3.2 with no encoder, frames read back as
+      **Built and run on 2026-12-26; checked at Rotem's `Check it` and closed on 2026-12-27.**
+      (a) Linked the ordinary way, the program does not start at all with a broken
+      `mfplat.dll` lying beside it, which stands in for a Windows that has none: exit
+      0xC000012F and not a line printed, for a flag that has nothing to do with video too.
+      Delay-loaded by `host/build.rs`, the same start runs, takes Windows' own three from
+      Windows' own folder and works; told to look for a library no Windows has, it names the
+      Media Feature Pack and the still capture works. A real N edition stays unverified.
+      **Decided: delay-loading, over a table of Recon's own** (`project-os/Decisions.md`,
+      2026-12-27). The `windows` crate types every function, where a table types the twelve
+      in use by hand and a wrong one corrupts memory in silence. Its trap, that a call with
+      no library there ends the program, is closed by `video::media`: nothing reaches Media
+      Foundation without a `Media`, which exists only once all three were found. The check
+      added three things. It holds in a release build. Everything made through that door
+      now borrows it, so the compiler refuses a `Media` let go while a card or a writer
+      lives, which is the teardown crash of 3.2. And `--video-ground` holds the late list
+      against the twelve functions the checks call, both ways, which catches the linker
+      leaving one out without a word (windows-rs issue 5442, open since 2026-11-19)
+      [source]. `d3d11.dll` stays an ordinary import: 0.4 ms a start, measured. What would
+      change it: another linker than Microsoft's, or a real N edition behaving otherwise
+      than the stand-in.
+      (b) `--video-make` paints and sounds the source and sends it through convert, encode
+      and write; `--video-read` decodes the file and holds every picture's number and time,
+      the flash and the click against what went in. Nine files, 146x64 to 4096x2304 and
+      2160x3840, one of odd size, two in fragments, one of 1.24 GB written in 8 s by a debug
+      build: all as they went in. Broken on purpose three ways, a repeated picture, a late
+      sound, a shifted time, each turns red. (c) `--video-boxes` prints 3.3's facts from the
+      file's bytes. What the three found is in Part 5.
+- [x] **S5.2 Gate: frames only.** The capture of 3.2 with no encoder, frames read back as
       PNG: the route runs unpackaged; the border, with the request and without it, with
       Windows' setting on and off, by eye and in the frames; the pointer; Recon's keep-out
       windows absent from the frames and from a GDI copy; the frames delivered a second with
       the update interval left alone, on a moving and on a still screen; the clock's frequency
       and the capture's timestamp against it; one clip with HDR switched on by Rotem. Model:
       Fable 5.1, its evidence decides the capture route.
-- [ ] **S5.3 Gate: to a file.** (a) One size from the synthetic source, read back frame by
+      **Built, run and closed on 2026-12-27; the route stands** (`project-os/Decisions.md`,
+      2026-12-27). Rotem's eye: an orange border around the whole screen when it is drawn,
+      and the screen's edge clean with the border asked off and Windows' setting on. He ran
+      the gate with Windows' setting switched off (Part 5). The clip with HDR on is not
+      made: D11.
+      `--video-frames` captures the display
+      through 3.2's route with no encoder and reads the frames back: nineteen checks pass.
+      Broken on purpose four ways at once, the cut one pixel off, a window not kept out, the
+      pointer never switched off, a frame's time in another unit, each turns red.
+      `--video-look` holds one capture open for ten seconds, set as a recording will be,
+      and says first what Windows answered. What was found is in
+      Part 5; the route stands, and nothing in it sends the plan back to Desktop Duplication.
+- [x] **S5.3 Gate: to a file.** (a) One size from the synthetic source, read back frame by
       frame: marker edges on the exact pixel; flat patches averaged over their inner area
       within 3 levels of 255 per channel; black and white as 0 and 255; thirty frames a second
       of wall time, plus or minus one; both tracks starting at zero. A crop shifted by 1 px and
@@ -932,6 +1533,37 @@ never shipped and never linked.
       picks the quality, as F59 was judged, and the number goes into 3.3 and C2. The files
       are opened in Edge, in Windows' player and in one video editor. Model: Fable 5.1, its
       evidence decides the encoding route.
+      S5.1 already found the 146 px floor and the fallback past 4096 (Part 5): (c) starts there.
+      **Built, run, picked by Rotem and closed on 2026-12-27; the encoding route stands.** At 1920x1080 every corner ends
+      on its own pixel, every flat colour comes back within 1.22 of 255 where 3 is allowed,
+      black is 0 and white 255, the file holds thirty pictures a second fed by the clock,
+      and both tracks start at zero. The picture one pixel off and the wrong colour matrix,
+      each put in on purpose, each fail. The same holds at the six other sizes, in a file
+      in fragments, and through Windows' own encoder in software, which `--software` forces
+      and which (c) needs. What was found is in Part 5.
+      (b) `--video-screen <file>`: a window on the real screen that counts, freezes and
+      counts is recorded and held against what it showed and when. Every picture is the one
+      the window had at that moment, none repeated and none skipped, and the frozen stretch
+      is one picture. The encoder takes the same texture again, on a still screen and 120
+      times in a row flat out. (c) `--video-sizes`: thirteen files, 64x64 to 4096x2304, his
+      whole screen shrunk to 4096x1152 among them, every edge under a third of a pixel from its
+      computed place; the encoder's name, its settings read back, and the file's own facts
+      each judged. Broken on purpose seven ways, each turns red: a new frame missed, a
+      frozen picture that changes, a picture two late, the shrunk picture two pixels narrow,
+      a source one pixel off at its own size and shrunk, the wrong colour matrix.
+      (d) `--video-record <folder> --area ...` records any part of the real screen, says what it
+      took and how far behind the clock it fell, makes a file for each step from the very same
+      pictures, and reads from every picture which moment of the page it shows. Two things
+      came out of looking closely, and both are in 3.3: the key frames' flicker is ended, and
+      a wide area is shrunk by Recon itself. Broken on purpose, each turns red: a key frame one
+      step coarser, the card's own shrinking, a frame missed once in a hundred.
+      Rotem saw the samples, the minute of scrolling and typing at three steps, a page standing
+      still, and his whole screen shrunk by Recon and by the card, and picked B, step 26. The
+      same day he said what the recordings are for, and that weight comes first (D12): the key
+      frames went five seconds apart, the card takes its time, the sound went to 96 kbit/s, and
+      a pass after Stop was tried and set aside (3.3, Part 5). Opened in Edge, in Windows'
+      playback engine and in its editing engine. For a later hand, and holding nothing up: the
+      player's and an editor's own windows, and another maker's card.
 - [ ] **S5.4 Gate: a recording that survives.** Through S5.3's exact pipeline, the same
       device, the hosted hardware encoder, the sound track, once with the writer making the
       fragmented file from the container type and once with the fragmented sink made directly
@@ -951,7 +1583,9 @@ never shipped and never linked.
       the counter in the picture; stepping across a run of repeated frames, where the counter
       stays and the index advances; the still's colour patches against the paused player, at a
       height under 720 and one over; a height that is not a multiple of 16, its last row
-      picture and not padding; the time from "this frame" to a still; autoplay measured. One
+      picture and not padding; the time from "this frame" to a still; autoplay measured; a click
+      on the timeline and a drag along it timed with the key frames five seconds apart, as 3.3
+      has them, on his whole screen too. One
       S5.3 file and one S5.4 recovered file are replayed here in the web view itself. Model:
       Fable 5.1, it settles the exact frame.
 - [ ] **S5.6 Gate: sound measured.** Both streams opened and nothing written: every device's
@@ -972,9 +1606,11 @@ never shipped and never linked.
       without the markers FAILS. Stop answering inside its limit with the writer blocked on
       purpose. The display kept awake. (c) Quit and Windows shutting down during a recording;
       recovery at the next start; thirty five-second recordings in one process with no crash
-      and memory flat from the fifth to the thirtieth; one sixty-minute recording, its size,
+      and memory flat from the fifth to the thirtieth; one two-hour recording, the longest he expects (C2), its size,
       its drift and its seconds from Stop to a closed file; the Windows N wording and the
       privacy refusal's wording. Host only, driven by flags. Model: Fable 5.1, high risk.
+      Ready before the release: the engine prepared while the area is marked, and with the
+      first frame withheld for two seconds by a flag, the picture still starts at the release.
 - [ ] **S5.8 Sound in the file.** (a) The mixer on S5.7's clock, the limiter, the corrector.
       The proof: a window flashes white for 100 ms each second while the same thread plays a
       click at the same instant; ten minutes are recorded; the file is read back, the first
@@ -987,7 +1623,14 @@ never shipped and never linked.
       cable, so the microphone's clock is the one judged. Both tracks end within one frame of
       each other after a normal Stop, after a pause and after a failure stop. The run starts
       with thirty seconds of true silence. (b) Device states: a default changed, a device
-      pulled (C5), the busy state, no microphone, privacy off. Model: Fable 5.1.
+      pulled (C5), the busy state, no microphone, privacy off. Speech at 96
+      kbit/s beside the same at 192, for Rotem's ear (D12). Model: Fable 5.1.
+      The first words: a click played at the instant of the release, the first frame withheld
+      for two seconds, must be in the file at its start; the same run with sound dropped
+      until the first frame must FAIL.
+      S5.1 measured that a file's first ten milliseconds of sound come back silent (Part 5), so
+      a click no longer than that is lost by the encoding and not by the engine: the click here
+      lasts longer, or the file is given a short lead-in, and which of the two is settled here.
 - [ ] **S5.9 The recording as a document.** (a) The store: the new kind, the streamed write,
       the thumbnail and its branch, the frame index, the recovered recording, the disk figure,
       the trash, all of it back after a restart. Compatibility in both directions: the
@@ -1000,23 +1643,31 @@ never shipped and never linked.
       in that tab and in Main and after a restart, the timeline walk onto a recording and off
       it, delete and Ctrl+Z. Driven by recordings the flags make. Closes with a Decisions
       entry. Model: Fable 5.1, high risk.
-- [ ] **S5.10 Playing.** The ranged address in the product, Recon's own controls, the keys of
-      C15, stepping, "annotate this frame" giving the exact frame as an ordinary document,
-      delete while it plays, a playing recording paused when a new one starts. Closes with a
-      Decisions entry. Model: Fable 5.1 for the serving and the still, Opus 5 for the controls
-      once it serves.
-- [ ] **S5.11 Choosing and controlling.** (a) The two shortcuts and the first Settings row of
-      a new type, refused when taken like the others. (b) The overlay to the engine, with the
-      tray's Record, Pause and Stop as the only controls. (c) The outline and the bar, the
-      keep-out flag's answer checked, the window in front after the count being the one that
-      was in front at the shortcut, Escape reaching the recorded application. (d) The bar's
-      live parts: the microphone's name, the level, the switches as C9 decided, the scaled
-      word, the count, Pause, Stop, throwing away as C7 decided, the microphone-off state with
-      its button, where a failure's notice shows, and C10, C11, C13 and C14 as decided. The
-      bar seen under the sharing tool he uses, or Quick Assist. Every size, colour and
-      distance comes from `project-os/Design.md` or from Rotem, none guessed (rule 1). Until
-      S5.12 closes, the record shortcut exists only in builds made with the checks. Model:
-      Fable 5.1, a new interaction.
+- [ ] **S5.10 Playing.** The ranged address in the product; Recon's own controls: play and
+      pause, the line to move along, the volume and mute, remembered (D6); the keys of C15;
+      delete while it plays; a playing recording paused when a new one starts. Stepping by
+      frame, and "annotate this frame" giving the exact frame as an ordinary document, both in the
+      first version (C27). The controls' look is his, from `project-os/Design.md` or a spec,
+      none guessed (rule 1). Closes with a Decisions entry. Model: Fable 5.1 for the
+      serving and the still, Opus 5 for the controls once it serves.
+- [ ] **S5.11 Choosing and controlling.** (a) The pause key if C1 keeps one, refused when
+      taken like the others; the sound switches as C9
+      decided, in the Settings rows that exist. (b) The overlay to the engine (D4, 3.13):
+      Ctrl counts only once it has been let go after the shortcut and pressed again; the
+      word on the overlay while it counts; a click on a lit window and a drag both record;
+      Ctrl's copy with Recon left down taken out (D8), the checkbox still working as before; the capture shortcut during a recording
+      as C13 decided. The proof that can fail: Ctrl+4 and a click with Ctrl never let go
+      takes a picture; let go, pressed again and held, the same click records. (c) The
+      outline, and the bar at the bottom middle of the display (D5): the time, Pause, Stop,
+      X, the keep-out flag's answer checked, the window in front after the release being
+      the one that was in front at the shortcut, Escape reaching the recorded application,
+      the bar dragged aside and staying there. (d) The bar's live parts: the time standing
+      still while paused, X as C7 decided, the word when the microphone is off or silent as
+      C9 decided, the scaled word, where a failure's notice shows, the tray's Pause and
+      Stop, and C10 as decided. The bar seen under the sharing tool he uses, or Quick
+      Assist. Every size, colour and distance comes from `project-os/Design.md` or from
+      Rotem, none guessed (rule 1). Until S5.12 closes, Ctrl held records only in builds
+      made with the checks. Model: Fable 5.1, a new interaction.
 - [ ] **S5.12 Getting it out.** Copy as a file inside the clipboard's one transaction, Copy
       and Return, the outbox, its names and its sweep, C16 to C20 as decided, the size shown,
       Save As. A file copied WITHOUT the history flags is first shown to appear in Win+V. The
@@ -1025,7 +1676,27 @@ never shipped and never linked.
       Slack, ChatGPT, Gmail and whatever else Rotem names, each result written down with the
       date, and the file played back from the target. The copy of a 1 GB file timed. Closes
       with a Decisions entry. Model: Fable 5.1, the clipboard's contract changes.
-- [ ] **S5.13 Trim.** Two handles on the scrubber, kept in the document, the player clamped to
+      Two times measured and written down, for a recording of one, ten and sixty minutes:
+      from Stop until it plays, and from Stop until it can be pasted (Rotem, 2026-12-26).
+- [ ] **S5.16 Export to Google Drive** (D7, 3.14). It follows S5.12, and is numbered last so
+      that no step is renumbered. (a) Rotem makes the registration (C25), from steps written
+      out for him; its id goes into the settings file, never into the repository. (b) The
+      sign-in: his browser, the answer on this machine, the token kept by Windows and found
+      in neither `recon.json` nor any log; Sign out in Settings, after which an export asks
+      again. (c) The upload and the link: a recording of 50 MB and one of 1 GB; the network
+      cut in the middle, and Recon quit in the middle, each ending with exactly one file in
+      Drive; the link read back and opened in a browser signed in to nothing; C24 as
+      decided, and its refusal on a work account if he has one, otherwise written down as
+      unverified. (d) As he sees it (D10): Export at the top right, its dropdown, the button loading until
+      the upload ends, the link on the clipboard before the end, the Windows notification at
+      the end, C28 as decided; the link opened signed in to nothing; who can open
+      it, and each failure plainly: no network, the sign-in refused or run out, Drive full,
+      links forbidden. A token used again after eight days proves the project is not in
+      Testing. The log names the host Recon spoke to and nothing else. High risk: a file
+      leaves the machine. Closes with a Decisions entry and the README's line on what
+      leaves the machine. Model: Fable 5.1, it sends kept work out.
+- [ ] **S5.13 Trim.** It waits, and is built at Rotem's word (C27).
+      Two handles on the scrubber, kept in the document, the player clamped to
       them, the stored file and its address unchanged. The exact cut at Copy and Save As: a
       counter recording trimmed at a time that is not a key frame gives an export whose first
       and last counters are exactly the handles', smaller in bytes, its flash-to-click offset
@@ -1037,7 +1708,8 @@ never shipped and never linked.
       area; click rings (C21) and the pointer's switch; the 16:9 lock and sizes, the same
       area again, restart; a mute key and a warning at one hour; GIF, sixty a second, shown
       keystrokes, separate tracks; following a window; the window-exclusion list; the wider
-      pool and tone map for HDR. Model: named when one is taken up.
+      pool and tone map for HDR; trim, S5.13 (C27); and
+      whichever of Part 8's ideas he picks. Model: named when one is taken up.
 - [ ] **S5.15 The README's known limits,** written from 3.2, 3.3, 3.5 and 3.10, **and a week
       of real recordings,** the friction written to `project-os/History.md` and anything
       deferred to the Backlog at his word. Model: Opus 5, it records.
@@ -1049,7 +1721,8 @@ delay, the cut at Stop and the re-base on pause are part of the engine's clock, 
 needs no file and no engine. The document and the player come before the interface because
 flags can drive them, and because a shortcut that works while a finished recording has
 nowhere to go is a broken product. The cost is that nothing can be used by hand until S5.11,
-and nothing reaches the product build until S5.12.
+and nothing reaches the product build until S5.12. The Drive export, S5.16, comes right
+after S5.12: it sends out the same finished file, and nothing else waits on it.
 
 **Depends on:** the store (S1.8), the timeline and its tabs, Settings and its shortcuts, all
 built. When it starts relative to the daily-use release and Stage 3 is Rotem's word.
@@ -1099,3 +1772,71 @@ Getting it out
 - [CreateHardLinkW](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createhardlinkw) · why the outbox holds a copy.
 - [Claude's vision limits](https://platform.claude.com/docs/en/build-with-claude/vision), [GitHub's attachment limits](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files), [Notion's](https://www.notion.com/help/images-files-and-media).
 - [crabnebula-dev/drag-rs](https://github.com/crabnebula-dev/drag-rs) · dragging a file out of a Tauri window, for later.
+
+The check of 2026-12-26, for version 3
+- [FFmpeg's news](https://ffmpeg.org/index.html) · 9.1, 2026-11-20. [Ticket 9408](https://trac.ffmpeg.org/ticket/9408) · the WASAPI input, still open. [Issue 20808](https://code.ffmpeg.org/FFmpeg/FFmpeg/issues/20808) · its Windows capture cannot feed `h264_mf`. [Legal](https://ffmpeg.org/legal.html) · the LGPL checklist. `hybrid_fragmented` is in the formats page already listed under The file.
+- [BtbN's builds](https://github.com/BtbN/FFmpeg-Builds/releases) · their weight on 2026-12-26, and which variant holds x264. ShareX's tracker, searched for its sound device and pause.
+- [Have the patents for H.264 expired yet?](https://meta.wikimedia.org/wiki/Have_the_patents_for_H.264_MPEG-4_AVC_expired_yet%3F) · found by search, not opened.
+- [Cap](https://github.com/CapSoftware/Cap) · the crates `scap-direct3d`, `enc-mediafoundation`, `mediafoundation-ffmpeg`, `enc-ffmpeg`. [ZoomIt in PowerToys](https://learn.microsoft.com/en-us/windows/powertoys/zoomit) · by search. [wry](https://github.com/tauri-apps/wry) · the autoplay switch.
+- [OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app) · the loopback answer, PKCE, the system browser, the secret that is not one. [OAuth overview](https://developers.google.com/identity/protocols/oauth2) · seven days in Testing.
+- [Drive's permissions](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [uploads](https://developers.google.com/workspace/drive/api/guides/manage-uploads), [sharing](https://developers.google.com/workspace/drive/api/guides/manage-sharing), [ids ahead of time](https://developers.google.com/workspace/drive/api/reference/rest/v3/files/generateIds).
+- [Video in Drive](https://support.google.com/drive/answer/2423694) · processing, 1920x1080. [rclone and Drive](https://rclone.org/drive/) · its shared registration retired during 2026.
+- [ChatGPT's file uploads](https://help.openai.com/en/articles/8555545-file-uploads-faq) · video understanding on some plans. [Gemini's uploads](https://support.google.com/gemini/answer/14903178) · by search. [Snagit's keys](https://www.techsmith.com/learn/tutorials/snagit/snagit-hotkeys/) · by search.
+
+---
+
+# Part 8: ideas around the feature
+
+Asked for by Rotem on 2026-12-26: more ideas, creatively. These are the plan's own, written
+after the readers were stopped. None was checked against another tool in this pass, so a
+likeness to one is from memory and says so. None is in scope until he picks it; a picked one
+gets its step under S5.14 and its undo named (rule 23). Ranked by what each would change for
+a designer who records walkthroughs and gives feedback, against what it costs.
+
+1. **Steps from clicks.** While he records, Recon remembers every click: when, and where.
+   After Stop, "Make steps" turns the recording into stills, one per click, each already
+   carrying a callout anchored where he clicked, numbered in order, in a tab of their own.
+   A walkthrough becomes a written guide he can paste into Claude or a client's mail. Only
+   Recon would do it this way: callouts, numbers and tabs are what it already is, and
+   Claude reads pictures, not video. Cost: medium. The click log is small; the stills need
+   the frame reader of 3.8. Step-guide tools do this inside a browser [from memory].
+2. **Numbered moments.** A key pressed while recording drops a mark. In the player the
+   marks are numbered ticks on the line, a key jumps between them, and each takes a line of
+   text, in Hebrew or English. Copied, they are a list, "1 · 00:14 the menu flickers", that
+   goes beside the link. Notes on the line, never on the picture, so D6 holds. Cost: small
+   to medium.
+3. **The link first.** Taken into the feature by D10 on 2026-12-26. The share link is on the clipboard the moment the upload starts, not
+   when it ends: Drive hands out a file's id ahead of the upload (3.14). He pastes the link
+   into the chat while the upload still runs. Risk: someone faster than the upload meets a
+   page that is not there yet [inference]. Cost: small, on top of S5.16.
+4. **A link that tidies itself.** Recon remembers what it uploaded. From a recording's
+   menu: Stop sharing, which closes the link, and Remove from Drive. A setting removes
+   uploads older than thirty days. For a recording of a client's screen, the way back is
+   one press. Cost: small, on top of S5.16.
+5. **Copy for Claude.** One key puts the stills at the marks or the clicks, at most twenty,
+   and the moments' texts on the clipboard, as pictures and text Claude can read. It is
+   Part 1's "key frames for Claude", fed by ideas 1 and 2. Cost: medium.
+6. **A voice note on a picture.** In the editor, a key held while he talks attaches a short
+   voice note to a screenshot. Exported, it is a small video: the still, its callouts, his
+   voice. For the client who will not read ten bubbles. It needs only the sound half of the
+   recorder. Cost: medium.
+7. **Keep a window out.** Before a recording he marks a window, a chat or a password
+   manager, and it is simply not in the file. Windows has had such a list for a recording
+   since 2026 (3.10), behind a newer `windows` crate. Cost: medium.
+8. **Skip the still stretches.** An export that leaves out every stretch where neither the
+   screen nor his voice changed for some seconds. Ten minutes with thinking pauses become
+   six. The stored recording stays whole. Cost: medium to large: it is trim's fresh encode,
+   many times over.
+9. **It starts when he starts.** Ruled out by C12: he talks at once. No count: the recording begins at his first move or key
+   after the selection, so the file never opens on a still second with the pointer racing
+   out of the corner. It would answer C12 with no switch. Risk: a recording he believes is
+   running and is not, so the bar must say it is waiting. Cost: small.
+10. **Fit a size.** "Copy under 10 MB" and "under 25 MB": the export picks the quality that
+    lands under GitHub's or Gmail's limit (3.9). Already first in Part 1's list of what
+    waits; named here because daily use will ask for it first.
+
+**Tempting, and wrong for now.** A webcam bubble, automatic zoom on clicks, backgrounds and
+padding: that is a video editor, which Part 1 rules out. A laser pointer, or ink that fades:
+it has to be drawn into the picture, the one mechanism this plan does not have (C21). A
+written transcript of his voice: a speech model of hundreds of megabytes beside a program of
+15 MB [inference], worth asking again once recordings are part of his day.

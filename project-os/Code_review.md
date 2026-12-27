@@ -225,6 +225,8 @@ one is worth trusting. Group the rows under the dimensions above.
   `notes/2026-09-13-review.md`, T7.)
 - 🟠 **An editor page edit needs a rebuild.** The editor is embedded at build time, so a
   check run without `cargo build` runs the old page. (Source: `project-os/History.md`, S0.4.)
+- 🟠 **Media Foundation is reached only through `Media`,** and no library only video needs
+  is wanted at the start. (Source: `project-os/Decisions.md`, 2026-12-27.)
 
 ## Bootstrap recipe: fill the list from this project's own memory
 

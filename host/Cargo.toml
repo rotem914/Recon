@@ -12,7 +12,28 @@ members = ["pixels"]
 # The diagnostic runs and the commands they need: --selftest, --bench, --editor-check,
 # --editor-demo, --capture-demo, --measure, --platform-report. A product build has none of them, so no command lets the
 # page freeze the screen or write a file (part 5's boundary, review T7).
-stage0-checks = ["dep:tiff"]
+#
+# Since S5.1 it also carries the video gates (src/video/) and the parts of the windows crate
+# they need, so a product build neither compiles them nor links a word of Media Foundation.
+stage0-checks = [
+    "dep:tiff",
+    "windows/Win32_Media_MediaFoundation",
+    "windows/Win32_Graphics_Direct3D",
+    "windows/Win32_Graphics_Direct3D11",
+    "windows/Win32_Graphics_Dxgi",
+    "windows/Win32_Graphics_Dxgi_Common",
+    "windows/Win32_System_Variant",
+    "windows/Win32_System_Com_StructuredStorage",
+    # The screen's frames (S5.2): Windows.Graphics.Capture, its way in for a desktop program,
+    # the request to leave the border off, and Windows' own clock.
+    "windows/Graphics_Capture",
+    "windows/Graphics_DirectX_Direct3D11",
+    "windows/Win32_System_WinRT",
+    "windows/Win32_System_WinRT_Graphics_Capture",
+    "windows/Win32_System_WinRT_Direct3D11",
+    "windows/Security_Authorization_AppCapabilityAccess",
+    "windows/Win32_System_Performance",
+]
 # Rotem's own builds only, never the public release: the editor window loads the unpacked
 # browser extensions in the folder `RECON_PRODUCT_EXTENSIONS` names, his inspector. A way to
 # run outside code in the page, so it is not in a build anyone else gets.

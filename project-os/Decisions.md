@@ -149,49 +149,15 @@ task touches. A line in _italics_ means part of that entry no longer holds.
 - 2026-10-26 · The second instance raises the editor window itself, with the right the click gave it, and the hand-off message is Recon's own; both outcomes go to the timing log.
 - 2026-11-29 · A line's end is taken by a press near it and by an unpainted hold under its handle, ten screen pixels at any zoom; the drawn handles stay a mark.
 - 2026-12-14 · A tab's hour counts from entering it, on the clock and kept in the tabs' file; the return to Main waits for what is in hand, never for a tab dragged, and a capture past the hour is Main's alone.
+- 2026-12-27 · Windows' media libraries are linked to be found late and reached only through one door, which everything made through it borrows; a table of Recon's own was set aside.
+- 2026-12-27 · A recording's frames come through Windows.Graphics.Capture, one display at a time; the border's state is read from Windows' answer and the screen's edge, never from the session's own word.
+- 2026-12-27 · A recorded picture under 256 px on a side goes through Windows' own encoder in software, and one taller than 2160 states its level; neither is left to the card's encoder.
 - 2026-12-27 · A note from Lasso is whole on disk before it is anywhere in Recon: the page lays the bubble out first, the host writes picture, bubble and id in one step, and only that record removes the note's folder; a bubble left open is weighed against the note by time, and a note takes the screen two seconds after his last press, no step of undo.
+- 2026-12-27 · A recording's key frames are drawn at H.264's step 15, the last one the format leaves alone, so a still page no longer flickers; how finely is said in steps and never in Windows' quality of 1 to 100.
+- 2026-12-27 · An area too large for a file is shrunk by Recon's own shader before the card converts it; the card's own shrinking made small letters uneven and tinted.
+- 2026-12-27 · A recording is made light while it is recorded and never passed over again after Stop; its key frames are five seconds apart, in place of two, and its sound 96 kbit/s.
 
 ---
-
-## 2026-09-22 · Only a row that appears once is evidence of a move, standing still is a move of its own, and a panel scrolls when its children run past it together
-
-### Context
-Two bugs on the same evening. Rotem's design system page showed no round button: its middle
-panel scrolls, and holds six sections each shorter than the panel, while the detection only
-looked for one child taller than its holder. And the check's stand-in page, captured as the
-whole lit frame since the morning's fix, came out too tall or too short three runs in three:
-recorded copy by copy, every copy was clean, and the stitcher had taken frames that had not
-moved, with only the scrollbar fading and the title bar shimmering, for scrolls of 3, 4 or
-23 rows. The rows that stood still had been skipped as a stuck bar, and all that was left
-to count were the page's blank rows, which line up at many distances.
-
-### Options
-1. Loosen the "same frame" threshold. Hides this case and breaks the next one: a page that
-   really scrolls beside a still part wider than itself would pass for the same frame.
-2. Count only rows whose number appears once in their strip, and try standing still as a
-   distance of its own when no move has the strips behind it.
-3. For detection: the extent of all children in the holder's width, from the highest top to
-   the lowest bottom. One visually hidden link at -9999 px would make anything scroll.
-4. For detection: the run of children that follows on from the ones in view, each within
-   48 px of the next and reaching 64 px past the holder, both at 100% and grown with the
-   display's scale.
-
-### Decision
-Options 2 and 4, the assistant's, on 2026-09-22, with three changes the review of that
-evening made. Standing still is accepted only when one strip in four at most, and never
-more than two, says otherwise: a scrollbar, a border, a caret; more is a page that jumped
-too far beside a still part, which is lost and says so. After a stood-still the last placed
-frame stays the one to match. And the two distances were first fixed physical pixels, 96
-and 48, which a page's spacing outgrows on a scaled display, and 48 let a "skip to content"
-link parked 40 px above a page that fits pass for scrolled content at 225%.
-
-### Consequences
-A page of identical rows, a table of the same line, gives fewer rows to vote with, and a
-strip with fewer than 8 is not heard. A page standing still with a video or an animation
-wider than two strips says "Too fast" while nobody scrolls. Sections more than 48 px apart
-do not join a run, and a page that overflows by less than 64 px gets no button. A browser's
-own zoom grows a page's spacing past both, and is not known to Recon. Revisit the gap if a
-page with wide gaps between its sections shows no button.
 
 ## 2026-09-22 · A capture taken with Ctrl held reaches the page as any capture does, with the window left down
 
@@ -823,6 +789,136 @@ whether the time keeps its room in the row is Rotem's call. Revisit if Rotem wan
 start again with each capture after all (`captureIntoTab` would set the moment), or another
 length (`TAB_HOUR` in `editor/index.html`, and check section 40c, which states it).
 
+## 2026-12-27 · Windows' media libraries are linked to be found late, and reached only through one door
+
+### Context
+Screen recording compresses with Windows' own encoders (D9 of
+`plans/2026-09-21-screen-recording-plan.md`), which live in Media Foundation. Windows' N and
+KN editions ship without it. A program that names those libraries the ordinary way does not
+start there at all, so the still capture and the viewer would go with recording. Measured at
+S5.1 on 2026-12-26, with a broken `mfplat.dll` beside the program standing in for a Windows
+that has none: exit 0xC000012F and nothing printed, for a flag that has nothing to do with
+video. The plan asked for this choice before any gate's code, since every later step is
+written on it.
+
+### Options
+1. Delay loading: the linker is told, by `/DELAYLOAD` in `host/build.rs`, that `mfplat.dll`,
+   `mfreadwrite.dll` and `mf.dll` are looked for at the first call into each, and the code
+   calls them through the `windows` crate like any other function.
+2. A table of Recon's own: each function looked up by name while the program runs and called
+   through a pointer whose shape is typed by hand.
+3. The recorder as a program of its own, started for a recording, which may import what it
+   likes.
+
+### Decision
+Option 1, by the assistant at S5.1, checked on a second model at Rotem's `Check it` on
+2026-12-27, his to veto. Three things come with it and close its trap:
+
+- One door. Nothing calls Media Foundation without a `Media` (`host/src/video/media.rs`),
+  which exists only once all three libraries were found in Windows' own folder and started.
+  A missing one is said in words that name the Media Feature Pack.
+- Everything made through the door borrows it, so the compiler refuses a `Media` let go
+  while a card, a converter, a writer or a reader lives.
+- `--video-ground` holds the program's late list against the twelve functions the checks
+  call, both ways.
+
+Option 2 was set aside for its cost: twelve shapes typed by hand today and one more with
+every new call, where a wrong one corrupts memory in silence. Option 3 is neither ruled out
+nor an answer to this: the same program started as a worker names the same libraries, so it
+needs option 1 anyway. Whether recording gets a process of its own is S5.7's question.
+
+### Consequences
+A Recon with video starts on a Windows without Media Foundation, captures and views as
+before, and says what recording needs. The product build is untouched until its first such
+call: the same size and the same libraries with the linker's lines and without (measured).
+It holds in a release build (measured: the late list, the words for a missing library, files
+of up to 1.24 GB read back whole).
+
+The traps that remain, each with what catches it. A bare call made without the door, on a
+Windows without the libraries, ends the program: the types prevent it for everything built
+on `Card`, and review holds it for the rest. A function newer than the oldest Windows Recon
+supports would end the program at its call there, so such a function is looked up before it
+is used. Microsoft's linker leaves functions out of the late list without a word when a
+second library names the same DLL in another spelling (windows-rs issue 5442, open since
+2026-11-19): the late-list check fails before a call does.
+
+`d3d11.dll` stays an ordinary import: every Windows has it, and wanting it at the start costs
+0.4 ms of a start of about 10 ms (measured, 300 starts each way, release). Not verified: a
+real N edition. Revisit with a linker other than Microsoft's, or if a real N edition behaves
+otherwise than the stand-in.
+
+## 2026-12-27 · A recording's frames come through Windows.Graphics.Capture, one display at a time; the border's state is read from Windows' answer and the screen's edge
+
+### Context
+The recording plan's 3.2 chose Windows.Graphics.Capture for a recording's frames, with Desktop
+Duplication as the route if gate S5.2 refused it. The gate asked whether it runs from a program
+with no package, whether Windows leaves its border off when asked, whether the border is ever
+in the frames, whether the pointer's switch and the windows kept out work, how many frames a
+second arrive, and whose clock a frame's time is on. Run on 2026-12-27 on Rotem's machine:
+Windows 11 build 26200, an RTX 4090, one display at 5120x1440 and 240 Hz, HDR off.
+
+### Options
+1. Windows.Graphics.Capture, one display at a time, the area copied out of every frame.
+2. Desktop Duplication: the pointer drawn by hand, lost access handled, four clients at most.
+
+### Decision
+Option 1, on the gate's evidence, by the assistant, Rotem's to veto. Nineteen checks pass, four
+faults put in on purpose each turn their check red, and his eye found the screen's edge clean
+with the border asked off. Three things the gate found go with it:
+
+- The session's own word on the border is not trusted. With Windows' setting "Let desktop apps
+  turn off the screenshot border" switched off, the request is answered "denied by the user",
+  the switch is taken all the same, the session says the border is not required, and the
+  border stays. Recon reads the request's answer, and the screen's edge in a GDI copy, which
+  is black where a border lies.
+- A frame's time is the moment the display shows it, on Windows' clock in ten-millionths of a
+  second, and can lie up to one picture of the display ahead of the handler's call.
+- The request for a capture with no border is made though this machine does not need it. It
+  costs under 20 ms, and its answer is what tells a border that will stay.
+
+### Consequences
+The pointer comes from Windows' switch and is never drawn by Recon. Recon's own windows stay
+out by Windows' flag, the painted kind and the kind with its own transparency alike, on this
+build. A moving screen sends 60 frames a second with the update interval left alone, twice
+what a file takes. Getting ready costs about 130 ms for the card and 60 to 80 ms for each
+capture; once it took two seconds, for a reason not established, so the preparing of the
+plan's 3.4 and S5.7's wait for the first frame allow for that. A still capture taken while a
+bordered recording runs would carry a black edge. HDR is not judged: Rotem never has it on
+(the plan's D11). Not tried: a company's policy, a second display, a display turned on its
+side, Windows 10. Revisit if the route misbehaves on one of those, or if S5.7's thirty
+recordings in one process do not hold.
+
+## 2026-12-27 · A recorded picture under 256 px on a side goes through Windows' own encoder in software, and one taller than 2160 states its level
+
+### Context
+S5.1 found that NVIDIA's encoder refuses a picture narrower than 146 px, and that what
+Windows then picks by itself fails on the first picture. The recording plan's Part 1 lets an
+area be as small as 64 by 64. S5.3's run of sizes on 2026-12-27 added that the same encoder
+marks a tall picture as H.264 level 5.2 however narrow it is, where Recon promises players no
+more than 5.1.
+
+### Options
+1. Raise the floor: an area under about 146 px is refused, as one under 64 is.
+2. Start with the card's encoder, and begin again in software when the first picture fails.
+3. Send small pictures to Windows' own encoder from the start, by size alone.
+
+For the level: leave the encoder's own pick, or state 5.1.
+
+### Decision
+Option 3, and the level stated, both by the assistant, Rotem's to veto. The line is drawn at
+256 px, well above NVIDIA's 146, since other cards have floors of their own that nobody here
+has measured. A picture that small costs the processor next to nothing: over 600 a second
+where thirty are needed. Option 1 would refuse a button or an icon being recorded for a
+reason nobody could guess. Option 2 loses the start of a recording. The level is stated only
+past 2160 rows; below that the encoder's own pick is right, and a lower one plays on more.
+
+### Consequences
+`Encoder::of` and `encoded_kind` in `host/src/video/path.rs` hold the two rules, and
+`--video-sizes` turns red when either is lost. The software encoder takes its pictures from
+memory, so those few are read back from the card, which a recording otherwise never does.
+Verified on one card, NVIDIA's RTX 4090. Revisit when another maker's card is tried, or when
+S5.7 needs a second try in software for other reasons.
+
 ## 2026-12-27 · A note from Lasso is whole on disk before it is anywhere in Recon, and only the record there removes its folder; an open bubble is weighed against it by time
 
 ### Context
@@ -897,3 +993,108 @@ has to join `midway` or `inHand` in `editor/index.html`, or a note takes the scr
 it. The weighing rests on the two programs reading one clock. Revisit if two seconds is too long
 or too short for his hand (`HANDS_REST`): Lasso waits three before it says the note was not
 taken.
+
+## 2026-12-27 · A recording's key frames are drawn at H.264's step 15, and how finely is said in steps, never in Windows' quality of 1 to 100
+
+### Context
+A page that stood still flickered faintly in every recording: at each key frame, every two
+seconds, about a thousand of the sharpest pixels of 1920x1080 jumped by up to a quarter of
+their contrast and were back one picture later, at every quality tried, 70, 90 and 100, and
+through NVIDIA's encoder and Windows' own alike. S5.3 (d) found why. H.264 smooths the edges of its
+blocks in a key frame whenever its step is sixteen or more, and the numbers that came back are
+that smoothing's to the last digit: 228 beside 36 became 180. A "quality" of 100 is still step
+16 in Windows' own encoder, and in NVIDIA's it jumped at 100 too, so no quality is free of it.
+
+### Options
+1. Leave it, and call it what every recorder has.
+2. Put the key frames further apart: the same flicker, seldomer, and slower seeking.
+3. Draw the key frames at step 15, and only them, by the setting that takes a step for each
+   kind of picture, `AVEncVideoEncodeFrameTypeQP`.
+4. Draw everything at step 15.
+
+### Decision
+Option 3, by the assistant, Rotem's to veto. At 15 a still stretch is one picture to the last
+bit from its first key frame on, through both encoders; at 16 the jump is there. What has only
+just changed is drawn at the step between, and settles once, at the next key frame. A still page takes 6.7 MB a minute
+instead of 3.9, and text that stands is then nearly the screen's own, so the pictures between
+may be drawn more coarsely than before: 26 there, until Rotem picks from the samples. Option 4
+costs 22.9 MB for the busy minute that takes 13.0 this way, all of it spent on what moves.
+
+### Consequences
+`STEPS` in `host/src/video/path.rs` holds the two numbers, and the settings are read back from
+the encoder. The still stretch of `--video-read --still` and `--video-screen` is now judged with
+no allowance at all after its first key frame, and turns red at 16. Fifteen is the format's own limit and no taste: a
+finer key frame is only larger. An encoder that has one step for every picture has to be given
+`AVEncVideoEncodeQP` instead, which S5.7 handles when it meets one. Verified on one card,
+NVIDIA's RTX 4090, and on Windows' own encoder. Since key frames are now nearly the whole of a
+still minute, S5.5 weighs four seconds between them against seeking.
+
+## 2026-12-27 · An area too large for a file is shrunk by Recon's own shader before the card converts it
+
+### Context
+A file is at most 4096 pixels across (the recording plan's D3), and Rotem's screen is 5120, so
+his whole screen is recorded at four fifths. The card's video processor can shrink on its way,
+with the driver's own filter and no setting for it. S5.3 (d) found which: the still capture
+shrunk ten ways and each held against the card's gave the plainest, two neighbours weighed at
+each place, and its colours come from single pixels. Text of 12 px came out uneven, one letter
+darker than the next, and tinted red, green and blue.
+
+### Options
+1. Leave it to the card.
+2. Windows' Direct2D, which has a scaling effect of high quality built in.
+3. A shader of Recon's own, across and then down, with the video processor converting one to one.
+
+### Decision
+Option 3, the one the plan had named for this case, by the assistant, Rotem's to veto once he
+has seen both. Every pixel of the file weighs all that lie under it, five or six each way, by
+Catmull and Rom's curve made as much wider as the picture gets smaller. Letters come out even
+and grey, and what moves takes a quarter less of the file. Option 2 is as small to write, but
+what it does with a pixel is Microsoft's to say, and nothing could hold it against a formula;
+Recon's own is worked out again by the processor and compared, to 1.3 of 255 on noise.
+
+### Consequences
+`host/src/video/shrink.rs` and `shrink.hlsl`, and beside it the compiled form the program
+carries, so nothing is compiled on the person's machine and no library is added to the start.
+A change of the `.hlsl` needs the two commands at its top; a forgotten one is caught by the
+gate, which holds the card's picture against the formula in `shrink.rs` at every shrunk size.
+It costs half a percent of this card's drawing. Used only when an area does not fit: up to 4096
+across nothing is shrunk. Revisit on a weak card, where 320 million pixels to weigh a second
+are not nothing [inference].
+
+## 2026-12-27 · A recording is made light while it is recorded and never passed over again after Stop; its key frames are five seconds apart
+
+### Context
+Rotem picked step 26 from S5.3's samples, and said the same day what the recordings are for:
+critique, comments and notes, talking to people, not videos of high quality for the web. So
+what they weigh comes first, and he would wait a minute or two after Stop for a lighter file.
+He asked which ways there are. As picked, an hour of a 1920x1080 area took 0.5 GB standing still
+and 0.9 busy throughout, and half to nearly all of it was the key frames.
+
+### Options
+1. A second pass over the finished file: on the card, or by FFmpeg.
+2. A newer format, HEVC or AV1.
+3. Fewer pictures a second, fifteen in place of thirty.
+4. The same format squeezed harder while it is recorded: key frames further apart, the encoder
+   left to take its time, the sound at half the rate.
+
+### Decision
+Option 4, by the assistant, Rotem's to veto, all of it measured on the same pictures. Key frames
+go from two seconds apart to five, the encoder's pace to its slowest, the sound from 192 kbit/s
+to 96. An hour is then 0.2 GB standing still and 0.55 busy, and nobody waits for it. Option 1 on
+the card takes six minutes for that hour and twelve for his whole screen, and comes out no
+lighter, since it draws the first loss a second time; FFmpeg stays the named exit it was
+(C23) and was not tried. Option 2: HEVC gained a twentieth; AV1 a third on a busy 1920x1080, but it
+does not open for everyone, and D3 says one kind of file that plays everywhere. Option 3 made
+the file heavier. Ten seconds between key frames would take another seventh off a busy minute,
+and half off a still one; a click on the timeline would then take up to half a second on his whole screen, where
+five keeps it to a quarter.
+
+### Consequences
+This replaces what the entry on step 15 left to S5.5: the spacing is settled, and S5.5 times
+clicking and dragging in the web view itself. `KEY_FRAME_EVERY`, `UNHURRIED` and `SOUND_BITS` in
+`host/src/video/path.rs` hold the three, each read back or read from the file by the gates.
+Text that has just stopped scrolling now waits up to five seconds for its finest look, in place
+of two; the difference is one a magnifier shows. "Annotate this frame" decodes up to a hundred
+and fifty pictures to reach its own. The card's encoder is a quarter busy on his whole screen,
+where it was an eighth. Rotem's ear on 96 kbit/s is owed when there is sound to hear, at S5.8.
+AV1 is the exit if a lighter file is ever worth some people not opening it.

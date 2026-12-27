@@ -27,7 +27,7 @@ at build time). A recommended candidate under Stage 0, per `project-os/Plan.md` 
 | Setting | Value |
 |---|---|
 | Project root | this repository, wherever this copy of it lives |
-| Runs locally at | no server: `host/target/debug/recon-host.exe`, and `--open <file>` opens a file into it. Built with `--features stage0-checks` it also answers `--editor-check` (with `--only-lasso`, its section on Lasso's notes alone), `--editor-demo`, `--capture-demo`, `--open-demo <file>`, `--make-fixtures <dir>`, `--decode-report <dir>`, `--selftest` and `--bench`; `--release` for any number that will be quoted |
+| Runs locally at | no server: `host/target/debug/recon-host.exe`, and `--open <file>` opens a file into it. Built with `--features stage0-checks` it also answers `--editor-check` (with `--only-lasso`, its section on Lasso's notes alone), `--editor-demo`, `--capture-demo`, `--open-demo <file>`, `--make-fixtures <dir>`, `--decode-report <dir>`, `--selftest`, `--bench`, `--video-ground`, `--video-make <file>`, `--video-boxes <file>`, `--video-read <file>`, `--video-sizes`, `--video-screen <file>`, `--video-record <folder> --area 1920x1080+0+0`, `--video-frames` and `--video-look`; `--release` for any number that will be quoted |
 | Checks | in `host/`: `cargo fmt --check`, then `cargo clippy --all-targets --all-features -- -D warnings`, then `cargo build`, then `cargo test --workspace --all-features` |
 ## Tree
 
@@ -41,7 +41,7 @@ Recon/
 ├── app/                            # the Recon Rotem runs: each release copied here, the one before it in previous/
 ├── host/                           # the Rust host process: native, owns the pixels
 │   ├── Cargo.toml
-│   ├── build.rs
+│   ├── build.rs                    # Tauri's own step, and Windows' media libraries linked to be found late
 │   ├── tauri.conf.json             # zero windows in the config: the host creates its own, hidden
 │   ├── capabilities/default.json   # what the editor page may call: the host's commands and events
 │   ├── icons/                      # the Recon logo: icon.ico for the exe and the taskbar, icon.png for the tray
@@ -82,6 +82,21 @@ Recon/
 │       │   ├── display.rs          # DPI awareness and the live display layout
 │       │   ├── pointer.rs          # the mouse pointer at the freeze: its picture and place, drawn into the frozen pixels
 │       │   └── screen.rs           # the chosen path: one copy of the whole virtual screen
+│       ├── video/                   # screen recording's ground (Stage 5, S5.1): the checks build only, no product build has it
+│       │   ├── media.rs            # the one door to Windows' media parts: found in Windows' own folder, or said to be missing
+│       │   ├── imports.rs          # what a built program asks Windows for, at the start or late, read from the program file
+│       │   ├── path.rs             # a picture on the card to NV12, to the encoder, to the file: the product's own way
+│       │   ├── shrink.rs           # an area too large for a file, shrunk on the card by Recon's own shader; shrink.hlsl, and its compiled form in the two .cso
+│       │   ├── synthetic.rs        # pictures and sound made from a frame's number, the exact truth a file is held against
+│       │   ├── reader.rs           # a file decoded back, for the checks
+│       │   ├── boxes.rs            # what is in an MP4, read from its own bytes
+│       │   ├── colour.rs           # a recording's colour arithmetic, BT.709 at 16 to 235, and a picture as a file holds it
+│       │   ├── frames.rs           # the screen's own frames: one display captured, the area's newest picture kept on the card
+│       │   ├── frames_check.rs     # S5.2's gate, --video-frames, and --video-look for a person's eye
+│       │   ├── judge.rs            # what a picture read back is held against: edges, flat colours, a still stretch
+│       │   ├── screen_check.rs     # S5.3's --video-screen: a window that counts and freezes, recorded and judged
+│       │   ├── record_check.rs     # S5.3's --video-record: any part of the real screen into files, with the load, the drops and what each file lost
+│       │   └── check.rs            # --video-ground, -make, -boxes, -read and -sizes, and the lines they print
 │       └── source/
 │           ├── mod.rs              # the image source: sniff, open, the decoded-image contract, sRGB once
 │           ├── raster.rs           # PNG, JPEG, BMP, GIF, WebP through the image crate; orientation once
@@ -90,7 +105,7 @@ Recon/
 │           ├── fixtures.rs         # --make-fixtures: the marked test files, feature-gated
 │           └── report.rs           # --decode-report: one evidence line per file, and the hash check
 ├── plans/                          # a feature's complete plan as a file of its own, only at Rotem's word
-│   └── 2026-09-21-screen-recording-plan.md  # Stage 5, screen recording: nothing of it is built
+│   └── 2026-09-21-screen-recording-plan.md  # Stage 5, screen recording: three of its six gates closed, nothing of it in the product yet
 ├── editor/                         # the web view surface, a placeholder until S0.4
 │   ├── index.html                  # the editor: the scene, the callout, the text layer
 │   ├── editor-checks.js            # --editor-check: S0.4's evidence, not product code
@@ -170,4 +185,5 @@ anything.
 | The notes Lasso leaves | `host/src/from_lasso.rs`, the section of that name in `editor/index.html`, `editor/lasso-checks.js`, `host/checks/*` | The host watches the folder, reads, writes and removes; the page lays the bubble out and says when nothing is in his hand. What is in the folder is agreed with Lasso, so neither program changes it alone. |
 | The one conversion | `host/src/capture/coords.rs` | The only place allowed to subtract a frame origin. Part 5 names the four coordinate spaces; this file is the edge between two of them. |
 | The image source | `host/src/source/*` | Path in, decoded frame out, for all nine formats. Only ever reads a file (rule 11); the decode report hashes every file before and after to prove it. Orientation and the colour profile are applied here, once. |
+| Screen recording's ground | `host/src/video/*`, the linker lines of `host/build.rs` | Stage 5's gates, behind `stage0-checks`. Nothing calls Media Foundation without a `Media`, which exists only once Windows' three libraries were found. It says video and never recording: `settings.rs` has a flag of that name. |
 | The editor | `editor/*` | The scene, the callout and the text layer. Laid out in image pixels; one CSS transform does the zoom. Embedded into the binary at build time, so an edit here needs a rebuild. |

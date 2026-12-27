@@ -1,0 +1,24 @@
+//! Screen recording's ground: the gates of Stage 5, and nothing a product build has yet
+//! (plans/2026-09-21-screen-recording-plan.md, step S5.1).
+//!
+//! The plan calls the feature recording. The code says video, because `settings.rs` has long
+//! had a flag named RECORDING that means a shortcut is being picked.
+
+pub mod boxes;
+pub mod check;
+pub mod colour;
+pub mod frames;
+pub mod frames_check;
+pub mod imports;
+mod judge;
+pub mod media;
+pub mod path;
+pub mod reader;
+pub mod record_check;
+pub mod screen_check;
+mod shrink;
+pub mod synthetic;
+
+/// How many pictures a second a file holds, at every moment of it (the plan's 3.4), but for the
+/// few sizes that would ask too much of a player at that rate (`path::Shape`).
+pub const FPS: u32 = 30;

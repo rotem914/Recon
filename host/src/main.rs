@@ -7,7 +7,7 @@
 // evidence for each step is the log and S0.7's instrumentation needs the same habit.
 //
 // The `stage0-checks` cargo feature carries the diagnostic runs (--selftest, --bench,
-// --editor-check, --editor-demo, --capture-demo, --measure) and the commands they need. A product
+// --editor-check, --editor-demo, --capture-demo, --measure, --video-*) and the commands they need. A product
 // build has none of them (review T7).
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -40,6 +40,8 @@ mod settings;
 mod source;
 mod startup;
 mod store;
+#[cfg(feature = "stage0-checks")]
+mod video;
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -530,6 +532,60 @@ fn main() {
         }
         if std::env::args().any(|a| a == "--hold-clipboard") {
             std::process::exit(selftest::hold_clipboard());
+        }
+        if std::env::args().any(|a| a == "--video-ground") {
+            println!("dpi at startup  : {awareness}");
+            std::process::exit(video::check::ground(
+                std::env::args().any(|a| a == "--media-missing"),
+            ));
+        }
+        if std::env::args().any(|a| a == "--video-frames") {
+            println!("dpi at startup  : {awareness}");
+            std::process::exit(video::frames_check::run());
+        }
+        if std::env::args().any(|a| a == "--video-look") {
+            std::process::exit(video::frames_check::look());
+        }
+        if let Some(file) = arg_value("--video-screen") {
+            std::process::exit(video::screen_check::run(std::path::Path::new(&file)));
+        }
+        if let Some(folder) = arg_value("--video-record") {
+            std::process::exit(match video::record_check::Wanted::from(folder, arg_value) {
+                Ok(wanted) => video::record_check::run(&wanted),
+                Err(err) => {
+                    println!("FAIL {err}");
+                    1
+                }
+            });
+        }
+        if std::env::args().any(|a| a == "--video-sizes") {
+            std::process::exit(video::check::sizes());
+        }
+        if let Some(file) = arg_value("--video-boxes") {
+            std::process::exit(video::check::boxes(std::path::Path::new(&file)));
+        }
+        if let Some(file) = arg_value("--video-read") {
+            let from = arg_value("--from").map(|text| video::check::size(&text));
+            std::process::exit(match from.transpose() {
+                Ok(area) => video::check::read(
+                    std::path::Path::new(&file),
+                    area,
+                    std::env::args().any(|a| a == "--still"),
+                ),
+                Err(err) => {
+                    println!("FAIL {err}");
+                    1
+                }
+            });
+        }
+        if let Some(file) = arg_value("--video-make") {
+            std::process::exit(match video::check::Wanted::from(file, arg_value) {
+                Ok(wanted) => video::check::make(&wanted),
+                Err(err) => {
+                    println!("FAIL {err}");
+                    1
+                }
+            });
         }
         if std::env::args().any(|a| a == "--platform-report") {
             println!("dpi at startup  : {awareness}");
