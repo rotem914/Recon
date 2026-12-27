@@ -149,206 +149,9 @@ task touches. A line in _italics_ means part of that entry no longer holds.
 - 2026-10-26 · The second instance raises the editor window itself, with the right the click gave it, and the hand-off message is Recon's own; both outcomes go to the timing log.
 - 2026-11-29 · A line's end is taken by a press near it and by an unpainted hold under its handle, ten screen pixels at any zoom; the drawn handles stay a mark.
 - 2026-12-14 · A tab's hour counts from entering it, on the clock and kept in the tabs' file; the return to Main waits for what is in hand, never for a tab dragged, and a capture past the hour is Main's alone.
+- 2026-12-27 · A note from Lasso is whole on disk before it is anywhere in Recon: the page lays the bubble out first, the host writes picture, bubble and id in one step, and only that record removes the note's folder; a bubble left open is weighed against the note by time, and a note takes the screen two seconds after his last press, no step of undo.
 
 ---
-
-## 2026-09-22 · The captured pointer is an element in the notes carrying its own picture, never pixels of the capture
-
-### Context
-Rotem asked that a capture include the mouse pointer. A screen copy never holds it, and
-Recon freezes the screen at the shortcut, so the pointer's place is where it stood then,
-often inside the area unasked. The capture's pixels are the thing Recon promises to keep.
-
-### Options
-1. Draw the pointer into the frozen pixels: a small build, and it can never be taken off.
-2. An element on top that can be moved and deleted, as Snagit does.
-3. For either: in every capture, or behind a switch in Settings.
-
-### Decision
-Option 2 with the switch, Rotem's, on 2026-09-21. The rest is the assistant's, his to veto.
-The element is a shape of kind `pointer` in the document's notes, its picture a PNG inside
-them, so saving, the copy, the thumbnail, the crop and undo reach it with no path of their
-own, and the document format stays at schema 1. The host hands the picture over once,
-through the region scheme, so a return to the capture never adds a second one. The arrival
-is part of the capture: the history starts with it, so Ctrl+Z never takes it off, while a
-move or a delete is a step. It comes along when any part of it is inside the selection. The
-switch is on by default. Its alpha comes from drawing it on black and on white, since
-Windows hands a pointer over as something to draw; a pixel that inverts what is under it,
-the text pointer's, is kept as solid black.
-
-### Consequences
-The overlay does not show where the pointer will land, since the frozen picture has none.
-A blur drawn over the pointer blurs the capture under it and leaves the pointer sharp, as
-the blur works on the source. A pointer hanging over the capture's edge is cut at the edge
-in a copy, as a ruler is. Every undo step of such a document carries the picture, a few
-kilobytes. Revisit if the pointer should show during the selection, if a pointer should be
-addable by hand to a capture that has none, or when the size on a scaled display and an
-enlarged pointer have been seen by eye.
-
-## 2026-09-22 · The pointer is drawn into the frozen pixels after all, before the overlay
-
-### Context
-The entry above landed the pointer as an element on top of the capture, Rotem's choice of
-two. Having it in hand, he said the element is not needed: a plain capture with the ordinary
-pointer in it, embedded. This supersedes that entry; its reading of the pointer from
-Windows, and the Settings switch, stand.
-
-### Options
-1. Draw the pointer into the capture after the area is chosen: the frozen screen shown
-   while choosing has no pointer, and the capture then has one.
-2. Draw it into the frozen screen at once, before the overlay goes up: the pointer is seen
-   while choosing, where it will be in the capture.
-
-### Decision
-Embedded: Rotem's, on 2026-09-22. Option 2 is the assistant's, his to veto: what is seen
-while choosing is what is kept, and the magnifier shows the same pixels the capture holds.
-The element's code is taken out whole, page, host and checks, rather than left unused.
-
-### Consequences
-The pointer cannot be moved or taken off a capture; the switch in Settings is the only way
-to a capture without one, and it holds from the next capture. The preserved image of such a
-capture is the screen with the pointer, by design, and nothing of the screen under the
-pointer is kept. A capture made while the element existed keeps a `pointer` shape in its
-notes, which the page no longer draws, as it draws nothing for a kind it does not know; its
-pixels never held the pointer, so it now shows none. The scrolling capture another session
-is building reads the screen again after the area is chosen, so it holds no pointer.
-Revisit if a pointer is ever wanted off one capture after the fact.
-
-## 2026-09-22 · A scrolling capture is the person's own scroll, joined by numbers of rows in strips that vote
-
-### Context
-Rotem asked for a capture of a whole long page. A capture here was one frozen copy of the
-screen, and the plan kept scrolling capture out of v1 (§3.10). Two questions had to be
-settled: who scrolls the page, and how the copies are joined so that pages as they really
-are, with a bar stuck to the top, a side menu, a scrollbar, a video, come out as one picture.
-
-### Options
-1. Recon scrolls the page itself, sending the wheel until the bottom. Hands free, and it
-   breaks on bars that stay, pages that load as they scroll and applications that ignore a
-   sent wheel.
-2. The person scrolls, and Recon joins what passes. Works in anything that scrolls, and
-   the person does the scrolling.
-3. For the joining: compare whole frames pixel by pixel at every possible distance. Exact,
-   and far too slow thirty times a second on a large area, and one moving column ruins it.
-4. For the joining: reduce every row of a frame to a number, in upright strips, let each
-   strip say how far the page moved, and take what most strips say.
-
-### Decision
-Rotem picked option 2 on 2026-09-22. The assistant picked option 4 for the joining, in
-`host/pixels/src/stitch.rs`, where the per-pixel work is compiled fast in every profile.
-Rows that stand still while the rest moves are left out of the count; the still rows at
-the bottom are kept out of the middle of the picture and end it once; a column at the edge
-whose pixels neither stay nor move with the page, in two placed copies or more, is a
-scrollbar and is cut off with its flat track; the lowest 12 px of a copy are never kept
-from any copy but the last, since Windows blends a window's round corners with what
-scrolls under them. A copy that cannot be placed changes nothing, and the last placed one
-stays the one to match, so scrolling back up finds the picture again.
-
-### Consequences
-A page scrolled faster than two copies share is lost until the person scrolls back, and the
-bar says so. A side menu that stays shows as each copy's lower part had it, not once. A
-page whose content repeats exactly, a table of identical lines, can be joined at the wrong
-distance; the distance closest to the last one wins a tie. Only downward growth is kept: a
-page scrolled above where the capture began adds nothing. The picture stops at 30,000 rows
-or 80 million pixels, by itself. Revisit option 1 as an addition, never a replacement, if
-Rotem wants hands-free capture of plain pages.
-
-## 2026-09-22 · Whether an area scrolls is asked off the overlay's thread; Recon's own windows stay out of the copies by Windows' exclusion
-
-### Context
-Rotem's button shows only over an area that scrolls, and the overlay's thread is the one
-surface that must never wait (part 5). The answer lives in another application. And once
-the capture is live, Recon's dim and its bar are on the very screen being copied.
-
-### Options
-1. Show the button on every area, scrolling or not. No question to ask, and a button that
-   mostly does nothing.
-2. Ask on the overlay's thread as the pointer moves. Simple, and one slow application
-   freezes the capture.
-3. Ask on a thread of its own, once per window or part, and let the answer arrive as a
-   message: the button shows a moment after the area is lit.
-4. For the live part: keep every Recon window outside the copied area. Always possible
-   only when the area leaves room, and a page area often reaches the screen's edges.
-5. For the live part: mark Recon's windows excluded from capture, which Windows 10 2004 and
-   later honours in a GDI copy of the screen.
-
-### Decision
-Options 3 and 5, the assistant's, on 2026-09-22. Three signs say an area scrolls, tried in
-this order: a classic scrollbar whose range is longer than its page; an element on the way
-down to the pointer that says it scrolls up and down; an element holding something taller
-than itself that reaches more than 48 px past its top or bottom. Measured here: Edge 153
-never says an ordinary page scrolls, and reports the content's whole height, which is why
-the third sign exists; a Chromium page answers with an empty tree the first time it is
-asked, so an empty answer is asked again, four times, 300 ms apart. Measured here too: a
-window excluded from capture is absent from `BitBlt` with `CAPTUREBLT`, layered or not. The
-area handed to the capture is what the application says scrolls, inside the lit area, and
-the lit area whole when that is under 100 px either way.
-
-### Consequences
-An application that answers none of the three signs gets no button, and the ordinary
-capture is what there is; which applications those are is not established. Content clipped
-without being scrollable reads as scrolling, and the button there starts a capture that
-never grows, which costs a press. Being asked makes a Chromium application turn its
-accessibility tree on until it restarts. On a Windows older than 2004 the exclusion is
-refused: the bar then goes outside the area, and the capture is refused in words when
-nothing outside has room. Enter and Escape are taken as global keys while it lasts, so
-the page under it cannot be sent an Enter meanwhile.
-
-## 2026-09-22 · A scrolling capture's area is the lit frame, whole
-
-### Context
-The first build handed the capture the area its application said scrolls, cut to the lit
-frame. Rotem pressed the button on a window in the right part of his screen and the live
-area came up exactly half as tall as the frame he had pressed it on: the application named
-a panel inside the page, and the frame on screen had promised the whole page.
-
-### Options
-1. Keep the application's area, and move the lit frame to it before the press, so the
-   frame never lies. The picture holds only what scrolls, and the frame jumps about as
-   answers arrive, a moment after each area is lit.
-2. The lit frame, whole, always. What is framed is what is captured, and whatever stands
-   still inside it, a title bar, a side panel, is left to the stitcher.
-
-### Decision
-Option 2, the assistant's, as the fix of Rotem's bug on 2026-09-22. The application's
-answer now only decides whether the button shows.
-
-### Consequences
-A capture of a frame in which only a panel scrolls holds the still parts too: what is above
-the panel once at the top, what is below it once at the end, and what is beside it as each
-copy's lower part had it. A classic scrollbar that stands inside the frame behind a window
-border is cut off only in part; measured on the check's stand-in, 10 px of 18. Revisit
-option 1 if Rotem wants the picture to hold the scrolling part alone.
-
-## 2026-09-22 · The embedded pointer is the ordinary arrow, drawn where the mouse was at the selection
-
-### Context
-The entry above drew the pointer into the frozen screen where it stood when the shortcut
-was pressed. In use Rotem read it as the pointer freezing in place: he wants it where the
-mouse is when the area is confirmed, the moment he named the selection, the release that
-ends a drag or the click on a lit area. He was told first that after a drag that spot is
-the area's corner.
-
-### Options
-1. Where the mouse was at the shortcut, as built.
-2. Where the mouse is at the selection.
-3. A new right click in capture mode that plants the pointer, the area chosen after it.
-
-### Decision
-Option 2, Rotem's, on 2026-09-22. Two calls ride with it, the assistant's, his to veto. The
-picture is the ordinary arrow of his pointer scheme, since the pointer on screen at the
-selection is the overlay's crosshair, which is Recon's and not the screen's. And the spot
-travels beside the overlay's outcome, not inside it, so a selection stays a rectangle for
-the self test and the scrolling capture, which read one.
-
-### Consequences
-A selection's rectangle ends one pixel before the corner a drag was released on, so after a
-drag down and to the right the arrow's tip is just outside and none of it is in the
-capture; after a drag up and to the left all of it is; a click on a lit window has it
-whole. The frozen screen no longer shows a pointer while the area is chosen. The pointer as
-Windows showed it at the shortcut is no longer read in the product; the read stays for the
-tests. Revisit if the arrow should be pulled inside the area after a drag, or if option 3
-is wanted after all.
 
 ## 2026-09-22 · Only a row that appears once is evidence of a move, standing still is a move of its own, and a panel scrolls when its children run past it together
 
@@ -1019,3 +822,78 @@ picked to the right of the selected one moves left under the pointer by that wid
 whether the time keeps its room in the row is Rotem's call. Revisit if Rotem wants the hour to
 start again with each capture after all (`captureIntoTab` would set the moment), or another
 length (`TAB_HOUR` in `editor/index.html`, and check section 40c, which states it).
+
+## 2026-12-27 · A note from Lasso is whole on disk before it is anywhere in Recon, and only the record there removes its folder; an open bubble is weighed against it by time
+
+### Context
+Rotem's other program, Lasso, leaves each remark of a client's meeting in `from-lasso`, beside
+the documents: a picture, the point he clicked, his words (2026-12-26). The agreement between
+the two is fixed on both sides: a note's folder goes only once its picture and its bubble are
+on disk, an id a document already holds makes no second one, a note that cannot be read is
+never deleted. The bubble has to be measured with its real text, which only the page can do;
+only the host writes; and a capture is in the list at once, its image reaching the disk behind
+it. A note also comes from outside, at any moment, onto the picture he may be working on, and
+his clicks on the site are Lasso's while he holds its key, so Recon keeps the keyboard and a
+bubble he left long ago still stands open for writing.
+
+### Options
+1. The capture's way: the document at once, its image encoded behind it, the bubble made by the
+   page once the picture is shown and saved as an edit. A crash in between leaves a picture
+   without his words, under an id that says the note was taken in.
+2. The host lays the bubble out by an estimate and the page corrects it. The host would have to
+   know the page's notes, which it has never read.
+3. The page measures the bubble before there is a document and hands the host the notes whole.
+   The host writes picture, thumbnail and record into a folder under a dot name, which no start
+   reads, and renames it to the document's number in one step; only then is the document in the
+   list. The note's folder is removed by a look that reads the record back from the disk.
+
+For a bubble left open: wait until it is closed, which in a meeting is never; go by which window
+has the keyboard, which says nothing here; or go by time.
+
+### Decision
+Option 3, the assistant's, Rotem's to veto. The open bubble by time, set with Lasso's half: a
+note made after the last thing he did in the bubble, a key, a press or a paste, says he has moved
+on, so the bubble is closed as a click beside it closes it, saved, and the notes go in, the
+oldest first; one made before that waits for the bubble to close or for a newer one. Words said
+with his pointer resting on Recon go into the open bubble at its caret, one space on either side;
+all others are a note like any other. What comes with it:
+
+- The host says four times a second that notes wait, and the page asks for one when nothing is
+  in his hand. A page that is busy says nothing, so nothing has to be cancelled.
+- The moment of a key is the event's own, not when the page heard it, and a key held to talk to
+  Lasso, a modifier or a function key, is nothing he did in the bubble.
+- Words said over Recon before the bubble was opened are not for it.
+- A note takes the screen two seconds after the last thing he did in Recon, a press, a capture,
+  a dialog closed, and at once when he did nothing. Coming the instant a bubble closes, it took the next
+  Ctrl+C and Ctrl+Z, which were for his own picture (review). For the same reason a press made
+  while one takes the screen, and for 0.4 s after, is let go: a Backspace meant for a letter
+  would delete the bubble just closed. Three seconds at the most, should the host not answer: a
+  Recon that takes no key in a meeting is worse than any note.
+- A tool in hand and marked thumbnails hold a note while Recon has the keyboard and his pointer
+  is over it, or was in the last two seconds, and a drag while his button is down: left so as
+  he went back to the client's site, they would hold every note after that.
+- A copy or a save refused of the picture a note takes the place of is said as that picture's:
+  under the note, "try again" would copy the wrong one (review).
+- On a screen Windows enlarges, the bubble's text is at least the default as that screen
+  enlarges it. A text that finds no room beside the point is tried up to three sizes smaller
+  before the picture gets a margin.
+- An unreadable note stays in its folder, passed over until the next start, and one whose file
+  another program holds is tried again: the folder still being there is how Lasso, which waits
+  three seconds, knows to tell him. Moved aside it read as taken, and the remark was lost
+  without a word (Lasso's half, 2026-12-27). A folder to be deleted is first renamed to a dot
+  name of our own, `.<id>.taken`: Windows refuses to rename or delete while any program reads a
+  file in it, and a deletion that stops half way would look like a broken note.
+- A note's arrival is no step of undo, as a capture's is not: a Ctrl+Z pressed as one lands
+  would take his words.
+
+### Consequences
+A crash at any moment leaves the note in its folder or the document whole, seen at twelve
+moments (`host/checks/lasso-start.mjs`), and what it cut off is cleared at the next start.
+A broken note lies in the folder, read once at every start, until someone takes it away. The
+record gains `lasso`, a
+list of ids, at schema 1: a Recon from before it reads the document and drops the ids at its
+next save, which matters only if the same id came again. Whatever new thing can be in his hand
+has to join `midway` or `inHand` in `editor/index.html`, or a note takes the screen from under
+it. The weighing rests on the two programs reading one clock. Revisit if two seconds is too long
+or too short for his hand (`HANDS_REST`): Lasso waits three before it says the note was not
+taken.

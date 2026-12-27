@@ -1043,9 +1043,10 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => { saveNow().catch(() => {}); }, 800);
   };
-  const saveNow = async () => {
+  // `lasso`: these notes now hold the words of that note of Lasso's; its id goes in the same write.
+  const saveNow = async (lasso) => {
     clearTimeout(saveTimer);
-    if (!model.save.dirty || !model.image.managed || !model.image.document_id) {
+    if ((!model.save.dirty && !lasso) || !model.image.managed || !model.image.document_id) {
       if (saving) await saving;
       return model.save.state;
     }
@@ -1062,7 +1063,7 @@
     if (saving) await saving;
     save.state = 'saving';
     drawHud();
-    saving = invoke('editor_save_notes', { documentId, notes }).then(() => {
+    saving = invoke('editor_save_notes', { documentId, notes, lasso }).then(() => {
       save.state = 'saved';
       save.error = '';
       refreshThumbnail(documentId); // the thumbnail follows the notes; not awaited, a save is a save
@@ -1898,8 +1899,12 @@
     }
   };
   const loadThumb = (id, el) => {
-    thumbFor(id, () => el.isConnected).then((url) => {
-      if (!url) return;
+    // A cell takes the answer to its last ask alone: a note from Lasso has its thumbnail drawn anew
+    // right after its new cell asked for it, and the older one must not land over it, or beside it.
+    const ask = (el.thumbAsk || 0) + 1;
+    el.thumbAsk = ask;
+    thumbFor(id, () => el.isConnected && el.thumbAsk === ask).then((url) => {
+      if (!url || el.thumbAsk !== ask) return;
       const img = document.createElement('img');
       img.src = url;
       img.alt = '';
@@ -2882,6 +2887,7 @@
     if (!settingsState.open) return;
     await stopRecording();
     settingsState.open = false;
+    touched = performance.now(); // a note from Lasso waits a moment after it, however it was closed
     document.body.classList.remove('settings');
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   };
@@ -2986,11 +2992,17 @@
 
   // ---------------------------------------------------------------- editing
 
+  // When he began to write in the bubble that is open, and when he last did anything in it, on
+  // the clock the notes from Lasso are named by: they are weighed against both (takeNotes).
+  let writingSince = 0;
+  let writingLast = 0;
   const startEditing = (callout) => {
     // Another note still being typed is committed first. Without this its typed text was
     // never read back: layoutScene rewrote its element from the stale model text, and what
     // had been typed was gone (review of 2026-09-13, R1).
     if (model.editing && model.editing !== callout) commitEditing();
+    writingLast = Date.now();
+    if (model.editing !== callout) writingSince = writingLast;
     model.editing = callout;
     model.selected = callout;
     layoutScene();
@@ -3754,7 +3766,14 @@
 
   // ---------------------------------------------------------------- startup and the checks
 
+  let loading = 0; // pictures being loaded right now: a note from Lasso waits for them
+  const bareThumbs = new Set(); // the notes from Lasso whose thumbnail has no bubble on it yet
   const loadImage = async (info) => {
+    loading += 1;
+    try { await loadNow(info); } finally { loading -= 1; }
+    if (bareThumbs.has(model.image.document_id)) refreshThumbnail(model.image.document_id);
+  };
+  const loadNow = async (info) => {
     // The same document again, another frame of it or the same one told twice: the view
     // and the notes stay. A note placed on frame 2 is meant to stay while frame 3 is looked
     // at, and a capture the host announced and the checks loaded is one document.
@@ -3772,6 +3791,7 @@
     if (!known && info.managed) {
       const saved = await invoke('editor_notes', { documentId: info.document_id }).catch(() => null);
       if (saved && Array.isArray(saved.callouts)) {
+        if (saved.bareThumb) bareThumbs.add(info.document_id);
         known = {
           callouts: saved.callouts,
           nextNumber: saved.nextNumber || 1,
@@ -3791,6 +3811,8 @@
     // stash comes back with the state it left in, and a save it still owes is tried again
     // now (review 4, T1).
     model.save = known && known.save ? known.save : { state: 'saved', error: '', dirty: false };
+    if (model.save.line && currentNotice === model.save.line) notice('', 0); // said while a note from Lasso stood in its place
+    model.save.line = '';
     if (model.save.dirty) markDirty();
     model.margin = known ? { ...known.margin } : { left: 0, top: 0, right: 0, bottom: 0 };
     model.marginFloor = known ? { ...known.marginFloor } : { left: 0, top: 0, right: 0, bottom: 0 };
@@ -3946,6 +3968,7 @@
       const layer = await exportLayer(Math.min(THUMB_BOX.w / w, THUMB_BOX.h / h, 1));
       if (documentId !== model.image.document_id) return false;
       await invoke('editor_thumbnail', layer.bytes, { headers: { margin: layer.margin, blur: layer.blur, crop: layer.crop, document: String(documentId) } });
+      bareThumbs.delete(documentId);
       dropThumb(documentId);
       const el = strip.querySelector(`.thumb[data-id="${documentId}"]`);
       if (el) {
@@ -3976,7 +3999,16 @@
     if (ms) noticeTimer = setTimeout(() => { currentNotice = ''; drawHud(); }, ms);
     drawHud();
   };
+  // The host composes a copy, and Save As, with the picture it holds. Asked for a note from Lasso
+  // and long without an answer, it may hold that one, and this picture's notes are not for it.
+  const adrift = () => noteComing && performance.now() >= landing;
+  const ADRIFT = 'a note from Lasso is taking the place of this picture';
+  let copying = 0; // copies on their way, for which a note from Lasso waits
   const copyComposed = async () => {
+    copying += 1;
+    try { return await copyNow(); } finally { copying -= 1; }
+  };
+  const copyNow = async () => {
     let layer;
     let report;
     // The page's two parts of the copy, for the timing log (2026-10-07): the layer's export,
@@ -3984,10 +4016,12 @@
     const asked = performance.now();
     let exported = asked;
     try {
+      if (adrift()) throw ADRIFT;
       layer = await exportLayer();
       exported = performance.now();
       report = await invoke('editor_copy', layer.bytes, { headers: { margin: layer.margin, blur: layer.blur, crop: layer.crop } });
     } catch (err) {
+      touched = performance.now(); // he reads this now, and a note from Lasso waits meanwhile
       notice(`NOT COPIED: ${err}. Your work is here; try again`, 0);
       throw err;
     }
@@ -4040,6 +4074,7 @@
     saveAsOpen = true;
     let layer;
     try {
+      if (adrift()) throw ADRIFT;
       layer = await exportLayer();
       await invoke('editor_save_as', layer.bytes, { headers: { margin: layer.margin, blur: layer.blur, crop: layer.crop } });
       notice('Save As is open', 0);
@@ -4049,6 +4084,302 @@
       throw err;
     }
     return true;
+  };
+
+  // ---------------------------------------------------------------- the notes Lasso leaves
+  //
+  // Rotem, 2026-12-26: in a client's meeting he holds a key in his other program, Lasso, clicks
+  // a thing on the site and says what has to change; each remark comes here as a new picture
+  // with an ordinary callout, his words in it and its arrow on the point he clicked. The host
+  // watches the folder and says, a few times a second, that notes wait (`from_lasso.rs`); the
+  // page takes them in one after the other, only while nothing is in his hand, and each is
+  // shown at once in place of the picture before it. The window is never brought up, and the
+  // clipboard is never touched. A note's arrival is no step of undo, as a capture's is not.
+  let notesReady = false; // the page's own first picture is in
+  let arrivals = 0; // captures and files the host has announced
+  let dialogsOpen = 0; // Windows' own, the file picker and Save As, by the host's word
+
+  // The text that is open for writing, a bubble's or a text note's. Whether Recon has the keyboard
+  // says nothing here: his clicks on the site are Lasso's while he holds its key, so the site
+  // never takes the keyboard, and a bubble he left long ago still stands open.
+  const openText = () => (model.editing && scene.querySelector(`[data-id="${model.editing.id}"] .t`)) || null;
+
+  // His hands on Recon: when they last did anything here, and whether his button is down, which
+  // every move of the pointer says anew, a release outside the window being one never heard; and
+  // when they last did anything in the bubble that is open, a key, a press or a paste. A key held
+  // to talk to Lasso does nothing here.
+  // A press made as a note takes the screen was meant for the picture before it, and is let go
+  // whole, its click with it: from when that picture is closed until the note has been there for
+  // as long as an eye needs to see it, and never for longer than a few seconds, whatever became of
+  // the note: a Recon that takes no key in the middle of a meeting is worse than any note.
+  const HANDS_REST = 2000;
+  const NOTE_SEEN = 400;
+  const LANDING_AT_MOST = 3000;
+  const TALK_KEYS = /^(Control|Shift|Alt|AltGraph|Meta|CapsLock|F\d+)$/;
+  let touched = -HANDS_REST;
+  let moved = -HANDS_REST; // his pointer over Recon
+  let pressed = false;
+  let landing = 0; // until when a press is let go
+  let letGo = false;
+  let speaking = false; // his words are being put into a bubble, by no hand
+  const felt = (event) => {
+    const now = performance.now();
+    const { type } = event;
+    const key = type === 'keydown';
+    if (!key) pressed = (event.buttons & 1) === 1;
+    const talk = key && TALK_KEYS.test(event.key);
+    if (key ? !talk : pressed || type !== 'pointermove') touched = now;
+    if (type === 'pointermove') moved = now;
+    if (type === 'pointerdown') letGo = now < landing;
+    if (key ? now >= landing : !letGo || !/^(pointerdown|mousedown|click|dblclick|contextmenu)$/.test(type)) {
+      if ((key && !talk) || type === 'pointerdown') wrote(event);
+      return;
+    }
+    if (type === 'click' || type === 'contextmenu') letGo = false; // that press is over
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  // The moment is the event's own, not when the page came to it: a key he pressed just before he
+  // let go of Lasso's must not read as pressed after it.
+  const wrote = (event) => {
+    const text = openText();
+    if (speaking || !text || !text.closest('.callout').contains(event.target)) return;
+    writingLast = Math.max(writingLast, Math.round(Date.now() - Math.max(0, performance.now() - event.timeStamp)));
+  };
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'mousedown', 'click', 'dblclick', 'contextmenu', 'wheel', 'keydown']) {
+    window.addEventListener(type, felt, true);
+  }
+  for (const type of ['input', 'paste']) window.addEventListener(type, wrote, true);
+  // The timeline's own scroller dragged: the page hears its scrolling and no move of the pointer.
+  strip.addEventListener('scroll', () => { if (pressed) touched = performance.now(); });
+  // Thumbnails marked by Ctrl, other than the picture on screen alone.
+  const marking = () => { const p = currentPicks(); return !!p && [...p.ids].some((id) => id !== onScreen()); };
+  // What he is in the middle of, or the page is: every note waits for it.
+  const midway = () => !notesReady || loading > 0 || copying > 0 || showing != null || !!annotating || undoBusy > 0
+    || (pressed && !!(drag || stripDrag || (thumbDrag && thumbDrag.moving) || (tabDrag && tabDrag.moving)))
+    || !!renaming || tabMenuFor != null || settingsState.open || saveAsOpen || dialogsOpen > 0;
+  // And what a note that takes the screen waits for besides. His hands rest a moment first: a
+  // bubble just finished, a picture just captured or chosen is looked at, copied or taken back
+  // next, and a note taking its place would take that press. A tool in hand and marked thumbnails
+  // count while his pointer is over Recon, or was a moment ago, and Recon has the keyboard: left so
+  // as he went back to the client's site, they would hold every note after that. The tool a bubble
+  // is made with stays in hand while it is written in, and says nothing more than the bubble does.
+  const inHand = () => midway() || performance.now() - touched < HANDS_REST
+    || (document.hasFocus() && (document.documentElement.matches(':hover') || performance.now() - moved < HANDS_REST)
+      && (marking() || !!(model.tool && !(model.editing && (model.tool === 'callout' || model.tool === 'text')))));
+
+  // The text's size: a new callout's, and on a screen Windows enlarges, at least the default as
+  // that screen enlarges it, so the words read there as they do on a screen it does not.
+  const noteTextSize = (scale) => {
+    if (!(scale > 1)) return model.textSize;
+    const nearest = TEXT_SIZES.reduce((a, b) => (Math.abs(b - 20 * scale) < Math.abs(a - 20 * scale) ? b : a));
+    return Math.max(model.textSize, nearest);
+  };
+
+  // Where the bubble stands, measured with its real text before the document exists. The width
+  // is the first, from an ordinary callout's up, at which the bubble is no taller than three
+  // fifths of it, so a long text is wide rather than a tall column; from 40 text sizes on the
+  // lines are as long as they read well, and only a text that still finds no room goes wider.
+  // The place is the first of §3.5's list that is inside the picture and clear of the point;
+  // when none is, the bubble slides along the picture's edge, still wholly on one side of the
+  // point. A text that finds no room at any width is tried up to three sizes smaller, and a
+  // picture too small even for that gets the margin an ordinary callout would.
+  const NOTE_WIDTHS = [13, 16, 20, 24, 28, 32, 36, 40, 48, 56, 68, 80]; // in text sizes
+  const placeNote = (note, wanted) => {
+    const { x, y } = note;
+    const el = document.createElement('div');
+    el.className = 'callout per-line'; // laid out as layoutScene lays a callout out
+    el.innerHTML = '<div class="n"></div><div class="t" contenteditable="true" spellcheck="false"></div>';
+    el.lastElementChild.textContent = note.text;
+    const dir = strongDirection(note.text) || 'ltr';
+    Object.assign(el.style, { visibility: 'hidden', direction: dir, textAlign: dir === 'rtl' ? 'right' : 'left' });
+    scene.appendChild(el);
+    try {
+      let first = null;
+      for (const textSize of [wanted, ...TEXT_SIZES.filter((size) => size < wanted).slice(-3).reverse()]) {
+        const pad = Math.round(textSize * 0.4); // the air fitMargin keeps between a bubble and the edge
+        const gx = Math.round(textSize * 1.4); // placeCallout's gaps
+        const gy = Math.round(textSize * 1.2);
+        el.style.fontSize = `${textSize}px`;
+        for (const ems of NOTE_WIDTHS) {
+          const w = Math.round(textSize * ems);
+          el.style.width = `${w}px`;
+          const h = el.offsetHeight;
+          if (h > w * 0.6 && ems < 40) continue;
+          first = first || { textSize, w, h, pad, gx, gy };
+          const slideX = Math.max(pad, Math.min(note.width - pad - w, x + gx));
+          const slideY = Math.max(pad, Math.min(note.height - pad - h, y + gy));
+          const place = [
+            { x: x + gx, y: y + gy }, { x: x - gx - w, y: y + gy }, { x: x + gx, y: y - gy - h }, { x: x - gx - w, y: y - gy - h },
+            { x: x + gx, y: y - Math.round(h / 2) }, { x: x - gx - w, y: y - Math.round(h / 2) },
+            { x: x - Math.round(w / 2), y: y + gy }, { x: x - Math.round(w / 2), y: y - gy - h },
+            { x: slideX, y: y + gy }, { x: slideX, y: y - gy - h }, { x: x + gx, y: slideY }, { x: x - gx - w, y: slideY },
+          ].find((p) => p.x >= pad && p.y >= pad && p.x + w <= note.width - pad && p.y + h <= note.height - pad);
+          if (place) return { textSize, box: { ...place, width: w }, margin: { left: 0, top: 0, right: 0, bottom: 0 } };
+        }
+      }
+      const { textSize, w, h, pad, gx, gy } = first;
+      return {
+        textSize,
+        box: { x: x + gx, y: y + gy, width: w },
+        margin: { left: 0, top: 0, right: Math.max(0, x + gx + w + pad - note.width), bottom: Math.max(0, y + gy + h + pad - note.height) },
+      };
+    } finally {
+      el.remove();
+    }
+  };
+
+  // The document's notes, as this page would have saved them: one callout, number 1. The size
+  // of the next note he makes by hand stays what it was.
+  const notesFor = (note) => {
+    const { textSize, box, margin } = placeNote(note, noteTextSize(note.scale));
+    const callout = { id: 'c1', number: 1, anchor: { x: note.x, y: note.y }, box, text: note.text, textSize, dirMode: 'auto', resolvedDir: 'ltr' };
+    callout.resolvedDir = resolveDirection(callout);
+    // Its thumbnail has no bubble until the note is on screen, which may be after a restart.
+    return { callouts: [callout], nextNumber: 2, shapes: [], nextShape: 1, crop: null, margin, textSize: model.textSize, bareThumb: true };
+  };
+
+  // Words said over Recon with a bubble open: they go in at its caret, and that is the whole
+  // note. A space stands between them and what is written on either side, never two. The engine's
+  // own undo takes them back as one thing typed. A stretch he has marked stays, the words after
+  // it. True when there may be more.
+  const typedNotes = new Set(); // never typed twice, whatever the save says
+  const typeNote = async (text, note) => {
+    if (typedNotes.has(note.id)) return false;
+    const selection = window.getSelection();
+    // No caret in it, another part of the page pressed since: at the end, where it opens.
+    if (!selection.rangeCount || !text.contains(selection.focusNode)) { text.focus(); selection.selectAllChildren(text); }
+    selection.collapseToEnd();
+    // What stands beside the caret, a line's end as a line's end. The caret moves there and back,
+    // which also ends the go of typing: the engine takes back in one step what was typed in one.
+    const beside = (way) => {
+      const { focusNode, focusOffset } = selection;
+      selection.modify('extend', way, 'character');
+      const found = selection.toString();
+      selection.collapse(focusNode, focusOffset);
+      return found;
+    };
+    const before = /^$|\s$/.test(beside('backward')) ? '' : ' ';
+    const after = /^[ \u00a0]/.test(beside('forward')) ? '' : ' ';
+    speaking = true;
+    let went = false;
+    try { went = document.execCommand('insertText', false, `${before}${note.text}${after}`); } finally { speaking = false; }
+    if (!went) return false;
+    beside('backward');
+    writingLast = Math.max(writingLast, note.made); // he did that in the bubble, when he said it
+    typedNotes.add(note.id);
+    await saveNow(note.id);
+    return true;
+  };
+
+  // The next note becomes a document, whole on disk before it is anywhere here: the picture,
+  // the bubble and its id. In the timeline and the selected tab as a capture is. `found` is the
+  // one the host gave while a bubble is open, which stays open until the note takes the screen.
+  let noteKept = null; // a note that is a document and not on screen yet
+  let noteRefused = ''; // the line that says one could not be written, until it is
+  const keepNote = async (found) => {
+    const note = found || await invoke('editor_lasso_next', {});
+    if (!note) return false;
+    if (!found && (model.editing || inHand())) return true; // he began something meanwhile: it stays in its folder
+    const notes = notesFor(note);
+    const documentId = await invoke('editor_lasso_keep', { id: note.id, notes }).catch((err) => {
+      noteRefused = `NOT SAVED: a note from Lasso, ${err}. It is tried again`;
+      notice(noteRefused, 0);
+      throw err;
+    });
+    if (noteRefused && currentNotice === noteRefused) notice('', 0); // it is in now
+    noteRefused = '';
+    if (documentId == null) return false; // unreadable, and passed over: the host tells of the next one
+    captureIntoTab(documentId);
+    bareThumbs.add(documentId);
+    noteKept = { documentId, notes, made: note.made };
+    return true;
+  };
+
+  // The note kept last, on screen in place of the picture there. A capture, a file or a
+  // thumbnail chosen in the same moment came after it and stays; the note is in the timeline.
+  let noteComing = false; // the host was asked to put it on screen and has not answered
+  const showNote = async () => {
+    landing = performance.now() + LANDING_AT_MOST;
+    let shown = false;
+    try {
+      // What he left on the picture there is kept, and on its thumbnail, before it goes: a bubble
+      // still open, closed as a click beside it closes it; a save not made yet, but not the one an
+      // editor emptied by a delete still says is owed; a drag whose release was never heard, which
+      // would go on moving that picture's bubble unseen. A save refused before is tried once more.
+      if (drag) endDrag();
+      if (model.editing) commitEditing();
+      const left = model.image.managed ? model.save : null;
+      if (left && left.dirty) await saveNow();
+      while (thumbnailing) await thumbnailing;
+      if (inHand()) return; // something came meanwhile, a capture for one: it waits for that
+      const { documentId, notes } = noteKept;
+      noteKept = null;
+      // Opened from the timeline before it came by itself, it is his by now, with what he did to it.
+      if (documentId === model.image.document_id || documents.has(documentId)) return;
+      const heard = arrivals;
+      noteComing = true;
+      const info = await invoke('editor_lasso_show', { documentId, onScreen: model.image.document_id || 0 }).finally(() => { noteComing = false; });
+      if (!info || heard !== arrivals) { await refreshStrip(); return; }
+      if (drag) endDrag(); // begun while an answer was so long in coming that presses acted again
+      // Its notes are at hand before the load, so the load never waits between the two pictures.
+      documents.set(documentId, { ...notes, textSize: model.textSize, marginFloor: { left: 0, top: 0, right: 0, bottom: 0 }, history: null });
+      await loadImage(info);
+      shown = documentId === model.image.document_id;
+      // What was refused of the picture that left is said as that one's, and stays said: under
+      // this one, a try again would be of the wrong picture, and "saved" is this one's word.
+      while (saving) await saving;
+      if (left && left.state === 'failed') {
+        left.line = 'NOT SAVED: an earlier picture, not this one. Open it from the timeline and it is tried again';
+        notice(left.line, 0);
+      } else if (currentNotice.startsWith('NOT COPIED')) notice('NOT COPIED: an earlier picture, not this one. It is in the timeline', 0);
+      drawHud();
+    } finally {
+      landing = shown ? performance.now() + NOTE_SEEN : 0;
+    }
+    // Its thumbnail takes the bubble before the next note takes the screen.
+    while (thumbnailing) await thumbnailing;
+  };
+
+  // With a bubble open for writing, two moments decide: a note's own, when he let go of Lasso's
+  // key, and the last thing he did in the bubble. A note newer than that says he has moved on, so
+  // the bubble is closed and every note goes in, the oldest first; an older one waits until the
+  // bubble is closed, or until a newer one comes. Words for the bubble go into it. The host weighs
+  // them, having them all in order (`next` in from_lasso.rs); one already a document is weighed here.
+  let notesTaking = false;
+  let notesTimer = null;
+  const takeNotes = async () => {
+    if (notesTaking) return;
+    notesTaking = true;
+    clearTimeout(notesTimer);
+    try {
+      // What is in his hand is asked again after every wait: it is about now, not about when the
+      // note came. Whatever ends the round, the host tells again while notes wait.
+      for (;;) {
+        if (midway()) break;
+        const text = openText();
+        let found = null;
+        if (text && !(noteKept && noteKept.made > writingLast)) {
+          if (pressed) break; // he may be marking a stretch of it
+          const bubble = { opened: writingSince, touched: writingLast };
+          found = await invoke('editor_lasso_next', { bubble });
+          if (!found) break;
+          if (openText() !== text || bubble.opened !== writingSince || bubble.touched !== writingLast || pressed || midway()) continue;
+          if (found.into_bubble) {
+            if (!(await typeNote(text, found))) break;
+            continue;
+          }
+        }
+        if (inHand()) break;
+        if (noteKept) await showNote();
+        else if (!(await keepNote(found))) break;
+      }
+    } catch (err) {
+      console.error('a note from Lasso', err && err.stack ? err.stack : String(err));
+    } finally {
+      notesTaking = false;
+      if (noteKept) notesTimer = setTimeout(takeNotes, 250); // it shows when what he began is over
+    }
   };
 
   window.reconEditor = {
@@ -4137,6 +4468,10 @@
     canvas,
     context,
     lastRegion: () => lastRegion,
+    placeNote,
+    notesFor,
+    inHand,
+    isLanding: () => performance.now() < landing,
   };
 
   const boot = async () => {
@@ -4158,6 +4493,8 @@
     // editor the pixels, tells the page, and shows the window (S0.4b).
     await window.__TAURI__.event.listen('capture-ready', async (event) => {
       const arrived = performance.now();
+      arrivals += 1;
+      touched = arrived; // he has just made it, or opened it: a note waits a moment before it takes its place
       // A capture taken with Ctrl held, or with Show Recon after a screenshot unchecked in
       // Settings (Rotem, 2026-09-22 and 2026-09-27), arrives with the editor left down: when it
       // cannot be copied, the editor comes up, so the reason is seen, and it hides back to the
@@ -4201,6 +4538,8 @@
       ]);
       if (focused) invoke('editor_mark', { name: 'page focused' }).catch(() => {});
     });
+    await window.__TAURI__.event.listen('lasso-notes', () => { takeNotes(); });
+    await window.__TAURI__.event.listen('dialogs-open', (event) => { dialogsOpen = event.payload; touched = performance.now(); });
     await window.__TAURI__.event.listen('open-failed', takeOpenFailure);
     await window.__TAURI__.event.listen('save-as-offered', (event) => notice(event.payload.line, 0));
     await window.__TAURI__.event.listen('save-as-done', (event) => {
@@ -4225,6 +4564,7 @@
     await takeOpenFailure();
     try {
       const info = await invoke('editor_image_info');
+      if (info.file) touched = performance.now(); // he opened it, and looks at it before a waiting note comes
       await loadImage(info);
     } catch (err) {
       // Nothing captured yet. In a checks build the probe makes the window useful on its
@@ -4237,10 +4577,12 @@
         // Through the HUD, so a file that could not be opened stays said under it.
         emptyText = emptyStateText(hotkey);
         drawHud();
+        notesReady = true;
         return;
       }
     }
     drawHud();
+    notesReady = true;
     if (await flag('editor_wants_demo')) {
       // A real capture rather than the probe, two notes with the two directions this
       // product exists for, and one of them re-anchored so the arrow is doing something.

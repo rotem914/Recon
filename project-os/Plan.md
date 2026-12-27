@@ -125,6 +125,15 @@ image at a predictable size, and being one keystroke from annotating it.
 - A capture brings the editor to the front the way a click on its taskbar button would: a
   minimized editor is restored first, an editor behind another window comes forward
   (Rotem, 2026-09-16).
+- The notes Lasso leaves come in by themselves: Rotem's other program, Lasso, drops each
+  remark of a client's meeting in a folder beside the documents, a picture, the point he
+  clicked and his words, and each becomes a new picture in the timeline and the selected tab
+  with one ordinary callout, its arrow on the point, shown at once in place of the picture
+  before it. The window is never brought up, the keyboard never taken and the clipboard never
+  touched. A note waits while he drags, crops, renames a tab or has a dialog open, and until
+  two seconds after his last press. A bubble left open is closed and saved by a note made after
+  the last thing he did in it, and holds one made before; words said with his pointer resting
+  on Recon go into the open bubble. Added 2026-12-26 and 2026-12-27 at Rotem's ask (S3.9).
 
 **Opening a file is a normal way in, not a special case.** All four reach the same window:
 
@@ -2417,6 +2426,25 @@ Annotate and Copy were settled.
       1:1. An end never comes within four pixels of the other. One step of undo each. The
       line only: the arrow's handles are a mark, as before. The reach and the hold are
       provisional. Section 46 again.
+- [x] S3.9 The notes Lasso leaves, at Rotem's word on 2026-12-26: in a meeting he holds a key
+      in his other program, Lasso, clicks a thing on the client's site and says what has to
+      change, and each remark stands in Recon as a new picture with an ordinary callout.
+      Model: Fable 5.1, a second way documents are made, from another program's files.
+      **Built 2026-12-27, on Opus 5.6.** The two programs know each other through one folder,
+      `from-lasso`, beside the documents. A note is a folder named by the moment he let go of
+      Lasso's key and a counter, with its picture and a small JSON file, renamed into place when
+      it is whole; Recon takes them in by name, within a quarter of a second, and removes a note's
+      folder only once a document on disk holds its picture, its bubble and its id, so none is
+      lost by a crash and none comes twice. The bubble is measured with the real text before the
+      document exists: inside the picture, clear of the point in every corner, a long text wide
+      rather than tall, larger on a screen Windows enlarges. A bubble he left open is weighed
+      against a note by time, and words said with his pointer resting on Recon go into the open
+      bubble; what else holds a note back, and what a press as one lands does, is in
+      `project-os/Decisions.md`, 2026-12-27. One that cannot be read stays in its
+      folder, so Lasso tells him it was not taken; the next start tries it again, and the timing
+      log says why without his words. Lasso's section of the editor checks, alone by
+      `--editor-check --only-lasso`, and `host/checks/lasso-start.mjs` for the starts and the
+      kills, both runnable on a desktop nobody sees (`host/checks/hidden.ps1`).
 - [x] S2.6 Export beyond PNG: Save As offering JPEG beside PNG, the same never-overwrite
       path, the quality fixed rather than asked. Model: Opus 5, the path exists.
       **Built 2026-09-14, on Fable at Rotem's word.** The Save As dialog offers JPEG beside

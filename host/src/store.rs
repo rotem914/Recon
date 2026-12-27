@@ -170,6 +170,15 @@ pub fn opened_path() -> Result<PathBuf, String> {
         .unwrap_or_else(|| root.join("opened.json")))
 }
 
+/// Where Lasso leaves its notes (Rotem, 2026-12-26), beside the documents: `from_lasso.rs`.
+pub fn lasso_path() -> Result<PathBuf, String> {
+    let root = root()?;
+    Ok(root
+        .parent()
+        .map(|p| p.join("from-lasso"))
+        .unwrap_or_else(|| root.join("from-lasso")))
+}
+
 pub const TRASH_DAYS: u64 = 30;
 
 /// Moves a document's folder into the trash, whole, with the time it was trashed written
@@ -320,6 +329,12 @@ pub struct Record {
     pub height: u32,
     pub source: SourceRecord,
     pub notes: serde_json::Value,
+    /// The ids of the notes Lasso left that are in this document (Rotem, 2026-12-26): the one
+    /// that made it, and any whose words were typed into one of its bubbles. Written in the
+    /// same write as the words, so a note is never taken in twice. Absent in a document with
+    /// none, and passed over by a Recon from before it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lasso: Vec<String>,
 }
 
 /// How many temporary files this process has named, so no two share a name.
@@ -403,6 +418,53 @@ pub fn write_record(record: &Record) -> Result<(), String> {
     write_atomic(&path, &text)
 }
 
+/// A document written whole, its picture, its thumbnail when it has one and its record at
+/// once: into a folder whose name starts with a dot, which no start reads, and that one then
+/// renamed to the document's number in one step. So a crash leaves the document or nothing of
+/// it (Rotem's notes from Lasso, 2026-12-26: the other copy goes the moment this one is there).
+pub fn write_whole(
+    record: &Record,
+    source: &[u8],
+    thumb: Option<&[u8]>,
+) -> Result<PathBuf, String> {
+    let dir = folder(record.id)?;
+    let making = dir.with_file_name(format!(".{}", record.id));
+    let text = serde_json::to_vec_pretty(record).map_err(|err| err.to_string())?;
+    let written = write_atomic(&making.join("source.png"), source)
+        .and_then(|()| match thumb {
+            Some(thumb) => write_atomic(&making.join("thumb.png"), thumb),
+            None => Ok(()),
+        })
+        .and_then(|()| write_atomic(&making.join("document.json"), &text))
+        .and_then(|()| {
+            rename_retry(&making, &dir)
+                .map_err(|err| format!("{} could not be put in place: {err}", dir.display()))
+        });
+    if let Err(err) = written {
+        let _ = std::fs::remove_dir_all(&making);
+        return Err(err);
+    }
+    note_folder(&dir);
+    Ok(dir)
+}
+
+/// Clears what a crash in the middle of `write_whole` left, before the folders are read.
+pub fn clear_half_made() {
+    let Ok(entries) = root().and_then(|root| std::fs::read_dir(root).map_err(|e| e.to_string()))
+    else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        let half_made = name
+            .strip_prefix('.')
+            .is_some_and(|id| id.parse::<u64>().is_ok());
+        if half_made && entry.file_type().is_ok_and(|t| t.is_dir()) {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
 pub fn read_record(dir: &Path) -> Result<Record, String> {
     let path = dir.join("document.json");
     let text = std::fs::read(&path).map_err(|err| format!("{}: {err}", path.display()))?;
@@ -452,6 +514,7 @@ mod tests {
             height: 3,
             source: SourceRecord::Capture,
             notes: serde_json::json!({ "callouts": [] }),
+            lasso: Vec::new(),
         };
         write_record(&record).unwrap();
         let mut again = record.clone();
@@ -464,6 +527,20 @@ mod tests {
             .flatten()
             .all(|e| !e.path().to_string_lossy().ends_with(".tmp")));
         assert_eq!(scan().len(), 1);
+        // A record from before Lasso's notes reads as one with none, and one with none says
+        // nothing of them; the ids of one that has some come back in their order.
+        assert!(
+            !std::fs::read_to_string(folder(42).unwrap().join("document.json"))
+                .unwrap()
+                .contains("lasso")
+        );
+        assert!(back.lasso.is_empty());
+        again.lasso = vec!["1766789012345-0001".into(), "1766789012399-0001".into()];
+        write_record(&again).unwrap();
+        assert_eq!(
+            read_record(&folder(42).unwrap()).unwrap().lasso,
+            again.lasso
+        );
         // Beside the files of a folder that is there, the write lands; into a folder that
         // is not, it is refused and no folder appears (review 4, T3).
         write_beside(&folder(42).unwrap().join("thumb.png"), b"thumb").unwrap();
@@ -474,6 +551,25 @@ mod tests {
         let gone = folder(43).unwrap();
         assert!(write_beside(&gone.join("thumb.png"), b"thumb").is_err());
         assert!(!gone.exists(), "no folder is made for a write beside");
+        // A document written whole is there with all of it, and a half-made one is not: it is
+        // passed over by a read and cleared at a start, the whole ones left alone.
+        let whole = Record {
+            id: 44,
+            lasso: vec!["1766789012345-0001".into()],
+            ..record.clone()
+        };
+        let there = write_whole(&whole, b"picture", Some(b"small")).unwrap();
+        assert_eq!(there, folder(44).unwrap());
+        assert_eq!(read_record(&there).unwrap().lasso, whole.lasso);
+        assert_eq!(std::fs::read(there.join("source.png")).unwrap(), b"picture");
+        assert_eq!(std::fs::read(there.join("thumb.png")).unwrap(), b"small");
+        write_atomic(&dir.join(".45").join("source.png"), b"half").unwrap();
+        std::fs::create_dir_all(dir.join(".not-a-number")).unwrap();
+        assert_eq!(folder_ids(), [42, 44]);
+        clear_half_made();
+        assert!(!dir.join(".45").exists());
+        assert!(dir.join(".not-a-number").exists());
+        assert_eq!(folder_ids(), [42, 44]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -500,6 +596,7 @@ mod tests {
                 height: 1080,
                 source: SourceRecord::Capture,
                 notes: serde_json::json!({ "callouts": [{ "id": "c1", "text": "a note of ordinary length" }] }),
+                lasso: Vec::new(),
             })
             .unwrap();
         }

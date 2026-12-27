@@ -5,6 +5,7 @@
 //! until the user answers and a Tauri command must not.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::HWND;
@@ -19,6 +20,25 @@ use windows::Win32::UI::Shell::{
     SIGDN_FILESYSPATH,
 };
 
+/// How many of the two dialogs below are open. The page is told at every change: a note from
+/// Lasso waits until they are closed, and a moment after that (`from_lasso.rs`).
+static OPEN: AtomicU32 = AtomicU32::new(0);
+
+struct Open;
+
+impl Open {
+    fn now() -> Open {
+        crate::editor::tell_of_dialogs(OPEN.fetch_add(1, Ordering::SeqCst) + 1);
+        Open
+    }
+}
+
+impl Drop for Open {
+    fn drop(&mut self) {
+        crate::editor::tell_of_dialogs(OPEN.fetch_sub(1, Ordering::SeqCst) - 1);
+    }
+}
+
 /// Shows the Save As dialog (§3.6, S1.11; PNG or JPEG since S2.6), opened on `folder` with
 /// `name` filled in, and blocks until it closes. `Ok(None)` is a cancel. The dialog's own
 /// overwrite prompt is off on purpose: an existing name is never overwritten, the caller
@@ -31,6 +51,7 @@ pub fn save_as(
     name: &str,
     title: &str,
 ) -> Result<Option<PathBuf>, String> {
+    let _open = Open::now();
     unsafe {
         let init = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let result = (|| {
@@ -115,6 +136,7 @@ fn image_patterns() -> String {
 
 /// Shows the picker owned by `owner` and blocks until it closes. `Ok(None)` is a cancel.
 pub fn pick_image(owner: Option<HWND>) -> Result<Option<PathBuf>, String> {
+    let _open = Open::now();
     unsafe {
         let init = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let result = (|| {

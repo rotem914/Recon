@@ -23,6 +23,7 @@ mod editor;
 mod export;
 mod focus;
 mod folder;
+mod from_lasso;
 mod handoff;
 mod logfile;
 mod magnifier;
@@ -79,6 +80,12 @@ impl Drop for Selecting {
     fn drop(&mut self) {
         SELECTION_ACTIVE.store(false, Ordering::SeqCst);
     }
+}
+
+/// Whether a capture is being picked, or scrolled, right now: a note from Lasso waits until it
+/// is over (`from_lasso.rs`).
+pub(crate) fn selection_on_screen() -> bool {
+    SELECTION_ACTIVE.load(Ordering::SeqCst)
 }
 
 /// How many times the hotkey has fired this run. Printed with each fire so a missed
@@ -407,6 +414,11 @@ fn editor_run(demo: bool) -> i32 {
                 .data_directory(profile);
         }
         window.build()?;
+        // The checks' own folder of Lasso's notes, beside their store.
+        match from_lasso::start(app.handle().clone()) {
+            Ok(folder) => println!("notes from Lasso: {}", folder.display()),
+            Err(err) => println!("notes from Lasso NOT taken in: {err}"),
+        }
         Ok(())
     });
 
@@ -839,6 +851,16 @@ fn main() {
                 "editor window created hidden in {} ms",
                 created.elapsed().as_millis()
             ));
+
+            // ---- the notes Lasso leaves (Rotem, 2026-12-26), those already waiting first ----
+            //
+            // The product's alone: a checks build started this way stands on the user's own
+            // documents, and no check takes his notes in. Its own run has a folder of its own.
+            #[cfg(not(feature = "stage0-checks"))]
+            match from_lasso::start(app.handle().clone()) {
+                Ok(folder) => log(&format!("notes from Lasso: {}", folder.display())),
+                Err(err) => log(&format!("notes from Lasso NOT taken in: {err}")),
+            }
 
             // ---- the hotkey, and the two ways it can fail to arrive ----
             //

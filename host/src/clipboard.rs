@@ -33,6 +33,11 @@ fn png_format() -> u32 {
     unsafe { RegisterClipboardFormatW(windows::core::PCWSTR(name.as_ptr())) }
 }
 
+/// How often this Recon has opened the clipboard, for the checks: Windows' own counter moves
+/// for every program there is.
+#[cfg(feature = "stage0-checks")]
+pub static OPENED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 /// The clipboard held open for the length of one publish, released on every exit path.
 struct Open;
 
@@ -43,7 +48,11 @@ impl Open {
         let mut last = None;
         for _ in 0..10 {
             match unsafe { OpenClipboard(None) } {
-                Ok(()) => return Ok(Open),
+                Ok(()) => {
+                    #[cfg(feature = "stage0-checks")]
+                    OPENED.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    return Ok(Open);
+                }
                 Err(err) => {
                     last = Some(err);
                     std::thread::sleep(std::time::Duration::from_millis(15));

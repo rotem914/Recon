@@ -39,6 +39,19 @@ export async function runChecks(editor, invoke) {
   say(`physical-to-css ratio ${editor.ratioOf().toFixed(3)}, which devicePixelRatio reports as ${window.devicePixelRatio}`);
   say('');
 
+  const finish = async () => {
+    say('');
+    const unrun = notRun ? `, ${notRun} not run` : '';
+    say(failures === 0 ? `RESULT: every check that ran passed${unrun}.` : `RESULT: ${failures} check(s) failed${unrun}.`);
+    await invoke('editor_checks_done', { report: lines.join('\n'), failures });
+  };
+  // The notes Lasso leaves have a file of their own, and `--only-lasso` runs it alone.
+  const { lassoChecks } = await import('./lasso-checks.js');
+  if (await invoke('editor_checks_only') === 'lasso') {
+    await lassoChecks({ editor, invoke, say, check });
+    return finish();
+  }
+
   // ---------------------------------------------------------------- 1. the callout, end to end
   say('the callout, every operation the step names');
   {
@@ -811,6 +824,11 @@ export async function runChecks(editor, invoke) {
     model.callouts = [];
     editor.layoutScene();
   }
+
+  // ---------------------------------------------------------------- the notes Lasso leaves
+  // Here and not at the end: on a desktop with no window in front the next check's dialog stays
+  // open, and a note waits for a dialog.
+  await lassoChecks({ editor, invoke, say, check });
 
   // ---------------------------------------------------------------- 17. S1.2: Ctrl+O opens Windows' picker
   say('');
@@ -5472,12 +5490,5 @@ export async function runChecks(editor, invoke) {
     await invoke('editor_show');
   }
 
-  say('');
-  const unrun = notRun ? `, ${notRun} not run` : '';
-  if (failures === 0) {
-    say(`RESULT: every check that ran passed${unrun}.`);
-  } else {
-    say(`RESULT: ${failures} check(s) failed${unrun}.`);
-  }
-  await invoke('editor_checks_done', { report: lines.join('\n'), failures });
+  return finish();
 }

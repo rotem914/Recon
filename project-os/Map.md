@@ -27,7 +27,7 @@ at build time). A recommended candidate under Stage 0, per `project-os/Plan.md` 
 | Setting | Value |
 |---|---|
 | Project root | this repository, wherever this copy of it lives |
-| Runs locally at | no server: `host/target/debug/recon-host.exe`, and `--open <file>` opens a file into it. Built with `--features stage0-checks` it also answers `--editor-check`, `--editor-demo`, `--capture-demo`, `--open-demo <file>`, `--make-fixtures <dir>`, `--decode-report <dir>`, `--selftest` and `--bench`; `--release` for any number that will be quoted |
+| Runs locally at | no server: `host/target/debug/recon-host.exe`, and `--open <file>` opens a file into it. Built with `--features stage0-checks` it also answers `--editor-check` (with `--only-lasso`, its section on Lasso's notes alone), `--editor-demo`, `--capture-demo`, `--open-demo <file>`, `--make-fixtures <dir>`, `--decode-report <dir>`, `--selftest` and `--bench`; `--release` for any number that will be quoted |
 | Checks | in `host/`: `cargo fmt --check`, then `cargo clippy --all-targets --all-features -- -D warnings`, then `cargo build`, then `cargo test --workspace --all-features` |
 ## Tree
 
@@ -47,6 +47,7 @@ Recon/
 │   ├── icons/                      # the Recon logo: icon.ico for the exe and the taskbar, icon.png for the tray
 │   ├── pixels/                     # recon-pixels: crop, resample and the scrolling capture's stitcher, optimised in every profile
 │   ├── references/s06/             # the six reviewed reference outputs and their environment (S0.6)
+│   ├── checks/                     # runs on a desktop nobody sees: hidden.ps1 makes one, lasso-start.mjs takes Lasso's notes across starts and kills on it
 │   └── src/
 │       ├── main.rs                 # tray, hotkey, capture to editor, the selection guard, the diagnostic flags
 │       ├── marks.rs                # S0.7's marks on one clock: hotkey to overlay usable, selection to editor usable
@@ -59,6 +60,7 @@ Recon/
 │       ├── dialog.rs               # Ctrl+O and Ctrl+S: Windows' own picker and Save As, owned by the editor, on their own thread
 │       ├── export.rs               # Save As: the suggested name, the last export folder, a new file only, an available name when one exists
 │       ├── folder.rs               # the folder context: listed once, logical order, previous and next, a gone file skipped
+│       ├── from_lasso.rs           # the notes Lasso leaves: their folder watched, each read whole and handed to the page, removed once a document on disk holds it
 │       ├── store.rs                # the document store: one folder per document, source.png once, document.json atomically
 │       ├── measure.rs              # --measure and --walk: the thirty-run measurement and memory sample, feature-gated
 │       ├── config.rs               # the three shortcuts: read at startup, saved by Settings, and where they were read from
@@ -92,6 +94,7 @@ Recon/
 ├── editor/                         # the web view surface, a placeholder until S0.4
 │   ├── index.html                  # the editor: the scene, the callout, the text layer
 │   ├── editor-checks.js            # --editor-check: S0.4's evidence, not product code
+│   ├── lasso-checks.js             # its section on the notes Lasso leaves, in a file of its own
 │   ├── fonts/                      # Google Sans, medium, Latin, from Google Fonts, with its OFL.txt; the .woff2 for the page, the same face as .ttf for the host's magnifier
 │   └── bench.html                  # the web view half of S0.3, not product code
 └── project-os/                     # the process docs and their enforcement
@@ -141,11 +144,12 @@ Where state lives and who is allowed to write it.
 | The hooks setting | `.claude/settings.local.json` | JSON | `project-os/Install-project-hooks.mjs` only. Machine-local, not committed. |
 | The two shortcuts | `%APPDATA%\Recon\recon.json`, the keys `hotkey` and `open_hotkey`, and `capture_pointer`, Settings' switch for the mouse pointer | JSON | the host only, when Settings changes a shortcut: every other key kept, flushed and renamed into place. Read at startup, and the log says where the value came from. |
 | Start with Windows | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, the value `Recon` | the command `"<exe>" --startup` | the host only, at the tray's "Start with Windows" tick, and at every start of the copy in `app\` when the value names another copy; removed when it is unticked |
-| The timing log | `%LOCALAPPDATA%\Recon\timing.log`, and `timing.old.log` beside it | plain text, one line each, stamped in milliseconds since 1970: the S0.7 marks, each image's encode, the page's capture shown and copied lines, the host's copy split, and the two lines saying how a start while Recon sat in the tray ended, counts only; never the window a capture began in or a file opened, which stay on the standard output. Past 4 MB the file becomes `timing.old.log`, replacing it | the host only, appending, by a writer thread of its own, from the product's start; the second instance appends its one line straight into the file before it quits. A checks build writes `s-timing.log` beside its executable instead |
+| The timing log | `%LOCALAPPDATA%\Recon\timing.log`, and `timing.old.log` beside it | plain text, one line each, stamped in milliseconds since 1970: the S0.7 marks, each image's encode, the page's capture shown and copied lines, the host's copy split, the two lines saying how a start while Recon sat in the tray ended, counts only, and each note of Lasso's, its id, size and times or why it could not be read, never its words; never the window a capture began in or a file opened, which stay on the standard output. Past 4 MB the file becomes `timing.old.log`, replacing it | the host only, appending, by a writer thread of its own, from the product's start; the second instance appends its one line straight into the file before it quits. A checks build writes `s-timing.log` beside its executable instead |
 | Recon's trash | `%LOCALAPPDATA%\Recon\trash\<number>\` | a deleted document's folder, whole, plus `trashed` with the time; removed for good at a startup thirty days on | the host only, at a delete and at the startup sweep |
 | The timeline's tabs | `%LOCALAPPDATA%\Recon\tabs.json` | JSON, schema 1: the selected tab, the moment it was entered, `since`, from which its hour counts, and every tab after Main with its name and the ids of its captures, in the tab's own order, the one the strip shows last listed first; rewritten whole through a temporary file. One that does not parse is set aside as `tabs.broken-<ms>.json` | the host only, at every change the page makes to the tabs. The checks use `host/target/debug/tabs.json` instead |
 | The opened files | `%LOCALAPPDATA%\Recon\opened.json` | JSON, schema 1: for each file opened by name, its path, its size in pixels and its number; never pixels, and its thumbnail is made in memory. Rewritten whole through a temporary file; one that does not parse is set aside as `opened.broken-<ms>.json` | the host only: when a file is opened by name, taken off the timeline, annotated, or found gone. The checks use `host/target/debug/opened.json` instead |
-| Managed documents | `%LOCALAPPDATA%\Recon\documents\<number>\` | `source.png`, the preserved image, written once; `document.json`, schema 1, the size, the source and the page's notes, rewritten whole through a temporary file; `thumb.png`, the timeline's thumbnail, made once from the image and written anew with the notes composed over it at every save of them | the host only: the record and the image at a capture or at Annotate, the notes on every save the page sends. The checks use `host/target/debug/s18-store` instead, never this folder |
+| Lasso's notes | `%LOCALAPPDATA%\Recon\from-lasso\<milliseconds>-<counter>\` | its picture and a small JSON file, as the head of `host/src/from_lasso.rs` says; a name that starts with a dot is still being written, or, ending in `.taken`, being deleted | Lasso writes a note and renames it into place. The host removes its folder once a document on disk holds it; one it cannot read stays where it is, for the next start to try. The checks use `host/target/debug/from-lasso` instead |
+| Managed documents | `%LOCALAPPDATA%\Recon\documents\<number>\` | `source.png`, the preserved image, written once; `document.json`, schema 1, the size, the source, the page's notes and the ids of Lasso's notes in it, rewritten whole through a temporary file; `thumb.png`, the timeline's thumbnail, made once from the image and written anew with the notes composed over it at every save of them | the host only: the record and the image at a capture, at Annotate or for a note of Lasso's, the notes on every save the page sends. The checks use `host/target/debug/s18-store` instead, never this folder |
 
 ## Ownership
 
@@ -163,6 +167,7 @@ anything.
 | The composer and the clipboard | `host/src/compose.rs`, `host/src/clipboard.rs` | One function makes every output: the source byte for byte at the margin offset, the page's layer over it. The clipboard publishes that output in three formats and never reads it in the product. The references the output is checked against live in `host/references/s06/`, with the environment they are valid for. |
 | The pixel crate | `host/pixels/*` | Crop, resample and the stitcher of a scrolling capture, non-generic on purpose so the work is compiled optimised even in a debug build. Knows nothing about screens, windows or files. |
 | The scrolling capture | `host/src/scrolling/*`, `host/pixels/src/stitch.rs`, the round button in `host/src/overlay.rs` | A second way a capture gets its pixels: live copies of one area while the person scrolls it, joined into one frame that arrives in the editor as any capture does. Its own windows are excluded from screen copies by Windows. It writes no file. |
+| The notes Lasso leaves | `host/src/from_lasso.rs`, the section of that name in `editor/index.html`, `editor/lasso-checks.js`, `host/checks/*` | The host watches the folder, reads, writes and removes; the page lays the bubble out and says when nothing is in his hand. What is in the folder is agreed with Lasso, so neither program changes it alone. |
 | The one conversion | `host/src/capture/coords.rs` | The only place allowed to subtract a frame origin. Part 5 names the four coordinate spaces; this file is the edge between two of them. |
 | The image source | `host/src/source/*` | Path in, decoded frame out, for all nine formats. Only ever reads a file (rule 11); the decode report hashes every file before and after to prove it. Orientation and the colour profile are applied here, once. |
 | The editor | `editor/*` | The scene, the callout and the text layer. Laid out in image pixels; one CSS transform does the zoom. Embedded into the binary at build time, so an edit here needs a rebuild. |

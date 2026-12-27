@@ -132,8 +132,12 @@ impl Editor {
     }
 
     pub fn set_frame(&self, frame: Frame) {
+        self.set_image(Arc::new(Image::new(frame)));
+    }
+
+    fn set_image(&self, image: Arc<Image>) {
         if let Ok(mut slot) = self.image.lock() {
-            *slot = Some(Arc::new(Image::new(frame)));
+            *slot = Some(image);
         }
     }
 
@@ -166,8 +170,15 @@ static CURRENT_ID: AtomicU64 = AtomicU64::new(0);
 static LAST_ID: AtomicU64 = AtomicU64::new(0);
 
 fn next_document_id() -> u64 {
+    let id = issue_document_id();
+    CURRENT_ID.store(id, Ordering::SeqCst);
+    id
+}
+
+/// The next number, for a document that is not on screen yet.
+fn issue_document_id() -> u64 {
     let now = crate::store::millis(std::time::SystemTime::now());
-    let id = loop {
+    loop {
         let last = LAST_ID.load(Ordering::SeqCst);
         let next = now.max(last + 1);
         if LAST_ID
@@ -176,9 +187,7 @@ fn next_document_id() -> u64 {
         {
             break next;
         }
-    };
-    CURRENT_ID.store(id, Ordering::SeqCst);
-    id
+    }
 }
 
 pub fn current_document_id() -> u64 {
@@ -229,6 +238,8 @@ pub struct Managed {
     pub annotated: std::time::SystemTime,
     /// The page's notes as last saved or read back, carried whole (part 5).
     pub notes: serde_json::Value,
+    /// The notes of Lasso's that are in this document, by id (`store::Record::lasso`).
+    lasso: Vec<String>,
     /// What the last write to disk said, so a failure stays visible until a save succeeds.
     pub save_error: Option<String>,
 }
@@ -424,6 +435,7 @@ fn record_of(document: &Managed) -> crate::store::Record {
             },
         },
         notes: document.notes.clone(),
+        lasso: document.lasso.clone(),
     }
 }
 
@@ -460,6 +472,7 @@ fn preserve(image: Arc<Image>, id: u64, source: Source) {
             created: now,
             annotated: now,
             notes: serde_json::Value::Null,
+            lasso: Vec::new(),
             save_error: None,
         });
         // The record first, so the document exists on disk from its first moment; the
@@ -691,6 +704,7 @@ fn add_records(found: Vec<(crate::store::Record, std::path::PathBuf)>) -> usize 
 /// returns; every older record is read on a thread, newest first, and the page is told
 /// with `store-loaded` when the list is whole. The image is not decoded until it is shown.
 pub fn load_store() {
+    crate::store::clear_half_made();
     load_links();
     let generation = STORE_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     let ids = crate::store::folder_ids();
@@ -784,6 +798,7 @@ fn managed_from_record(record: crate::store::Record, source: std::path::PathBuf)
         created: crate::store::from_millis(record.created_ms),
         annotated: crate::store::from_millis(record.modified_ms),
         notes: record.notes,
+        lasso: record.lasso,
         save_error: None,
     }
 }
@@ -917,14 +932,7 @@ fn show_document(id: u64) -> Result<(), String> {
     };
     let (id, preserved, width, height) = handle;
     let frame = preserved_frame(id, &preserved, width, height, name)?;
-    state().set_document(None);
-    if let Ok(mut slot) = state().folder.lock() {
-        *slot = None;
-    }
-    // Selecting a document from Recon history activates history navigation (§3.4).
-    state().history_active.store(true, Ordering::SeqCst);
-    CURRENT_ID.store(id, Ordering::SeqCst);
-    state().set_frame(frame);
+    put_on_screen(id, Arc::new(Image::new(frame)));
     if let Ok(app) = app() {
         if let Ok(info) = editor_image_info() {
             set_title(app, &info);
@@ -933,11 +941,222 @@ fn show_document(id: u64) -> Result<(), String> {
     Ok(())
 }
 
+/// The editor holds this document now, standing on its own.
+fn put_on_screen(id: u64, image: Arc<Image>) {
+    state().set_document(None);
+    if let Ok(mut slot) = state().folder.lock() {
+        *slot = None;
+    }
+    // Selecting a document from Recon history activates history navigation (§3.4).
+    state().history_active.store(true, Ordering::SeqCst);
+    CURRENT_ID.store(id, Ordering::SeqCst);
+    state().set_image(image);
+}
+
+// ---------------------------------------------------------------- the notes Lasso leaves
+//
+// `from_lasso.rs` holds the folder and the agreement; here is what needs the documents.
+
+/// Where one of Lasso's notes stands with the documents.
+pub enum NoteStanding {
+    /// In none of them: it waits to be taken in.
+    New,
+    /// In one whose write to disk has not landed.
+    Unsaved,
+    /// In one on disk, or in one deleted since.
+    Saved,
+}
+
+/// The notes whose document was deleted, in this session or before it: one deleted is not
+/// made again by a folder that is still there, or that comes a second time.
+static DELETED_NOTES: Mutex<std::collections::BTreeSet<String>> =
+    Mutex::new(std::collections::BTreeSet::new());
+
+fn note_deleted(ids: &[String]) {
+    if let Ok(mut deleted) = DELETED_NOTES.lock() {
+        deleted.extend(ids.iter().cloned());
+    }
+}
+
+/// The notes of the documents in the trash, read once, before the first look at the folder.
+pub fn settle_trashed_notes() {
+    let Ok(trash) = crate::store::trash_root() else {
+        return;
+    };
+    for (id, _) in crate::store::trash_list() {
+        if let Ok(record) = crate::store::read_record(&trash.join(id.to_string())) {
+            note_deleted(&record.lasso);
+        }
+    }
+}
+
+/// Asked before a note is taken in, and again before its folder is removed. "Saved" is read
+/// off the disk, never off the list: the record there names the note, its picture beside it.
+pub fn note_standing(note: &str) -> NoteStanding {
+    let holds = |ids: &[String]| ids.iter().any(|id| id == note);
+    let document = {
+        let Ok(documents) = DOCUMENTS.lock() else {
+            return NoteStanding::Unsaved;
+        };
+        documents.iter().find(|d| holds(&d.lasso)).map(|d| d.id)
+    };
+    match document {
+        Some(document) => {
+            let on_disk = crate::store::folder(document).is_ok_and(|dir| {
+                dir.join("source.png").is_file()
+                    && crate::store::read_record(&dir).is_ok_and(|record| holds(&record.lasso))
+            });
+            if on_disk {
+                NoteStanding::Saved
+            } else {
+                NoteStanding::Unsaved
+            }
+        }
+        None if DELETED_NOTES.lock().is_ok_and(|ids| ids.contains(note)) => NoteStanding::Saved,
+        None => NoteStanding::New,
+    }
+}
+
+/// Tells the page that notes wait. It answers when nothing is in his hand.
+pub fn tell_of_notes(app: &AppHandle) {
+    if PAGE_LISTENING.load(Ordering::SeqCst) {
+        let _ = app.emit("lasso-notes", ());
+    }
+}
+
+/// Tells the page how many of Windows' own dialogs are open (`dialog.rs`).
+pub fn tell_of_dialogs(open: u32) {
+    if let Ok(app) = app() {
+        let _ = app.emit("dialogs-open", open);
+    }
+}
+
+/// The picture of the note kept last, until the page asks for it on screen, so it is not read
+/// from the disk and decoded a second time.
+static KEPT_NOTE: Mutex<Option<(u64, Arc<Image>)>> = Mutex::new(None);
+
+/// A note of Lasso's becomes a document: its picture, the page's notes with the bubble, and
+/// the note's id, all on disk in one step before the document is in the list. A capture is in
+/// the list at once and encoded behind it; here the note's folder is the only other copy, and
+/// it goes the moment this one is saved. Nothing goes on screen yet.
+pub fn keep_note(
+    note: &str,
+    frame: source::DecodedFrame,
+    notes: serde_json::Value,
+) -> Result<u64, String> {
+    let id = issue_document_id();
+    let image = Arc::new(Image::new(frame_of(frame, "capture")));
+    let (width, height) = (image.frame.width(), image.frame.height());
+    let mut png = Vec::new();
+    image::codecs::png::PngEncoder::new(&mut png)
+        .write_image(
+            &image.frame.rgba,
+            width,
+            height,
+            image::ExtendedColorType::Rgba8,
+        )
+        .map_err(|err| format!("the picture did not encode: {err}"))?;
+    // Asked for once and kept, here rather than on the window's own thread at the show.
+    image.is_opaque();
+    // Its thumbnail now, the picture alone: one made later, when the timeline asks, could land
+    // over the page's own, which has the bubble on it.
+    let thumb = thumbnail_png(id, &image.frame)
+        .map_err(|err| crate::log(&err))
+        .ok();
+    let now = std::time::SystemTime::now();
+    let document = Managed {
+        id,
+        source: Source::Capture,
+        width,
+        height,
+        preserved: Preserved::OnDisk(crate::store::folder(id)?.join("source.png")),
+        created: now,
+        annotated: now,
+        notes,
+        lasso: vec![note.to_string()],
+        save_error: None,
+    };
+    crate::store::write_whole(&record_of(&document), &png, thumb.as_deref())?;
+    DOCUMENTS
+        .lock()
+        .map_err(|_| "the documents are poisoned")?
+        .push(document);
+    if let Ok(mut slot) = KEPT_NOTE.lock() {
+        *slot = Some((id, image));
+    }
+    Ok(id)
+}
+
+/// How many captures and files are on their way to the screen, each from a thread of its own.
+static ON_THEIR_WAY: Mutex<u32> = Mutex::new(0);
+
+/// Held while a capture or a file goes on screen. A note is not put there meanwhile: between a
+/// capture and the page's copy of it, that copy would be of the note's picture.
+struct OnItsWay;
+
+impl OnItsWay {
+    fn now() -> OnItsWay {
+        if let Ok(mut count) = ON_THEIR_WAY.lock() {
+            *count += 1;
+        }
+        OnItsWay
+    }
+}
+
+impl Drop for OnItsWay {
+    fn drop(&mut self) {
+        if let Ok(mut count) = ON_THEIR_WAY.lock() {
+            *count = count.saturating_sub(1);
+        }
+    }
+}
+
+pub fn picture_on_its_way() -> bool {
+    ON_THEIR_WAY.lock().is_ok_and(|count| *count > 0)
+}
+
+/// Puts the note kept last on screen, in place of `on_screen`, the document the page shows.
+/// None, and nothing changed, when the host shows another by now, or one is on its way: that
+/// one came later and stays, and the note is in the timeline. None too when the note was
+/// deleted meanwhile. The window is left as it is, and so is the clipboard.
+#[tauri::command]
+pub fn editor_lasso_show(document_id: u64, on_screen: u64) -> Result<Option<ImageInfo>, String> {
+    let kept = KEPT_NOTE.lock().ok().and_then(|mut slot| slot.take());
+    let Some((_, image)) = kept.filter(|(id, _)| *id == document_id) else {
+        return Ok(None);
+    };
+    let listed = DOCUMENTS
+        .lock()
+        .is_ok_and(|documents| documents.iter().any(|d| d.id == document_id));
+    if !listed {
+        return Ok(None);
+    }
+    {
+        let count = ON_THEIR_WAY
+            .lock()
+            .map_err(|_| "the pictures on their way are poisoned")?;
+        if *count > 0 || current_document_id() != on_screen {
+            return Ok(None);
+        }
+        put_on_screen(document_id, image);
+    }
+    #[cfg(feature = "stage0-checks")]
+    crate::from_lasso::checks::slow_show();
+    let info = editor_image_info()?;
+    set_title(app()?, &info);
+    Ok(Some(info))
+}
+
 /// The page's notes for one document, saved: the record is rewritten whole, atomically. A
 /// failure is returned to the page, which shows it and keeps the work; the document keeps
-/// the notes in memory either way, so the next save carries them.
+/// the notes in memory either way, so the next save carries them. `lasso`: these notes now
+/// hold the words of that note of Lasso's, whose id goes in the same write as the words.
 #[tauri::command]
-pub fn editor_save_notes(document_id: u64, notes: serde_json::Value) -> Result<(), String> {
+pub fn editor_save_notes(
+    document_id: u64,
+    notes: serde_json::Value,
+    lasso: Option<String>,
+) -> Result<(), String> {
     let mut documents = DOCUMENTS.lock().map_err(|_| "the documents are poisoned")?;
     let document = documents
         .iter_mut()
@@ -946,6 +1165,9 @@ pub fn editor_save_notes(document_id: u64, notes: serde_json::Value) -> Result<(
             format!("document {document_id} is not managed, so there is nothing to save into")
         })?;
     document.notes = notes;
+    if let Some(note) = lasso.filter(|note| !document.lasso.contains(note)) {
+        document.lasso.push(note);
+    }
     document.annotated = std::time::SystemTime::now();
     let result = write_record_of(document);
     if let Err(err) = &result {
@@ -1133,14 +1355,7 @@ fn thumbnail(id: u64) -> Result<Vec<u8>, String> {
         document.preserved_handle()
     };
     let frame = preserved_frame(hid, &preserved, width, height, "thumbnail")?;
-    let (w, h) = (frame.width(), frame.height());
-    let (tw, th) = thumb_size(w, h);
-    let small = recon_pixels::resample(&frame.rgba, w, h, tw, th)
-        .ok_or_else(|| format!("document {id}: the thumbnail did not resample"))?;
-    let mut png = Vec::new();
-    image::codecs::png::PngEncoder::new(&mut png)
-        .write_image(&small, tw, th, image::ExtendedColorType::Rgba8)
-        .map_err(|err| format!("document {id}: the thumbnail did not encode: {err}"))?;
+    let png = thumbnail_png(id, &frame)?;
     // Beside the document's files, never into a folder made for it: a delete that moved the
     // folder meanwhile must not find it recreated with a thumbnail alone (review 4, T3).
     if let Ok(dir) = crate::store::folder(id) {
@@ -1150,6 +1365,19 @@ fn thumbnail(id: u64) -> Result<Vec<u8>, String> {
             }
         }
     }
+    Ok(png)
+}
+
+/// A document's thumbnail made from its picture alone, as a PNG.
+fn thumbnail_png(id: u64, frame: &Frame) -> Result<Vec<u8>, String> {
+    let (w, h) = (frame.width(), frame.height());
+    let (tw, th) = thumb_size(w, h);
+    let small = recon_pixels::resample(&frame.rgba, w, h, tw, th)
+        .ok_or_else(|| format!("document {id}: the thumbnail did not resample"))?;
+    let mut png = Vec::new();
+    image::codecs::png::PngEncoder::new(&mut png)
+        .write_image(&small, tw, th, image::ExtendedColorType::Rgba8)
+        .map_err(|err| format!("document {id}: the thumbnail did not encode: {err}"))?;
     Ok(png)
 }
 
@@ -1274,10 +1502,18 @@ pub fn editor_delete_document(id: u64) -> Result<Option<ImageInfo>, String> {
         // is (review T2); a move that fails keeps the document listed and is the page's to
         // show (review T10).
         match crate::store::trash(id) {
-            Ok(Some(to)) => crate::log(&format!(
-                "document {id} deleted, into the trash at {}",
-                to.display()
-            )),
+            Ok(Some(to)) => {
+                // Lasso's notes in it do not come back by their folders. By the record that went
+                // into the trash, never by the list: words whose save was refused are on no disk
+                // but in their own folder, and are taken in from there again.
+                if let Ok(record) = crate::store::read_record(&to) {
+                    note_deleted(&record.lasso);
+                }
+                crate::log(&format!(
+                    "document {id} deleted, into the trash at {}",
+                    to.display()
+                ))
+            }
             Ok(None) => crate::log(&format!("document {id} deleted; it had no folder yet")),
             Err(err) => {
                 crate::log(&format!("document {id} NOT deleted: {err}"));
@@ -1746,6 +1982,7 @@ fn bring_forward_again(window: tauri::WebviewWindow) {
 /// review (F49): the page is told the image changed, loads it through the region service,
 /// and the window is shown. Returns how long the show took.
 pub fn present(frame: Frame) -> Result<u128, String> {
+    let _on_its_way = OnItsWay::now();
     state().set_document(None);
     // Taking a capture activates history navigation (§3.4).
     state().history_active.store(true, Ordering::SeqCst);
@@ -1762,6 +1999,7 @@ pub fn present_quietly(frame: Frame) -> Result<bool, String> {
         crate::focus::take_back();
         return present(frame).map(|_| false);
     }
+    let _on_its_way = OnItsWay::now();
     state().set_document(None);
     state().history_active.store(true, Ordering::SeqCst);
     present_frame(frame, None, false).map(|_| true)
@@ -1875,6 +2113,7 @@ pub fn editor_open_failure() -> Option<String> {
 }
 
 fn open_path_as(path: &std::path::Path, joins: bool, says: bool) -> Result<u128, String> {
+    let _on_its_way = OnItsWay::now();
     let started = Instant::now();
     let unopened = |err: source::OpenError| {
         let err = err.to_string();
@@ -2108,6 +2347,9 @@ pub fn with_editor(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         editor_trash_rejoin,
         editor_tabs,
         editor_save_tabs,
+        editor_lasso_show,
+        crate::from_lasso::editor_lasso_next,
+        crate::from_lasso::editor_lasso_keep,
         checks::editor_trash_list,
         checks::editor_trash_age,
         checks::editor_trash_break,
@@ -2148,6 +2390,21 @@ pub fn with_editor(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         checks::editor_show_and_look,
         checks::editor_checks_done,
         checks::editor_wants_checks,
+        checks::editor_checks_only,
+        crate::from_lasso::checks::editor_lasso_put,
+        crate::from_lasso::checks::editor_lasso_left,
+        crate::from_lasso::checks::editor_lasso_watch,
+        crate::from_lasso::checks::editor_lasso_hold,
+        crate::from_lasso::checks::editor_lasso_hold_record,
+        crate::from_lasso::checks::editor_lasso_open_named,
+        crate::from_lasso::checks::editor_lasso_cancel_dialogs,
+        crate::from_lasso::checks::editor_lasso_rename,
+        crate::from_lasso::checks::editor_lasso_slow,
+        crate::from_lasso::checks::editor_lasso_twice,
+        crate::from_lasso::checks::editor_timing_log,
+        crate::from_lasso::checks::editor_surroundings,
+        crate::from_lasso::checks::editor_neighbour,
+        checks::editor_clipboard_is_probe,
         crate::settings::editor_settings_pretend_taken,
         crate::settings::editor_settings_file,
         checks::editor_wants_demo,
@@ -2203,6 +2460,9 @@ pub fn with_editor(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         editor_trash_rejoin,
         editor_tabs,
         editor_save_tabs,
+        editor_lasso_show,
+        crate::from_lasso::editor_lasso_next,
+        crate::from_lasso::editor_lasso_keep,
     ]);
     builder.register_asynchronous_uri_scheme_protocol("region", |_ctx, request, responder| {
         let query = request.uri().query().unwrap_or_default().to_string();
@@ -3595,6 +3855,15 @@ mod checks {
         WANTS_CHECKS.load(std::sync::atomic::Ordering::SeqCst)
     }
 
+    /// The one section this run is for, by name, or nothing for all of them:
+    /// `--editor-check --only-lasso`, as `--selftest --only-scroll` does.
+    #[tauri::command]
+    pub fn editor_checks_only() -> String {
+        std::env::args()
+            .find_map(|arg| arg.strip_prefix("--only-").map(str::to_string))
+            .unwrap_or_default()
+    }
+
     /// Whether this run wants the page to place a couple of example callouts, so the editor
     /// can be LOOKED at. The Workflow's step 9 asks for that on anything visible, and no
     /// number of assertions substitutes for seeing the thing once.
@@ -4245,6 +4514,20 @@ mod checks {
         })
     }
 
+    /// Whether the clipboard holds a probe capture of this size itself, pixel for pixel, and not
+    /// another picture of the same size.
+    #[tauri::command]
+    pub fn editor_clipboard_is_probe(width: u32, height: u32) -> Result<bool, String> {
+        let Some(png) = crate::clipboard::read_back()?.png else {
+            return Ok(false);
+        };
+        let held = image::load_from_memory_with_format(&png, image::ImageFormat::Png)
+            .map_err(|err| err.to_string())?
+            .into_rgba8();
+        Ok(held.dimensions() == (width, height)
+            && held.as_raw() == &detail_probe_frame(width, height).rgba)
+    }
+
     /// Writes the reference environment beside the reference images: what the images are
     /// meaningful against (part 6a). The page supplies what only it knows.
     #[tauri::command]
@@ -4489,6 +4772,11 @@ mod checks {
         STORE_GENERATION.fetch_add(1, Ordering::SeqCst);
         if let Ok(mut documents) = DOCUMENTS.lock() {
             documents.clear();
+        }
+        // So does Lasso's folder, and what was deleted before is forgotten.
+        crate::from_lasso::checks::reset();
+        if let Ok(mut deleted) = DELETED_NOTES.lock() {
+            deleted.clear();
         }
         // The opened files' pointers start empty with the store.
         if let Ok(path) = crate::store::opened_path() {

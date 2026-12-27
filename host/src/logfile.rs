@@ -8,7 +8,9 @@
 //! Only those lines, and since 2026-10-26 the two that say how a start while Recon sits in the
 //! tray ended: whether the second instance got the window in front, and whether the running
 //! Recon's own asks did (`handoff.rs`, `editor::bring_forward_again`), counts only; the second
-//! instance appends its line itself, at once, and never retires the file. The rest
+//! instance appends its line itself, at once, and never retires the file. And since 2026-12-26
+//! the lines of the notes Lasso leaves (`from_lasso.rs`): ids, sizes, times and why one could
+//! not be read, never a word of theirs. The rest
 //! of the host's log, and the page's other lines and errors, name the window a capture began
 //! in and the files opened, and stay on the standard
 //! output. The lines are handed to one writer thread of their own, so no capture thread,
