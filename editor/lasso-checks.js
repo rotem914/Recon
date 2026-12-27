@@ -1140,10 +1140,10 @@ export async function lassoChecks({ editor, invoke, say, check }) {
       let smaller = 0;
       let grown = 0;
       let closer = 0;
-      // How far a bubble stands off its point, in text sizes across and down: a fifth less than Rotem
+      // How far a bubble stands off its point, in text sizes across and down: three fifths of what Rotem
       // dragged one away himself (2026-12-27, from 787,541 to a corner at 888,655, his text at 20),
-      // by his word the same evening, and, where no side of the picture has that much room, as an ordinary callout.
-      const FAR = [4, 4.56];
+      // his pick the same evening, and, where no side of the picture has that much room, as an ordinary callout.
+      const FAR = [3, 3.42];
       const NEAR = [1.4, 1.2];
       const inPixels = (size, distance) => distance.map((n) => Math.round(size * n));
       // Whether a bubble this large has room at that distance on any side; it may slide along the
@@ -1251,23 +1251,23 @@ export async function lassoChecks({ editor, invoke, say, check }) {
       }
       model.callouts = [];
       editor.layoutScene();
-      check(`${tried} bubbles: seven sizes and scales, five texts, a point at every ninth of the picture, its edges and corners among them; each inside, at least one text size clear of the point, and no taller than three fifths of its width or 40 text sizes wide; a margin only where none could stand; each in the first of the places asked for that has room, four text sizes across from its point and 4.56 down, and at an ordinary callout's distance only where no side has that room; its text, its width and its margin the same as with that distance alone`, wrong.length === 0, wrong.length ? `${wrong.length} wrong, the first: ${wrong[0]}` : `every one; ${closer} closer for want of room, ${smaller} in a smaller text to fit, ${grown} with a margin`);
+      check(`${tried} bubbles: seven sizes and scales, five texts, a point at every ninth of the picture, its edges and corners among them; each inside, at least one text size clear of the point, and no taller than three fifths of its width or 40 text sizes wide; a margin only where none could stand; each in the first of the places asked for that has room, three text sizes across from its point and 3.42 down, and at an ordinary callout's distance only where no side has that room; its text, its width and its margin the same as with that distance alone`, wrong.length === 0, wrong.length ? `${wrong.length} wrong, the first: ${wrong[0]}` : `every one; ${closer} closer for want of room, ${smaller} in a smaller text to fit, ${grown} with a margin`);
 
       // The same in plain numbers. His example's picture and point: the bubble he dragged away stood
-      // 101 across and 114 down, and he then asked for a fifth less. On a television the same in its own text's sizes.
+      // 101 across and 114 down, and he then picked three fifths of it. On a television the same in its own text's sizes.
       const stand = (over) => {
         const { callouts: [c], margin } = editor.notesFor({ id: 'n', scale: 1, clicked: true, text: texts.short, ...over });
         return `${c.box.x},${c.box.y}, ${c.box.width} wide, text ${c.textSize}, margin ${Object.values(margin).join()}`;
       };
       const his = stand({ width: 1708, height: 1392, x: 787, y: 541 });
       const tv = stand({ width: 3840, height: 2160, scale: 2.25, x: 1500, y: 900 });
-      check("a bubble stands off its point a fifth less than the one Rotem dragged away himself, 80 across and 91 down at the text's 20, and on a television as far in its own text, 192 and 219 at 48", his === '867,632, 260 wide, text 20, margin 0,0,0,0' && tv === '1692,1119, 624 wide, text 48, margin 0,0,0,0', `${his}; ${tv}`);
-      // A small window, its point at 200,150: 91 down there is room to the pixel, and with one row
+      check("a bubble stands off its point three fifths of how far Rotem dragged one away himself, 60 across and 68 down at the text's 20, and on a television as far in its own text, 144 and 164 at 48", his === '847,609, 260 wide, text 20, margin 0,0,0,0' && tv === '1644,1064, 624 wide, text 48, margin 0,0,0,0', `${his}; ${tv}`);
+      // A small window, its point at 200,150: 68 down there is room to the pixel, and with one row
       // less there is none on any side, so the bubble stands 24 down, and nothing else gives.
       const tall = heightAt(texts.short, 20, 260);
-      const enough = 150 + 91 + tall + 8;
+      const enough = 150 + 68 + tall + 8;
       const [roomy, tight] = [enough, enough - 1].map((height) => stand({ width: 400, height, x: 200, y: 150 }));
-      check('a window too small for that distance on every side brings the bubble closer, as an ordinary callout stands: the same text, the same width, no margin; one row more and it stands at the full distance', roomy === '70,241, 260 wide, text 20, margin 0,0,0,0' && tight === '70,174, 260 wide, text 20, margin 0,0,0,0', `400x${enough}: ${roomy}; 400x${enough - 1}: ${tight}`);
+      check('a window too small for that distance on every side brings the bubble closer, as an ordinary callout stands: the same text, the same width, no margin; one row more and it stands at the full distance', roomy === '70,218, 260 wide, text 20, margin 0,0,0,0' && tight === '70,174, 260 wide, text 20, margin 0,0,0,0', `400x${enough}: ${roomy}; 400x${enough - 1}: ${tight}`);
 
       // A picture too small for the words: the bubble beside the point, and the margin it needs.
       const small = editor.notesFor({ id: 'n', width: 260, height: 180, scale: 1, x: 130, y: 90, clicked: true, text: LONG });

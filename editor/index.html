@@ -4182,7 +4182,7 @@
   // lines are as long as they read well, and only a text that still finds no room goes wider.
   // The place is the first of §3.5's list that is inside the picture and clear of the point;
   // when none is, the bubble slides along the picture's edge, still wholly on one side of the
-  // point. It is looked for at four fifths of how far Rotem dragged one away himself (2026-12-27),
+  // point. It is looked for at three fifths of how far Rotem dragged one away himself (2026-12-27),
   // and where no side has that much room, at an ordinary callout's distance, before anything else
   // gives: the distance never costs a wider bubble, a smaller text or a margin. A text that finds
   // no room at any of these widths is tried up to three sizes smaller, and a picture too small even
@@ -4202,7 +4202,7 @@
       for (const textSize of [wanted, ...TEXT_SIZES.filter((size) => size < wanted).slice(-3).reverse()]) {
         const pad = Math.round(textSize * 0.4); // the air fitMargin keeps between a bubble and the edge
         const near = { gx: Math.round(textSize * 1.4), gy: Math.round(textSize * 1.2) }; // placeCallout's gaps
-        const far = { gx: Math.round(textSize * 4), gy: Math.round(textSize * 4.56) }; // 80 and 91 at 20
+        const far = { gx: Math.round(textSize * 3), gy: Math.round(textSize * 3.42) }; // 60 and 68 at 20
         el.style.fontSize = `${textSize}px`;
         for (const ems of NOTE_WIDTHS) {
           const w = Math.round(textSize * ems);
