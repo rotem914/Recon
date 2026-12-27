@@ -1139,6 +1139,55 @@ export async function lassoChecks({ editor, invoke, say, check }) {
       let tried = 0;
       let smaller = 0;
       let grown = 0;
+      let closer = 0;
+      // How far a bubble stands off its point, in text sizes across and down: as Rotem dragged one
+      // away himself (2026-12-27, from 787,541 to a corner at 888,655, his text at 20), and, where
+      // no side of the picture has that much room, as an ordinary callout.
+      const FAR = [5, 5.7];
+      const NEAR = [1.4, 1.2];
+      const inPixels = (size, distance) => distance.map((n) => Math.round(size * n));
+      // Whether a bubble this large has room at that distance on any side; it may slide along the
+      // edge, so one side is enough.
+      const hasRoom = (note, size, w, h, distance) => {
+        const pad = Math.round(size * 0.4);
+        const [gx, gy] = inPixels(size, distance);
+        return w <= note.width - 2 * pad && h <= note.height - 2 * pad
+          && (note.x + gx + w + pad <= note.width || note.x - gx - w >= pad || note.y + gy + h + pad <= note.height || note.y - gy - h >= pad);
+      };
+      // The places in the order that was asked for: the corners around the point, right and below
+      // first, then straight beside it, then along the picture's edge.
+      const placesAt = (note, size, w, h, distance) => {
+        const pad = Math.round(size * 0.4);
+        const [gx, gy] = inPixels(size, distance);
+        const [right, left, below, above] = [note.x + gx, note.x - gx - w, note.y + gy, note.y - gy - h];
+        const [midX, midY] = [note.x - Math.round(w / 2), note.y - Math.round(h / 2)];
+        const [alongX, alongY] = [Math.max(pad, Math.min(note.width - pad - w, right)), Math.max(pad, Math.min(note.height - pad - h, below))];
+        return [[right, below], [left, below], [right, above], [left, above], [right, midY], [left, midY], [midX, below], [midX, above],
+          [alongX, below], [alongX, above], [right, alongY], [left, alongY]];
+      };
+      // The text and the width a bubble has when only the closer distance is asked of the picture:
+      // what the longer one must never change. Null where a margin is all that is left.
+      const heights = new Map();
+      const heightAt = (text, size, w) => {
+        const key = `${size} ${w} ${text}`;
+        if (!heights.has(key)) {
+          const probe = { id: 'c1', number: 1, anchor: { x: 0, y: 0 }, box: { x: 0, y: 0, width: w }, text, textSize: size, dirMode: 'auto', resolvedDir: 'ltr' };
+          model.callouts = [probe];
+          editor.layoutScene();
+          heights.set(key, editor.heightOf(probe));
+        }
+        return heights.get(key);
+      };
+      const sizeWithout = (note, sizes) => {
+        for (const size of sizes) {
+          for (const ems of [13, 16, 20, 24, 28, 32, 36, 40, 48, 56, 68, 80]) {
+            const w = size * ems;
+            const h = heightAt(note.text, size, w);
+            if ((h <= w * 0.6 || ems >= 40) && hasRoom(note, size, w, h, NEAR)) return { size, w };
+          }
+        }
+        return null;
+      };
       // Whether a bubble of this text could stand beside the point at all, at the smallest size
       // the placing may take, tried at every width: asked only where the placing gave up.
       const couldStand = (note, size) => {
@@ -1175,21 +1224,50 @@ export async function lassoChecks({ editor, invoke, say, check }) {
               const clear = x <= c.box.x - gap || x >= c.box.x + c.box.width + gap || y <= c.box.y - gap || y >= c.box.y + h + gap;
               const wide = h <= c.box.width * 0.6 || c.box.width >= 40 * c.textSize;
               const flat = Object.values(notes.margin).every((m) => m === 0);
+              const plain = sizeWithout(note, { 1: [20, 18, 16, 14], 1.5: [28, 24, 20, 18], 2.25: [48, 40, 32, 28] }[scale]);
+              if (plain ? !flat || plain.size !== c.textSize || plain.w !== c.box.width : flat) wrong.push(`${name} at ${x},${y} of ${width}x${height}@${scale}: the distance cost it, text ${c.textSize} and ${c.box.width} wide, margin ${JSON.stringify(notes.margin)}, where ${JSON.stringify(plain)} had room`);
               if (c.textSize < wanted) smaller += 1;
               if (!flat) {
                 grown += 1;
                 const w = couldStand(note, { 1: 14, 1.5: 18, 2.25: 28 }[scale]);
-                if (w || !clear) wrong.push(`${name} at ${x},${y} of ${width}x${height}@${scale}: given a margin where a bubble ${w} wide could stand, clear ${clear}`);
+                // The bubble right and below at the closer distance, and the margin that asks for.
+                const [left, top] = placesAt(note, c.textSize, c.box.width, h, NEAR)[0];
+                const due = `${left},${top}, margin 0,0,${Math.max(0, left + c.box.width + pad - width)},${Math.max(0, top + h + pad - height)}`;
+                const got = `${c.box.x},${c.box.y}, margin ${Object.values(notes.margin).join()}`;
+                if (w || !clear || got !== due) wrong.push(`${name} at ${x},${y} of ${width}x${height}@${scale}: given a margin where a bubble ${w} wide could stand, clear ${clear}, ${got} where ${due} is the closer distance's`);
                 continue;
               }
               if (!inside || !clear || !wide || c.textSize > wanted) wrong.push(`${name} at ${x},${y} of ${width}x${height}@${scale}: ${JSON.stringify(c.box)} ${h} tall, inside ${inside}, clear ${clear}, wide ${wide}`);
+              // The full distance wherever a side has room for it, and there the first of the places
+              // asked for that is whole inside the picture.
+              const full = hasRoom(note, c.textSize, c.box.width, h, FAR);
+              const asked = placesAt(note, c.textSize, c.box.width, h, full ? FAR : NEAR)
+                .find(([left, top]) => left >= pad && top >= pad && left + c.box.width + pad <= width && top + h + pad <= height);
+              if (!full) closer += 1;
+              if (String(asked) !== `${c.box.x},${c.box.y}`) wrong.push(`${name} at ${x},${y} of ${width}x${height}@${scale}: stands at ${c.box.x},${c.box.y} where ${asked} was asked for, ${full ? 'the full distance away' : 'closer, for want of room'}`);
             }
           }
         }
       }
       model.callouts = [];
       editor.layoutScene();
-      check(`${tried} bubbles: seven sizes and scales, five texts, a point at every ninth of the picture, its edges and corners among them; each inside, at least one text size clear of the point, and no taller than three fifths of its width or 40 text sizes wide; a margin only where none could stand`, wrong.length === 0, wrong.length ? `${wrong.length} wrong, the first: ${wrong[0]}` : `every one; ${smaller} in a smaller text to fit, ${grown} with a margin`);
+      check(`${tried} bubbles: seven sizes and scales, five texts, a point at every ninth of the picture, its edges and corners among them; each inside, at least one text size clear of the point, and no taller than three fifths of its width or 40 text sizes wide; a margin only where none could stand; each in the first of the places asked for that has room, five text sizes across from its point and 5.7 down, and at an ordinary callout's distance only where no side has that room; its text, its width and its margin the same as with that distance alone`, wrong.length === 0, wrong.length ? `${wrong.length} wrong, the first: ${wrong[0]}` : `every one; ${closer} closer for want of room, ${smaller} in a smaller text to fit, ${grown} with a margin`);
+
+      // The same in plain numbers. His example's picture and point: the bubble he dragged away stood
+      // 101 across and 114 down. On a television the same in its own text's sizes.
+      const stand = (over) => {
+        const { callouts: [c], margin } = editor.notesFor({ id: 'n', scale: 1, clicked: true, text: texts.short, ...over });
+        return `${c.box.x},${c.box.y}, ${c.box.width} wide, text ${c.textSize}, margin ${Object.values(margin).join()}`;
+      };
+      const his = stand({ width: 1708, height: 1392, x: 787, y: 541 });
+      const tv = stand({ width: 3840, height: 2160, scale: 2.25, x: 1500, y: 900 });
+      check("a bubble stands as far off its point as the one Rotem dragged away himself, 100 across and 114 down at the text's 20, and on a television as far in its own text, 240 and 274 at 48", his === '887,655, 260 wide, text 20, margin 0,0,0,0' && tv === '1740,1174, 624 wide, text 48, margin 0,0,0,0', `${his}; ${tv}`);
+      // A small window, its point at 200,150: 114 down there is room to the pixel, and with one row
+      // less there is none on any side, so the bubble stands 24 down, and nothing else gives.
+      const tall = heightAt(texts.short, 20, 260);
+      const enough = 150 + 114 + tall + 8;
+      const [roomy, tight] = [enough, enough - 1].map((height) => stand({ width: 400, height, x: 200, y: 150 }));
+      check('a window too small for that distance on every side brings the bubble closer, as an ordinary callout stands: the same text, the same width, no margin; one row more and it stands at the full distance', roomy === '70,264, 260 wide, text 20, margin 0,0,0,0' && tight === '70,174, 260 wide, text 20, margin 0,0,0,0', `400x${enough}: ${roomy}; 400x${enough - 1}: ${tight}`);
 
       // A picture too small for the words: the bubble beside the point, and the margin it needs.
       const small = editor.notesFor({ id: 'n', width: 260, height: 180, scale: 1, x: 130, y: 90, clicked: true, text: LONG });
@@ -1197,7 +1275,7 @@ export async function lassoChecks({ editor, invoke, say, check }) {
       model.callouts = [c];
       editor.layoutScene();
       const h = editor.heightOf(c);
-      check('a picture too small for the words gets the margin an ordinary callout would, the whole bubble in it and clear of the point', c.box.x >= 130 + 20 && c.box.x + c.box.width + 8 === 260 + small.margin.right && c.box.y + h + 8 === 180 + small.margin.bottom, `${JSON.stringify(c.box)} ${h} tall, margin ${JSON.stringify(small.margin)}`);
+      check('a picture too small for the words gets the margin an ordinary callout would, the whole bubble in it and clear of the point', c.box.x === 130 + 28 && c.box.y === 90 + 24 && c.box.x + c.box.width + 8 === 260 + small.margin.right && c.box.y + h + 8 === 180 + small.margin.bottom, `${JSON.stringify(c.box)} ${h} tall, margin ${JSON.stringify(small.margin)}`);
       model.callouts = [];
       editor.layoutScene();
 

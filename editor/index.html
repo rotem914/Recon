@@ -4182,8 +4182,11 @@
   // lines are as long as they read well, and only a text that still finds no room goes wider.
   // The place is the first of §3.5's list that is inside the picture and clear of the point;
   // when none is, the bubble slides along the picture's edge, still wholly on one side of the
-  // point. A text that finds no room at any width is tried up to three sizes smaller, and a
-  // picture too small even for that gets the margin an ordinary callout would.
+  // point. It is looked for as far from the point as Rotem dragged one away himself (2026-12-27),
+  // and where no side has that much room, at an ordinary callout's distance, before anything else
+  // gives: the distance never costs a wider bubble, a smaller text or a margin. A text that finds
+  // no room at any of these widths is tried up to three sizes smaller, and a picture too small even
+  // for that gets the margin an ordinary callout would.
   const NOTE_WIDTHS = [13, 16, 20, 24, 28, 32, 36, 40, 48, 56, 68, 80]; // in text sizes
   const placeNote = (note, wanted) => {
     const { x, y } = note;
@@ -4198,24 +4201,26 @@
       let first = null;
       for (const textSize of [wanted, ...TEXT_SIZES.filter((size) => size < wanted).slice(-3).reverse()]) {
         const pad = Math.round(textSize * 0.4); // the air fitMargin keeps between a bubble and the edge
-        const gx = Math.round(textSize * 1.4); // placeCallout's gaps
-        const gy = Math.round(textSize * 1.2);
+        const near = { gx: Math.round(textSize * 1.4), gy: Math.round(textSize * 1.2) }; // placeCallout's gaps
+        const far = { gx: Math.round(textSize * 5), gy: Math.round(textSize * 5.7) }; // 100 and 114 at 20
         el.style.fontSize = `${textSize}px`;
         for (const ems of NOTE_WIDTHS) {
           const w = Math.round(textSize * ems);
           el.style.width = `${w}px`;
           const h = el.offsetHeight;
           if (h > w * 0.6 && ems < 40) continue;
-          first = first || { textSize, w, h, pad, gx, gy };
-          const slideX = Math.max(pad, Math.min(note.width - pad - w, x + gx));
-          const slideY = Math.max(pad, Math.min(note.height - pad - h, y + gy));
-          const place = [
-            { x: x + gx, y: y + gy }, { x: x - gx - w, y: y + gy }, { x: x + gx, y: y - gy - h }, { x: x - gx - w, y: y - gy - h },
-            { x: x + gx, y: y - Math.round(h / 2) }, { x: x - gx - w, y: y - Math.round(h / 2) },
-            { x: x - Math.round(w / 2), y: y + gy }, { x: x - Math.round(w / 2), y: y - gy - h },
-            { x: slideX, y: y + gy }, { x: slideX, y: y - gy - h }, { x: x + gx, y: slideY }, { x: x - gx - w, y: slideY },
-          ].find((p) => p.x >= pad && p.y >= pad && p.x + w <= note.width - pad && p.y + h <= note.height - pad);
-          if (place) return { textSize, box: { ...place, width: w }, margin: { left: 0, top: 0, right: 0, bottom: 0 } };
+          first = first || { textSize, w, h, pad, ...near };
+          for (const { gx, gy } of [far, near]) {
+            const slideX = Math.max(pad, Math.min(note.width - pad - w, x + gx));
+            const slideY = Math.max(pad, Math.min(note.height - pad - h, y + gy));
+            const place = [
+              { x: x + gx, y: y + gy }, { x: x - gx - w, y: y + gy }, { x: x + gx, y: y - gy - h }, { x: x - gx - w, y: y - gy - h },
+              { x: x + gx, y: y - Math.round(h / 2) }, { x: x - gx - w, y: y - Math.round(h / 2) },
+              { x: x - Math.round(w / 2), y: y + gy }, { x: x - Math.round(w / 2), y: y - gy - h },
+              { x: slideX, y: y + gy }, { x: slideX, y: y - gy - h }, { x: x + gx, y: slideY }, { x: x - gx - w, y: slideY },
+            ].find((p) => p.x >= pad && p.y >= pad && p.x + w <= note.width - pad && p.y + h <= note.height - pad);
+            if (place) return { textSize, box: { ...place, width: w }, margin: { left: 0, top: 0, right: 0, bottom: 0 } };
+          }
         }
       }
       const { textSize, w, h, pad, gx, gy } = first;
