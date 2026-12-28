@@ -1,7 +1,7 @@
 # Screen recording in Recon: the complete plan
 
 Plan, version 3, 2026-12-26. Asked for by Rotem on 2026-09-20; version 2 was of 2026-09-21.
-The first three of its six gates, S5.1 to S5.3, are built and closed in the checks build;
+The first four of its six gates, S5.1 to S5.4, are built and closed in the checks build;
 nothing of it is in the product yet, and nothing is built until he says so.
 
 **What version 3 changes, all of it from Rotem's words on 2026-12-26.**
@@ -137,8 +137,8 @@ host, a tall display; part 6 says for each what stands in.
   lands in a client's file [source for the leak]. Recon keeps the display awake while a
   recording runs, so idle time cannot lock the session and end it by itself.
 - **A recording that dies with the machine is recovered at the next start,** up to its last
-  second or so, if gate S5.4 proves the method. Until it does, that is the design and not a
-  promise.
+  half second when Recon or a program under it crashes (S5.4, measured). After a power cut
+  it is the last two or three seconds by design, and that one was not tried.
 - **A Drive link needs Google's sign-in once, and a registration only he can make.** The
   first export opens his browser on Google's own page; after that it is one press. Before
   any of it, Google wants Recon registered in its console under his account, about ten
@@ -255,7 +255,7 @@ named over it.
 | # | The call | Recommended |
 |---|---|---|
 | C1 | **A key for Pause.** Answered by Rotem on 2026-12-26: no key. Pause is the button on his bar (D5), and reaching it with the mouse is fine. | Decided: the button alone. |
-| C2 | **How long, and how much disk.** Answered by Rotem on 2026-12-26: no longest recording. His recordings run half an hour to an hour, two hours at the most, and he stops one himself or makes room first; the low-disk warning stays. Measured at S5.3 with the settings as they now are, sound included: an hour of a 1920x1080 area takes 0.2 GB standing still and 0.55 when it is busy throughout, and an hour of his whole screen 0.5 to 0.6 GB standing still and 1.8 with four columns of text scrolling at once for half of it. So two hours of his whole screen take 1 to 4 GB, and only the busiest come near the size Microsoft does not promise for the working file [source]. Gate S5.4 settles that before anything leans on it; if the file cannot pass 4 GB, the recording ends cleanly before that point, announced on the bar beforehand and never applied silently. | Decided: no limit, a low-disk warning. |
+| C2 | **How long, and how much disk.** Answered by Rotem on 2026-12-26: no longest recording. His recordings run half an hour to an hour, two hours at the most, and he stops one himself or makes room first; the low-disk warning stays. Measured at S5.3 with the settings as they now are, sound included: an hour of a 1920x1080 area takes 0.2 GB standing still and 0.55 when it is busy throughout, and an hour of his whole screen 0.5 to 0.6 GB standing still and 1.8 with four columns of text scrolling at once for half of it. So two hours of his whole screen take 1 to 4 GB, and only the busiest come near the size Microsoft does not promise for the working file [source]. Gate S5.4 wrote, read and rewrote a working file of 5 GB, so nothing ends a recording at 4. | Decided: no limit, a low-disk warning. |
 | C3 | **An area taller than 2304 px,** a display turned on its side. Not relevant to him, his word on 2026-12-26: his screen is 1440 tall. For other screens the plan keeps its recommendation: scaled down to fit, keeping its shape, until gate S5.3 shows a taller file plays. The 2304 comes from Microsoft's documentation of its player [source]. | Stands as recommended; nothing for him to see. |
 | C4 | **Other people's code.** Answered by Rotem on 2026-12-26: everything is written anew and is Recon's own. Nothing is built on what other people wrote for their recorders, since bugs or something malicious can hide there; those projects are read for the idea only (3.11). The libraries Recon already stands on were not what he was asked about. | Decided: written anew. |
 | C22 | **What Ctrl held does in capture mode.** Answered by D8: the copy with Recon left down by Ctrl held, his ask of 2026-09-22, is taken out, and Ctrl held records. The checkbox Show Recon after a screenshot, in Settings since 2026-09-27, stays exactly as it is: he wants it, his word on 2026-12-26. | Decided. |
@@ -353,9 +353,9 @@ driver, and 3.10 lists where that bites. That inference was checked on 2026-12-2
 Rotem asked about FFmpeg (3.12): the licence allows an FFmpeg built without its GPL parts
 beside Recon, and what shipping one would bring is the patents on H.264, which have not all
 run out, and 81 MB or more. So a later contributor does not "fix" recording by bundling
-FFmpeg or x264: FFmpeg comes in only as 3.12's named exit, at Rotem's word (C23). A
-rewriter of the MP4 container in Recon's own code, should S5.4 call for one, is container
-code only and stays clean.
+FFmpeg or x264: FFmpeg comes in only as 3.12's named exit, at Rotem's word (C23). The
+rewriter of the MP4 container in Recon's own code, which S5.4 called for, is container code
+only and stays clean.
 
 ## 3.2 Getting the frames
 
@@ -663,59 +663,79 @@ Principle 7 says work survives. The design:
    own folder under `%LOCALAPPDATA%\Recon\documents\`. Never under Videos or Documents: those
    are often moved into OneDrive, which would try to upload a growing file of gigabytes, and
    Defender's protected folders block an unsigned program from writing there [inference from
-   documented behaviour]. The file is held without write sharing while it is recorded.
-2. **At Stop, rewrite it without re-encoding** into `recording.tmp.mp4` beside it, by reading
-   the compressed samples and writing them again, which Microsoft's own sample does [source].
-   Only when that file is closed is it renamed to `recording.mp4`, and only after the rename
-   is the working file deleted. A half-written file under the final name would look complete
-   to the loader; a leftover `tmp` is deleted at the next start and the rewrite redone. The
-   rewrite is an offline pass: the writer's throttling is switched off, or it paces itself at
-   real time; the picture type keeps its sequence header and the sound type its user data, or
-   the writer drops samples; no encoder exists in this writer, so asking it for the encoder's
-   settings fails by design [source]. The reader may also walk every fragment when it opens, a
-   second pass [untested]. The cost is free space equal to the recording, which the low-disk
-   floor counts, and a time S5.4 measures on a ten-minute and a sixty-minute file.
+   documented behaviour]. **Recon opens the file itself** and makes the fragmented sink
+   itself, with the writer put around it. The file Windows' writer opens by itself cannot be
+   opened a second time for writing, whatever it is told; Recon's can, and through that second
+   handle Recon has Windows put the file on the disk every two seconds (S5.4). The fragments
+   are left as the sink makes them, three a second.
+2. **At Stop, rewrite it without re-encoding** into `recording.tmp.mp4` beside it, **by
+   Recon's own rewriter** (`host/src/video/kept.rs`, S5.4): the fragments' indexes are read
+   from the file's own bytes, one index is written at the file's front, and every picture and
+   every piece of sound is copied byte for byte, at the time the encoder gave it. Only when
+   that file is on the disk is it renamed to `recording.mp4`, and only after the rename is the
+   working file deleted. A half-written file under the final name would look complete to the
+   loader; a leftover `tmp` is written over at the next start and the rewrite redone. The cost
+   is free space equal to the recording, which the low-disk floor counts, and next to no time:
+   0.4 s for an hour, 3.6 s for five gigabytes. Windows' own rewriting, the way Microsoft's
+   sample does it, was run beside it and set aside (Part 5).
 3. **Until the rewrite ends the recording shows its thumbnail and a "finishing" state.** Play,
    "annotate this frame", Copy and Save As start when it ends. Playing the working file
    meanwhile is not offered: Chromium walks every fragment before the first frame, thousands
    of requests for a long recording [source], and the frame index does not exist yet.
 4. **The leftover working file is the crash marker.** At the next start a working file that
-   can be opened exclusively is orphaned: Recon cuts it after its last complete fragment,
-   rewrites it the same way, and shows a recovered recording (C8). One with no complete
-   fragment is removed quietly. A tail of zeros, which NTFS can leave after a power cut, is
-   treated as the end and never as one giant fragment.
+   can be opened exclusively is orphaned: Recon reads it as far as its boxes are whole, **proves
+   every sample in it,** rewrites what stands the same way, and shows a recovered recording
+   (C8). The proving does not ask whether the writer closed the file: the writer's last box at
+   its end says the file was closed, not that Windows put all of it on the disk, and a power
+   cut just after Stop leaves a hole in a closed file as easily as in an open one (S5.4). Only
+   at Stop itself, where this very run closed the file, is it kept as it is.
+   One with nothing whole in it is removed quietly. Zeros, which NTFS can leave after a
+   power cut, are never taken for a fragment, and never for a picture either: a fragment's
+   index can be whole on the disk while its pictures are zeros. So a picture has to be pieces
+   that fill it exactly, with no three zero bytes in a row, which H.264 forbids; a place to
+   start from exactly when the picture says so itself; a piece of sound not all zeros; each
+   sample beginning where the one before ended, which holds because a pause is taken out of
+   the clocks (3.4); and the last sample left let go while it ends in a zero. What that cannot
+   see is a gap inside one piece of sound with whole samples after it.
 
 This is what OBS and FFmpeg do, in their own ways [source]. OBS converts in place with no
 copy; Microsoft holds a patent on in-place conversion, to 2040 [source], so Recon takes the
 conventional copy and stays clear of it.
 
-**What nobody has a source for, and gate S5.4 settles before the plan leans on it:**
+**What nobody had a source for, as gate S5.4 settled it** (Part 5 has the figures):
 
-- When the fragmented writer puts its first index on disk. It demands a seekable file, which
-  hints it may patch something at the end. If a killed file has fragments but no description
-  of its streams, the design as written fails, and the fourth outcome below is the exit.
-- Whether Media Foundation can read its own fragmented file, whole and cut short, with right
-  times.
-- Whether the writer's buffers die with the process, which would make "at most the last
-  fragment" untrue. A crash is expected to lose at most the last fragment; a power cut loses
-  an unknown amount unless Recon flushes its own handle every few seconds.
-- The fragment settings are not the Sink Writer's. The pattern that works is making the
-  fragmented sink directly, setting them on it, and wrapping the writer around it; whether the
-  hosted hardware encoder and its settings survive that form is [untested] [source for the
-  pattern]. Fragments are reported to come about three a second by default [untested].
-- Fragmented files over 4 GB are not promised [source].
+- The fragmented writer puts the description of both streams on disk before the first
+  fragment, so a file ended after two seconds has it. At close it goes back and changes that
+  first index, and adds a last box; a file without them is whole all the same.
+- Media Foundation reads its own fragmented file, whole and cut short. A file the writer
+  closed comes back with its times shifted, all but the first twenty pictures; one a crash
+  left comes back right; and zeros come back as pictures.
+- The writer's buffers do not die with the process beyond a fragment or two: a kill costs 0.1
+  to 0.3 s with Windows' own file, 0.4 to 0.6 with Recon's.
+- The fragmented sink made directly takes the card's encoder and every setting, and its own:
+  told a second a fragment, it makes them so. Untold, it makes three a second.
+- A fragmented file of 5 GB is written, read and rewritten like any other.
 
-**The four outcomes S5.4 can end with,** recorded as a Decisions entry: this route as written;
-Recon's own rewriter, a few hundred lines written from the file format's specification and
-from no other project's code; Recon's own file object under the writer, written straight
-through; or, if a killed file carries no stream description, a small sidecar written at Start
-with the descriptions Recon already holds, from which its own rewriter builds the index. If
-the writer fails past 4 GB, the recording rolls to a new working file near 3.5 GB on a key
-frame, or C2's limit applies.
+**Decided at S5.4** (`project-os/Decisions.md`, 2026-12-28), of the four outcomes it could end
+with: **Recon's own rewriter,** written from the file format's specification and from no
+other project's code. Windows' rewriting, the route as first written, moves the pictures in
+time and marks one place to start differently; Recon's own file object under the writer was not needed,
+since the shell's file stream under the sink does what was wanted of it; and the sidecar is
+not needed, since a killed file describes its streams. Nothing rolls to a second working
+file, and C2 gets no limit from the file.
+
+**A power cut was not tried:** it needs one. By Windows' own word, what it was told to put on
+the disk is there afterwards, so the design loses the last two seconds and a fragment or two,
+and whatever is torn is let go by the proving. S5.7 builds the two-second flush; S5.4 showed
+it takes about 10 ms through a second handle and that the recording is none the worse.
 
 Traps with sources: never call the writer's `Flush`, which discards queued samples and is a
 documented hang before `Finalize` with AAC on Windows 11; never use the "index first" switch,
-which costs a second full copy and has an open report of files with no data. The writer is
+which costs a second full copy and has an open report of files with no data. And one found
+at S5.4: a sink Recon makes itself is Recon's to shut down, after the writer is let go, and
+the file under it Recon's to close. The writer does neither [source: Microsoft's page on
+`MFCreateSinkWriterFromMediaSink`], and left undone the file's last few thousand bytes never
+reached it. The writer is
 made with its async callback, so closing completes by callback with a watchdog beside it.
 
 **Stop always answers.** Closing the file runs on a worker with a stated limit, five seconds
@@ -978,7 +998,7 @@ AAC, and write a file that survives a crash and plays everywhere.
 | Getting the frames | Recon's code, 3.2 | Recon's code still |
 | Getting both sounds | Recon's code, 3.5 | Recon's code still: FFmpeg has no input for the computer's sound on Windows [source] |
 | Compressing | Windows and the card's driver, nothing shipped | FFmpeg driving the same card, or its own encoders |
-| Writing a file that survives a crash | Media Foundation, unproven until S5.4 | FFmpeg, built in and long used [source] |
+| Writing a file that survives a crash | Media Foundation's fragments and Recon's own rewriter, proven at S5.4 | FFmpeg, built in and long used [source] |
 | Pause | Recon's clock, 3.4 | Recon's clock still: no pause is documented for FFmpeg's command line [inference] |
 | Added to the download | nothing: one program of 15 MB, as today [measured] | 81 MB zipped at the least [source] |
 | In the release beside the program | nothing | a notices file and the source offered; the H.264 patents if its encoders are used |
@@ -1046,7 +1066,7 @@ Decisions entry, and whether FFmpeg is then put beside Recon or fetched once is 
 That FFmpeg can write a file from frames already compressed, fed through a pipe at a
 constant thirty a second, is [untested].
 
-**What would change it.** S5.3 or S5.4 failing. Or Rotem weighing the two differently: the
+**What would change it.** S5.3 or S5.4 failing, and neither did. Or Rotem weighing the two differently: the
 shortest road to a first working recording is FFmpeg writing the file, and the lightest
 product is Windows alone.
 
@@ -1437,6 +1457,74 @@ browser's own input:
   at the computer. The file has none of what an editor stumbles on: thirty a second throughout,
   no edit list, no B-frames, each read from its bytes.
 
+**Measured at S5.4, 2026-12-28, on this machine,** a release build of the checks, the made
+source at 1920x1080, fed by the clock where a recording is ended and flat out elsewhere:
+
+- **A recording ended by force is there but for its last moments.** Ended as the task manager
+  would end it, 2, 10 and 60 s after its first picture: 1.80, 9.90 and 59.70 s are on disk with
+  Windows' own file under the writer, and 1.50, 9.60 and 59.40 with a file of Recon's own
+  opening, where the last fragment's tail waits in memory for the next. Every picture kept
+  says its own number at its own time, and every click is on its flash. Of such a file
+  Windows' reader lists nine pictures more each time, the last fragment's, which Recon lets
+  go: the fragment is not all on the disk.
+- **The file describes both streams from its first bytes.** At close the writer goes back
+  and changes that first index, and adds a last box; without them the file is whole.
+- **Recon's own rewriter:** ten minutes in 0.06 s; an hour, 73 MB, in 0.4 s, most of it reading
+  eleven thousand fragments' indexes; 5.03 GB in 3.6 s. The hour's 276,750 samples are all
+  in the kept file, each at its own time and the same to the last byte, with one index at
+  the front, 5 MB lighter for the indexes it no longer has. Windows' reader reads the kept
+  file with every time right, and every one of its 108,000 pictures decodes as its own.
+- **Windows' own rewriting,** the route as first written: the hour in 5 s, and 107,980 of
+  its 108,000 pictures begin at another time than the working file says; seven last another
+  time; one is a place to start in one file and not in the other; the index is at the end.
+  It is the reader that shifts them: a fragmented file the writer closed comes back with
+  all but its first twenty pictures shifted, more the further in, 0.07 ms at ten minutes
+  and 0.23 ms at the hour. One a crash left comes back right.
+- **Torn eight ways,** a file ended by force and then cut, or given zeros, as a crash and a
+  power cut leave them: after its end, in the middle of the last fragment's index, of its
+  first picture, of its sound, from a picture's last byte on, a hole in the middle of the
+  file, a hole over an index. Recon keeps exactly what lies before the first lost byte, each
+  time. Windows' reader refuses two of the eight outright and takes zeros for pictures in
+  three: 342 pictures where 333 are whole.
+- **And a ninth, a file the writer closed.** A power cut just after Stop can leave a hole
+  in a file that still ends in the writer's own last box, with every box in it whole: here
+  4096 zeros in the middle of a file of 360 pictures. Proved, Recon keeps the 180 before the
+  hole. Windows' reader hands over all 360. Kept unproved, as the gate first kept a closed
+  file, 177 of the 360 are not their own pictures; so a file found at a start is proved
+  whether the writer closed it or not (3.6).
+- **Windows' software encoder,** which takes the small areas: two recordings, 1920x1080 and
+  200x120, ended by force by hand about eight seconds in, come back with 221 pictures each,
+  7.4 s, every one its own.
+- **Proving costs next to nothing:** the hour's samples in 0.4 s, none let go. None of them
+  ends in a zero byte, so letting go of a last sample that does costs a whole file nothing.
+- **Past four gigabytes** nothing changes: 5.03 GB written through the same route, read,
+  proved, rewritten and decoded, every picture its own. Its rewriting, ended by force at
+  twelve moments of its 3.6 s, left a file under the lasting name only when that file was
+  whole. Then, as at the next start, the working file was proved and the rewriting done once
+  more, 5.9 s in all: the first rewriting to the last byte.
+- **Only a file Recon opens can be put on the disk from outside.** The file Windows' writer
+  opens can be read meanwhile and not opened for writing, by Windows' own file object told
+  to share or not. Opened as the shell's stream under a sink of Recon's making, it can: 29
+  times in a minute, 9.6 ms each on average and 11.4 at the most, the recording none the
+  worse. The card's encoder comes along with every setting read back as told.
+- **That sink's own setting takes:** told a second a fragment at the least, it makes them
+  1.07 s at the longest, where it makes them 0.30 untold.
+- **A fault found on the way.** Through the sink of Recon's making, the working file's last
+  three thousand bytes were missing after Stop: the writer neither shuts down a sink it was
+  given nor closes its file. Done in order, the file is whole (3.6).
+- **Played.** In Edge, six kept files: two recovered after a kill, two from torn files, ten
+  minutes and the hour, each sought at three places, the hour at 30:00 and at its last
+  second, and played: the right picture each time, the colours their own. In Windows'
+  playback engine, the two recovered, the ten minutes, the hour and the five gigabytes: the
+  colours within 1 of 255. In Windows' editing engine a recovered file was cut at both
+  ends, joined to itself and written out: 3,374 pictures, each its own to one picture.
+- Not tried: a power cut; a disk filling while the rewriting runs; another disk than this
+  one, where the flush may take longer. And one check of S5.1's could not run at the end:
+  the still capture with a media library missing, because Windows handed over no copy of the
+  screen at that hour, to Recon or to PowerShell alike, as with a locked screen; nothing of
+  this step's. The older checks that need no screen were run again after the writer changed:
+  the thirteen sizes, 204 pass, and a file made and read back four ways.
+
 ---
 
 # Part 6: the steps
@@ -1564,7 +1652,7 @@ never shipped and never linked.
       a pass after Stop was tried and set aside (3.3, Part 5). Opened in Edge, in Windows'
       playback engine and in its editing engine. For a later hand, and holding nothing up: the
       player's and an editor's own windows, and another maker's card.
-- [ ] **S5.4 Gate: a recording that survives.** Through S5.3's exact pipeline, the same
+- [x] **S5.4 Gate: a recording that survives.** Through S5.3's exact pipeline, the same
       device, the hosted hardware encoder, the sound track, once with the writer making the
       fragmented file from the container type and once with the fragmented sink made directly
       and its settings on it. The boxes dumped. The process killed at 2, 10 and 60 s: pass is
@@ -1575,6 +1663,20 @@ never shipped and never linked.
       noise file past 4 GB. A tail of zeros. It ends with the Decisions entry of 3.6's four
       outcomes, taking S5.3's colour-tag finding as an input. Model: Fable 5.1, it decides
       what "kept" means.
+      **Built, run and closed on 2026-12-28; the design of 3.6 stands, with two of its parts
+      settled** (`project-os/Decisions.md`, 2026-12-28). `--video-survive <folder>` ends
+      recordings by force 2, 10 and 60 s in, by both ways of writing the fragments, and holds
+      what is left against what had been recorded: all but the last 0.1 to 0.6 s, every
+      picture its own, every click on its flash. It rewrites ten minutes, an hour and five
+      gigabytes, each sample held against the working file's to the last byte; ends the
+      rewriting by force at twelve moments; and tears a file nine ways. **The kept file is
+      written by Recon's own rewriter,** `host/src/video/kept.rs`: Windows' own moves an
+      hour's pictures in time, all but twenty of them, and takes zeros for pictures. **The
+      working file is one Recon opens itself,** so that it can be put on the disk every two
+      seconds. **A file found at a start is proved first,** one the writer closed too.
+      Broken on purpose, `--unproved` keeps the torn files without proving their
+      samples, and the checks turn red. What was found is in Part 5; the colours need
+      nothing more, both the stream and the container saying them since S5.1.
 - [ ] **S5.5 Gate: playing and the exact frame.** A throwaway page and the ranged address:
       the content policy; seek and play of a synthetic file over 1 GB, with sound; both
       processes' memory logged over ten minutes of scrubbing, growth between minute 2 and
@@ -1604,8 +1706,15 @@ never shipped and never linked.
       disk (the floor set by flag above the present free space). The recorded area is filled
       by the marker window, and afterwards every frame in the file is read back: a frame
       without the markers FAILS. Stop answering inside its limit with the writer blocked on
-      purpose. The display kept awake. (c) Quit and Windows shutting down during a recording;
-      recovery at the next start; thirty five-second recordings in one process with no crash
+      purpose. The display kept awake. The working file as 3.6 has it since S5.4: opened by
+      Recon, under a sink of its own making, put on the disk every two seconds through a second
+      handle, and at Stop its last bytes written, the sink shut down and the file closed, in
+      that order. Today `finish` stops at the first of the three that fails: on the one way
+      down the sink is shut and the file closed all the same, or the working file may stay
+      held and the recovery cannot have it [inference, proved here by an injected failure].
+      (c) Quit and Windows shutting down during a recording;
+      recovery at the next start, by `kept.rs`, every file found proved first, one the writer
+      closed too, and a recording with a pause in it among them; thirty five-second recordings in one process with no crash
       and memory flat from the fifth to the thirtieth; one two-hour recording, the longest he expects (C2), its size,
       its drift and its seconds from Stop to a closed file; the Windows N wording and the
       privacy refusal's wording. Host only, driven by flags. Model: Fable 5.1, high risk.

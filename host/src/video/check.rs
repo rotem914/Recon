@@ -30,18 +30,22 @@ use crate::capture::screen::WholeVirtualScreen;
 use crate::capture::CaptureSource;
 
 /// Every function this program takes from the late libraries, each of them called by one of
-/// the gate's runs: `--video-ground`, `--video-make` or `--video-read`.
+/// the gate's runs: `--video-ground`, `--video-make`, with `--direct` for the sink Recon makes
+/// itself, or `--video-read`.
 ///
 /// The list is held against the program's own late list both ways. A function linked late and
 /// not here is one no check calls: add its call to a check, then its name. A function here and
 /// not in the late list is the linker's fault the plan names (windows-rs issue 5442): it left
 /// the function out without a word, and the first call to it would end the program.
-const CALLED: [&str; 12] = [
+const CALLED: [&str; 15] = [
     "MFCreateAttributes",
     "MFCreateDXGIDeviceManager",
+    "MFCreateFMPEG4MediaSink",
+    "MFCreateMFByteStreamOnStream",
     "MFCreateMediaType",
     "MFCreateMemoryBuffer",
     "MFCreateSample",
+    "MFCreateSinkWriterFromMediaSink",
     "MFCreateSinkWriterFromURL",
     "MFCreateSourceReaderFromURL",
     "MFCreateVideoSampleAllocatorEx",
@@ -213,7 +217,7 @@ pub fn size(text: &str) -> Result<(u32, u32), String> {
 
 impl Wanted {
     /// Three seconds of an area through the way a recording goes, with nothing asked for.
-    fn plain(file: std::path::PathBuf, area: (u32, u32)) -> Wanted {
+    pub(super) fn plain(file: std::path::PathBuf, area: (u32, u32)) -> Wanted {
         Wanted {
             file,
             area,
@@ -233,7 +237,8 @@ impl Wanted {
     }
 
     /// From the command line: `--video-make <file> --size 1920x1080 --seconds 10 --noise
-    /// --still --fragmented --paced --software --steps 15-24 --fault shift`,
+    /// --still --fragmented --direct --fragment-seconds 1 --paced --software --steps 15-24
+    /// --fault shift`,
     /// everything after the file optional.
     pub fn from(file: String, value: impl Fn(&str) -> Option<String>) -> Result<Wanted, String> {
         let area = size(&value("--size").unwrap_or_else(|| "1920x1080".to_string()))?;
@@ -250,7 +255,20 @@ impl Wanted {
             seconds,
             noisy: has("--noise"),
             still: has("--still"),
-            container: if has("--fragmented") {
+            container: if has("--direct") {
+                Container::Direct {
+                    fragment: match value("--fragment-seconds") {
+                        None => None,
+                        Some(text) => Some(
+                            text.parse::<f64>()
+                                .map(|seconds| (seconds * 1e7) as u64)
+                                .map_err(|_| {
+                                    format!("a fragment's seconds are wanted, not {text}")
+                                })?,
+                        ),
+                    },
+                }
+            } else if has("--fragmented") {
                 Container::Fragmented
             } else {
                 Container::Ordinary
@@ -280,7 +298,7 @@ pub fn make(wanted: &Wanted) -> i32 {
     tally.code()
 }
 
-fn write(wanted: &Wanted, tally: &mut Tally) -> Result<(), String> {
+pub(super) fn write(wanted: &Wanted, tally: &mut Tally) -> Result<(), String> {
     let (width, height) = wanted.area;
     let shape = wanted.shape();
     let encoder = wanted.encoder.unwrap_or_else(|| Encoder::of(shape));
@@ -324,6 +342,8 @@ fn write(wanted: &Wanted, tally: &mut Tally) -> Result<(), String> {
     }
 
     let frames = wanted.seconds * shape.rate;
+    // Whoever means to end this program in the middle counts from this line (S5.4).
+    println!("feeding");
     let since = std::time::Instant::now();
     let mut painting = std::time::Duration::ZERO;
     let (mut latest, mut longest) = (0.0f64, 0.0f64);
@@ -601,7 +621,7 @@ pub fn sizes() -> i32 {
         for done in [
             write(&wanted, &mut tally),
             facts(&wanted, &mut tally),
-            hold(&wanted.file, Some(wanted.area), false, &mut tally),
+            hold(&wanted.file, Some(wanted.area), false, false, &mut tally),
         ] {
             if let Err(err) = done {
                 tally.check(false, &err);
@@ -634,16 +654,19 @@ pub fn boxes(file: &std::path::Path) -> i32 {
 /// and `still` says the source stood still for a while.
 pub fn read(file: &std::path::Path, area: Option<(u32, u32)>, still: bool) -> i32 {
     let mut tally = Tally::default();
-    if let Err(err) = hold(file, area, still, &mut tally) {
+    if let Err(err) = hold(file, area, still, false, &mut tally) {
         tally.check(false, &err);
     }
     tally.code()
 }
 
-fn hold(
+/// `recovered` is for a file whose end a crash chose: its sound may stop a little before its
+/// pictures or after them, so the last flash may have no click, or the last click no flash.
+pub(super) fn hold(
     file: &std::path::Path,
     area: Option<(u32, u32)>,
     still: bool,
+    recovered: bool,
     tally: &mut Tally,
 ) -> Result<(), String> {
     let walk = Walk::of(file)?;
@@ -779,7 +802,8 @@ fn hold(
     let most = judged.iter().max().copied().unwrap_or(0);
     let flashes_after = count.div_ceil(rate).saturating_sub(1);
     tally.check(
-        judged.len() as u32 == flashes_after,
+        judged.len() as u32 == flashes_after
+            || (recovered && (judged.len() as u32).abs_diff(flashes_after) == 1),
         &format!(
             "a click for every flash after the first: {} for {flashes_after}",
             judged.len()

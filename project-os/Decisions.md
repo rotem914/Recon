@@ -156,43 +156,9 @@ task touches. A line in _italics_ means part of that entry no longer holds.
 - 2026-12-27 · A recording's key frames are drawn at H.264's step 15, the last one the format leaves alone, so a still page no longer flickers; how finely is said in steps and never in Windows' quality of 1 to 100.
 - 2026-12-27 · An area too large for a file is shrunk by Recon's own shader before the card converts it; the card's own shrinking made small letters uneven and tinted.
 - 2026-12-27 · A recording is made light while it is recorded and never passed over again after Stop; its key frames are five seconds apart, in place of two, and its sound 96 kbit/s.
+- 2026-12-28 · A recording's kept file is written by Recon's own rewriter and, after a crash, proved sample by sample first; its working file is one Recon opens itself, so that it can be put on the disk every two seconds. Windows' own rewriting was set aside.
 
 ---
-
-## 2026-09-22 · A capture taken with Ctrl held reaches the page as any capture does, with the window left down
-
-### Context
-Rotem asked on 2026-09-22 that Ctrl held while clicking in capture mode copy the capture
-without Recon coming up. Every capture is copied today by the editor page's own copy, after
-the page has loaded it (the entry of 2026-09-16), and the host then shows the window. The
-selection is either the click on a lit area or the release that ends a drag, and the focus
-return target is remembered at the shortcut, before either is known.
-
-### Options
-1. The host publishes the captured pixels itself, with no page involved: the editor keeps
-   what it showed, but a second copy path beside the page's, and a failure only in the log.
-2. The page is told as for any capture, loads it and copies it with its own copy, and the
-   host only leaves out the show; a copy that fails brings the window up with NOT COPIED.
-3. Ctrl read at the button's press, or at the release that makes the selection.
-
-### Decision
-Option 2, and Ctrl read at the release, by the assistant, Rotem's to veto: `GetKeyState` in
-the overlay's `WM_LBUTTONUP`, for the click and the drag alike, recorded beside the outcome
-as the mouse's spot is. The capture joins the store and the timeline as every capture does.
-The return target is put back as it was before the shortcut, since no editor came up to be
-hidden again; left set, a later close of an editor opened from the tray would bring the
-capture's application forward, which review T4 ruled out. The capture's own target is set
-aside, and taken back when the editor comes up after all: a failed copy, or a capture made
-before the page listens, which is brought up as any capture since only the page copies. A
-target a hide spent while the overlay was up is not put back.
-
-### Consequences
-One copy path still: a change to the copy reaches this one. The page runs in a window that
-is hidden, minimized or behind, as it already does at startup and in the checks; a visible
-editor switches to the new capture without coming forward. A copy that fails is seen, at
-the price of the window taking the focus then. The round button's scrolling capture ignores
-Ctrl. Revisit if a hidden page is ever throttled into a late copy, or if Ctrl is wanted for
-something else at the selection.
 
 ## 2026-09-27 · Show Recon after a screenshot, unchecked, is the Ctrl capture's path for every capture, the scrolling one included
 
@@ -1098,3 +1064,65 @@ of two; the difference is one a magnifier shows. "Annotate this frame" decodes u
 and fifty pictures to reach its own. The card's encoder is a quarter busy on his whole screen,
 where it was an eighth. Rotem's ear on 96 kbit/s is owed when there is sound to hear, at S5.8.
 AV1 is the exit if a lighter file is ever worth some people not opening it.
+
+## 2026-12-28 · A recording's kept file is written by Recon's own rewriter, and proved sample by sample after a crash; its working file is one Recon opens itself
+
+### Context
+A recording is written in fragments, so that a crash leaves all but its last moments on disk,
+and written again at Stop as an ordinary file, which is what plays and seeks everywhere. The
+recording plan's 3.6 left four ways of doing the second writing to gate S5.4, and several
+things nobody had a source for. The gate ran on 2026-12-28. What it found:
+
+- Ended by force 2, 10 and 60 s into a recording, the file on disk holds all but the last 0.1
+  to 0.3 s, and it describes both of its streams from the start.
+- Windows' own rewriting, reader to writer with nothing decoded, the way Microsoft's sample
+  does it, moves the pictures in time: of an hour's 108,000, 107,980 begin at another moment
+  than the encoder gave them, up to 0.23 ms off as Windows' reader hands them over, seven
+  last another time, and the two files disagree on one place to start. Its index is at the
+  end of the file.
+- Handed a file with zeros where a power cut left them, Windows' reader either refuses it or
+  takes the zeros for pictures.
+- The file Windows' writer opens by itself cannot be opened a second time for writing, so
+  nothing outside the writer can have Windows put it on the disk.
+
+### Options
+For the kept file, the four of 3.6: Windows' rewriting; a rewriter of Recon's own; a file
+object of Recon's own under the writer; a sidecar with the streams' descriptions.
+For the working file: Windows' own file under the writer; or a file Recon opens, under a sink
+Recon makes, with the writer put around it.
+
+### Decision
+Recon's own rewriter, by the assistant on the gate's evidence, Rotem's to veto:
+`host/src/video/kept.rs`, written from the file format's specification and from no other
+project's code. It reads the fragments' indexes from the file's own bytes, writes one index
+at the front, and copies every sample byte for byte at the time the encoder gave it: an hour
+in 0.4 s, five gigabytes in 3.6 s. A file found at a start is proved first, sample by sample,
+whether the writer closed it or not, and kept up to the first sample that cannot be what its
+index says: the writer's last box says the file was closed, not that it reached the disk.
+Only at Stop, where this very run closed the file, is it kept as it is.
+
+The working file is Recon's own: the shell's file stream, under a fragmented sink Recon makes
+itself. That file can be opened a second time, and through the second handle Windows puts it
+on the disk every two seconds, in about 10 ms. It costs a fragment more at a kill, 0.4 to 0.6 s in
+place of 0.1 to 0.3, and three duties at Stop that the writer does not take: the file's last
+bytes written, the sink shut down, the file closed. Left undone, the last few thousand bytes
+of the file never reached it, which the gate caught.
+
+Windows' rewriting is set aside: it moves the times, leaves the index at the file's end, and
+rests on a reader that refuses a torn file or takes its zeros for pictures. A file object of
+Recon's own was not needed, the shell's doing what was wanted of it. The sidecar is not
+needed, a killed file describing its streams.
+
+### Consequences
+What "kept" means: the file under the lasting name is whole, on the disk before it got that
+name, and holds exactly the working file's samples. S5.7 builds the engine on
+`Container::Direct`, with the flush, and S5.9 does the naming and the deleting in 3.6's order.
+After a crash a recording comes back up to its last half second. After a power cut it should
+be the last two or three seconds; that was not tried, it needs the power cut, and it rests on
+Windows' word that what it was told to put on the disk is there. The proving rests on a
+recording having no gap in its times, which holds while a pause is taken out of the clocks
+(3.4); a pause that leaves a gap would end a recovered recording at its first pause. It cannot
+see a gap inside one piece of sound with whole samples after it. Recon now carries a writer
+of MP4 files of its own, some five hundred lines, which every later change to the file's
+shape has to keep: two tracks that start at zero and no pictures out of order are what it
+takes, and it refuses anything else in words. Verified on one disk and one card.

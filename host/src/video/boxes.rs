@@ -59,6 +59,9 @@ pub struct Track {
     pub samples: Vec<Sample>,
     pub pictures: Option<Pictures>,
     pub sound: Option<Sound>,
+    /// The box that describes the stream, `stsd`, whole: what a player needs before the first
+    /// sample, and what a file made from this one carries over as it is.
+    pub description: Vec<u8>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -66,7 +69,7 @@ pub struct Pictures {
     pub width: u16,
     pub height: u16,
     /// How many bytes hold each piece's length inside a picture.
-    length_bytes: usize,
+    pub(super) length_bytes: usize,
     pub stream: Option<Stream>,
     /// The colours as the container states them, beside what the stream states.
     pub container_colour: Option<Colour>,
@@ -168,6 +171,10 @@ pub struct Walk {
     pub fragments: usize,
     /// Where and why the reading stopped short of the file's end.
     pub cut: Option<String>,
+    /// How far the file read as whole boxes: its length, or where `cut` begins.
+    pub read_until: u64,
+    /// When the file says it was made, in seconds since 1904.
+    pub made: u64,
 }
 
 impl Walk {
@@ -496,6 +503,7 @@ fn walk<R: Read + Seek>(file: &mut R) -> Result<Walk, String> {
         }
         at += length;
     }
+    walk.read_until = at.min(end);
     for track in &mut walk.tracks {
         if let Some(pictures) = &mut track.pictures {
             pictures.order = order(file, &track.samples, pictures.length_bytes, end);
@@ -543,7 +551,12 @@ fn whole_index(body: &[u8], walk: &mut Walk, usual: &mut Vec<Usual>) -> Option<(
     let mut rest = Bytes(body);
     while let Some((kind, _, inside)) = rest.inner() {
         match kind {
-            b"mvhd" => walk.ticks = ticks(inside)?,
+            b"mvhd" => {
+                walk.ticks = ticks(inside)?;
+                let mut b = Bytes(inside);
+                let (version, _) = b.version()?;
+                walk.made = b.number(if version == 1 { 8 } else { 4 })?;
+            }
             b"trak" => walk.tracks.push(track(inside)?),
             b"mvex" => {
                 let mut extended = Bytes(inside);
@@ -591,7 +604,11 @@ fn track(body: &[u8]) -> Option<Track> {
         _ => Kind::Other,
     };
     let table = child(child(media, b"minf")?, b"stbl")?;
-    let mut entries = Bytes(child(table, b"stsd")?);
+    let described = child(table, b"stsd")?;
+    let mut description = (described.len() as u32 + 8).to_be_bytes().to_vec();
+    description.extend(b"stsd");
+    description.extend(described);
+    let mut entries = Bytes(described);
     entries.take(8)?;
     let (mut pictures, mut sound) = (None, None);
     match entries.inner() {
@@ -607,6 +624,7 @@ fn track(body: &[u8]) -> Option<Track> {
         samples: samples(table)?,
         pictures,
         sound,
+        description,
     })
 }
 
@@ -1106,7 +1124,7 @@ fn order<R: Read + Seek>(file: &mut R, samples: &[Sample], length_bytes: usize, 
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use std::io::Cursor;
 
@@ -1307,7 +1325,8 @@ mod tests {
     }
 
     /// The same three pictures, two in the first piece and one in the second.
-    fn fragmented() -> Vec<u8> {
+    /// A file in two fragments, three pictures in all. `kept.rs` tears it too.
+    pub(in crate::video) fn fragmented() -> Vec<u8> {
         let table = [
             picture_description(),
             boxed(b"stts", &figures(&[0, 0])),

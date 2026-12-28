@@ -11,12 +11,14 @@ pub mod frames;
 pub mod frames_check;
 pub mod imports;
 mod judge;
+pub mod kept;
 pub mod media;
 pub mod path;
 pub mod reader;
 pub mod record_check;
 pub mod screen_check;
 mod shrink;
+pub mod survive_check;
 pub mod synthetic;
 
 /// How many pictures a second a file holds, at every moment of it (the plan's 3.4), but for the

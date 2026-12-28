@@ -558,6 +558,20 @@ fn main() {
                 }
             });
         }
+        if let Some(folder) = arg_value("--video-survive") {
+            std::process::exit(video::survive_check::run(&video::survive_check::Asked {
+                folder: folder.into(),
+                only: arg_value("--only"),
+                unproved: std::env::args().any(|a| a == "--unproved"),
+            }));
+        }
+        if let (Some(working), Some(kept)) = (arg_value("--video-keep"), arg_value("--into")) {
+            std::process::exit(video::survive_check::keep(
+                std::path::Path::new(&working),
+                std::path::Path::new(&kept),
+                std::env::args().any(|a| a == "--at-stop"),
+            ));
+        }
         if std::env::args().any(|a| a == "--video-sizes") {
             std::process::exit(video::check::sizes());
         }

@@ -26,8 +26,11 @@ use windows::Win32::Graphics::Dxgi::Common::{
 use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIAdapter, IDXGIFactory1};
 use windows::Win32::Graphics::Gdi::HMONITOR;
 use windows::Win32::Media::MediaFoundation::*;
-use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::System::Com::{
+    CoTaskMemFree, STGM_CREATE, STGM_READWRITE, STGM_SHARE_DENY_NONE,
+};
 use windows::Win32::System::Variant::{VARIANT, VT_BOOL, VT_UI4, VT_UI8};
+use windows::Win32::UI::Shell::SHCreateStreamOnFileEx;
 
 use super::colour::Nv12;
 use super::media::Media;
@@ -707,6 +710,11 @@ pub enum Container {
     Ordinary,
     /// In pieces that each carry their own index: the working file of the plan's 3.6.
     Fragmented,
+    /// The same, written by a sink Recon makes itself, over a file Recon opens itself, with
+    /// the writer put around it. The file can then be opened a second time, which is what it
+    /// takes to have Windows put it on the disk while it is written, and the sink can be told
+    /// how long a fragment is at the least, in ten-millionths of a second (S5.4).
+    Direct { fragment: Option<u64> },
 }
 
 /// Which encoder compresses the pictures.
@@ -739,6 +747,8 @@ pub struct Writer<'m> {
     shape: Shape,
     pictures: u32,
     sound: u32,
+    /// The sink Recon made itself and the file under it, which are Recon's to close.
+    own: Option<(IMFMediaSink, IMFByteStream)>,
     _media: PhantomData<&'m Media>,
 }
 
@@ -764,21 +774,64 @@ impl<'m> Writer<'m> {
             }
             how.SetUINT32(&MF_LOW_LATENCY, 0)
                 .step("the writer told to take its time")?;
-            how.SetGUID(
-                &MF_TRANSCODE_CONTAINERTYPE,
-                &match container {
-                    Container::Ordinary => MFTranscodeContainerType_MPEG4,
-                    Container::Fragmented => MFTranscodeContainerType_FMPEG4,
-                },
-            )
-            .step("the writer told the file's kind")?;
             let name = HSTRING::from(file);
-            let writer = MFCreateSinkWriterFromURL(PCWSTR(name.as_ptr()), None, &how)
-                .step(&format!("{} opened for writing", file.display()))?;
-
-            let pictures = writer
-                .AddStream(&encoded_kind(shape)?)
-                .step("the pictures' track")?;
+            let opened = format!("{} opened for writing", file.display());
+            let mut own = None;
+            let (writer, tracks) = match container {
+                Container::Direct { fragment } => {
+                    // Windows' own file for a writer cannot be opened a second time for writing,
+                    // whatever it is told (measured on 2026-12-28). The shell's can.
+                    let shared = SHCreateStreamOnFileEx(
+                        PCWSTR(name.as_ptr()),
+                        (STGM_CREATE | STGM_READWRITE | STGM_SHARE_DENY_NONE).0,
+                        // An ordinary file.
+                        0x80,
+                        true,
+                        None,
+                    )
+                    .step(&opened)?;
+                    let bytes = MFCreateMFByteStreamOnStream(&shared)
+                        .step("the file handed to Windows' media parts")?;
+                    let sink = MFCreateFMPEG4MediaSink(
+                        &bytes,
+                        &encoded_kind(shape)?,
+                        &encoded_sound_kind()?,
+                    )
+                    .step("the sink made")?;
+                    if let Some(fragment) = fragment {
+                        sink.cast::<IMFAttributes>()
+                            .and_then(|its| {
+                                its.SetUINT64(&MF_MPEG4SINK_MIN_FRAGMENT_DURATION, fragment)
+                            })
+                            .step("the sink told how long a fragment is")?;
+                    }
+                    let writer = MFCreateSinkWriterFromMediaSink(&sink, &how)
+                        .step("the writer put around the sink")?;
+                    own = Some((sink, bytes));
+                    // The sink's own two, in the order it was given them.
+                    (writer, Some((0, 1)))
+                }
+                _ => {
+                    how.SetGUID(
+                        &MF_TRANSCODE_CONTAINERTYPE,
+                        &if container == Container::Ordinary {
+                            MFTranscodeContainerType_MPEG4
+                        } else {
+                            MFTranscodeContainerType_FMPEG4
+                        },
+                    )
+                    .step("the writer told the file's kind")?;
+                    let writer = MFCreateSinkWriterFromURL(PCWSTR(name.as_ptr()), None, &how)
+                        .step(&opened)?;
+                    (writer, None)
+                }
+            };
+            let pictures = match tracks {
+                Some((pictures, _)) => pictures,
+                None => writer
+                    .AddStream(&encoded_kind(shape)?)
+                    .step("the pictures' track")?,
+            };
             writer
                 .SetInputMediaType(
                     pictures,
@@ -786,9 +839,12 @@ impl<'m> Writer<'m> {
                     &encoder_settings(steps, shape.rate, encoder)?,
                 )
                 .step("an encoder found for the pictures")?;
-            let sound = writer
-                .AddStream(&encoded_sound_kind()?)
-                .step("the sound's track")?;
+            let sound = match tracks {
+                Some((_, sound)) => sound,
+                None => writer
+                    .AddStream(&encoded_sound_kind()?)
+                    .step("the sound's track")?,
+            };
             writer
                 .SetInputMediaType(sound, &sound_kind()?, None)
                 .step("an encoder found for the sound")?;
@@ -798,6 +854,7 @@ impl<'m> Writer<'m> {
                 shape,
                 pictures,
                 sound,
+                own,
                 _media: PhantomData,
             })
         }
@@ -935,12 +992,27 @@ impl<'m> Writer<'m> {
     }
 
     /// Closes the file. Until this returns, an ordinary file cannot be played.
+    ///
+    /// A sink Recon made itself is Recon's to shut down, once the writer is let go, and the
+    /// file under it Recon's to close: the writer does neither (Microsoft's page on
+    /// `MFCreateSinkWriterFromMediaSink`). Left undone, the file's last few thousand bytes
+    /// never reached it (measured on 2026-12-28).
     pub fn finish(self) -> Result<(), String> {
-        unsafe { self.writer.Finalize() }.step("the file closed")
+        let Writer { writer, own, .. } = self;
+        unsafe { writer.Finalize() }.step("the file closed")?;
+        drop(writer);
+        if let Some((sink, bytes)) = own {
+            unsafe {
+                bytes.Flush().step("the file's last bytes written")?;
+                sink.Shutdown().step("the sink shut down")?;
+                bytes.Close().step("the file let go")?;
+            }
+        }
+        Ok(())
     }
 }
 
-fn attributes(room: u32) -> Result<IMFAttributes, String> {
+pub(super) fn attributes(room: u32) -> Result<IMFAttributes, String> {
     let mut made = None;
     unsafe { MFCreateAttributes(&mut made, room) }.step("a list of attributes")?;
     made.ok_or_else(|| "Windows gave no list of attributes".to_string())
