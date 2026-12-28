@@ -297,6 +297,17 @@ impl<'c> Device<'c> {
             .map_err(refused("the device Windows uses for calls"))
     }
 
+    /// Windows' own name for the device, the same for as long as it is plugged in: by it a
+    /// listener tells when another device has taken this one's place.
+    pub fn id(&self) -> Option<String> {
+        unsafe {
+            let raw = self.device.GetId().ok()?;
+            let id = raw.to_string().ok();
+            CoTaskMemFree(Some(raw.0 as *const _));
+            id
+        }
+    }
+
     /// One of its ways of being used.
     pub(super) fn activate<T: Interface>(&self) -> Result<T, Refused> {
         unsafe { self.device.Activate(CLSCTX_ALL, None) }.map_err(refused(&self.name))

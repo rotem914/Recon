@@ -577,6 +577,14 @@ fn main() {
                 folder, arg_value,
             )));
         }
+        if let Some(folder) = arg_value("--video-engine-child") {
+            std::process::exit(video::engine_check::child(std::path::Path::new(&folder)));
+        }
+        if let Some(folder) = arg_value("--video-engine") {
+            std::process::exit(video::engine_check::run(&video::engine_check::Asked::from(
+                folder, arg_value,
+            )));
+        }
         if std::env::args().any(|a| a == "--video-sound") {
             std::process::exit(video::sound_check::run(video::sound_check::Asked::from(
                 arg_value,

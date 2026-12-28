@@ -209,6 +209,35 @@ impl Working {
         Ok(self)
     }
 
+    /// The file with its end taken off: every sample that ends after `at`, in ten-millionths
+    /// of a second, is let go. For a recording that a lock ended: the notice of a lock comes
+    /// after the lock, so the last moments are not trusted (the plan's 3.2). A sample that
+    /// ends exactly there stays: `at` is itself a picture's end rounded down to a
+    /// ten-millionth, so one more is allowed.
+    pub fn cut(mut self, at: i64) -> Working {
+        let at = at.max(0) as u128 + 1;
+        for track in &mut self.tracks {
+            let ticks = u128::from(track.ticks.max(1));
+            let whole = track
+                .samples
+                .iter()
+                .take_while(|sample| {
+                    (u128::from(sample.time) + u128::from(sample.lasts)) * 10_000_000 <= at * ticks
+                })
+                .count();
+            track.samples.truncate(whole);
+        }
+        self
+    }
+
+    /// How many pictures it holds.
+    pub fn pictures(&self) -> usize {
+        self.tracks
+            .iter()
+            .find(|track| track.kind == Kind::Pictures)
+            .map_or(0, |track| track.samples.len())
+    }
+
     /// Writes the kept file, and has Windows put it on the disk before this returns. It is
     /// for the caller to give it its lasting name, and only after that to let the working file
     /// go: a file half written under the lasting name would look whole.
@@ -650,6 +679,37 @@ mod tests {
             std::fs::read(&again).expect("read"),
             std::fs::read(&kept).expect("read")
         );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// A recording that a lock ended loses its end: every picture that ends after the cut,
+    /// and none that ends exactly on it.
+    #[test]
+    fn a_file_cut_back_keeps_the_pictures_that_end_by_then_and_no_other() {
+        let dir = scratch("cut");
+        let (working, kept) = (dir.join("recording.part.mp4"), dir.join("recording.mp4"));
+        std::fs::write(&working, fragmented()).expect("written");
+        let all = samples(&working);
+        let ticks = Walk::of(&working).expect("read").tracks[0].ticks;
+        // In ten-millionths of a second, rounded down as the recorder's own figure is.
+        let ends =
+            |n: usize| ((all[n].0 + u64::from(all[n].1)) * 10_000_000 / u64::from(ticks)) as i64;
+        for (at, left) in [
+            (i64::MAX / 2, 3),
+            (ends(2), 3),
+            (ends(2) - 2, 2),
+            (ends(1), 2),
+            (ends(0), 1),
+            (ends(0) - 2, 0),
+            (-5, 0),
+        ] {
+            let cut = Working::open(&working).expect("opened").cut(at);
+            assert_eq!(cut.pictures(), left, "cut at {at}");
+            if left > 0 {
+                cut.keep(&working, &kept).expect("kept");
+                assert_eq!(samples(&kept), all[..left], "cut at {at}");
+            }
+        }
         let _ = std::fs::remove_dir_all(dir);
     }
 

@@ -7,12 +7,16 @@
 pub mod boxes;
 pub mod check;
 pub mod colour;
+pub mod engine;
+pub mod engine_check;
 pub mod frames;
 pub mod frames_check;
 pub mod imports;
 mod judge;
 pub mod kept;
+pub mod listen;
 pub mod media;
+pub mod mix;
 pub mod path;
 pub mod play_check;
 pub mod reader;
@@ -25,6 +29,7 @@ pub mod sound_check;
 pub mod still;
 pub mod survive_check;
 pub mod synthetic;
+mod watch;
 
 /// How many pictures a second a file holds, at every moment of it (the plan's 3.4), but for the
 /// few sizes that would ask too much of a player at that rate (`path::Shape`).

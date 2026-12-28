@@ -7,6 +7,7 @@
 //! simply replaces the one before.
 
 use std::marker::PhantomData;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
@@ -160,6 +161,19 @@ struct Shared {
     area: ImageRect,
     /// The gate's instrument: every arrival. The product keeps the newest picture and no list.
     log: Mutex<Vec<Arrival>>,
+    /// Whether the list is kept. A recording runs for hours and keeps none (`Frames::quiet`).
+    listed: AtomicBool,
+    /// How many frames have come, listed or not.
+    come: AtomicUsize,
+    /// Set from outside when the recording is over: nothing more is taken from the screen,
+    /// whatever else is still being closed (the plan's 3.6, "one way down").
+    over: Arc<AtomicBool>,
+    /// Frames let go unseen, for a check that needs a display that delivers none.
+    withheld: AtomicBool,
+    /// Windows closed what was being captured.
+    closed: Arc<AtomicBool>,
+    /// A frame came that no longer holds the area: the display changed under the capture.
+    misfit: AtomicBool,
 }
 
 // Windows calls the handler on a thread of its own. The card is shared between threads on
@@ -170,6 +184,9 @@ unsafe impl Sync for Shared {}
 impl Shared {
     /// The three things a handler may do: take the frame, copy the area, let the frame go.
     fn take(&self, frame: &Direct3D11CaptureFrame, at: i64) -> windows::core::Result<()> {
+        if self.over.load(Ordering::SeqCst) || self.withheld.load(Ordering::SeqCst) {
+            return frame.Close();
+        }
         let stamp = frame.SystemRelativeTime()?.Duration;
         let size = frame.ContentSize()?;
         let (right, bottom) = (
@@ -204,15 +221,21 @@ impl Shared {
                 );
             }
         }
-        if let Ok(mut log) = self.log.lock() {
-            log.push(Arrival {
-                at,
-                stamp,
-                width: size.Width,
-                height: size.Height,
-                copied,
-            });
+        if !copied {
+            self.misfit.store(true, Ordering::SeqCst);
         }
+        if self.listed.load(Ordering::SeqCst) {
+            if let Ok(mut log) = self.log.lock() {
+                log.push(Arrival {
+                    at,
+                    stamp,
+                    width: size.Width,
+                    height: size.Height,
+                    copied,
+                });
+            }
+        }
+        self.come.fetch_add(1, Ordering::SeqCst);
         frame.Close()
     }
 }
@@ -224,6 +247,9 @@ pub struct Frames<'m> {
     session: GraphicsCaptureSession,
     pool: Direct3D11CaptureFramePool,
     token: i64,
+    /// What is captured, and its handler for being closed.
+    item: GraphicsCaptureItem,
+    closing: i64,
     shared: Arc<Shared>,
     staging: ID3D11Texture2D,
     pub border: BorderSaid,
@@ -358,7 +384,24 @@ impl<'m> Frames<'m> {
                 latest: latest.ok_or("the card gave no texture")?,
                 area: area.inside,
                 log: Mutex::new(Vec::new()),
+                listed: AtomicBool::new(true),
+                come: AtomicUsize::new(0),
+                over: Arc::new(AtomicBool::new(false)),
+                withheld: AtomicBool::new(false),
+                closed: Arc::new(AtomicBool::new(false)),
+                misfit: AtomicBool::new(false),
             });
+            // Only a flag is set: nothing is freed inside this handler (3.2).
+            let closing = {
+                let closed = shared.closed.clone();
+                item.Closed(
+                    &TypedEventHandler::<GraphicsCaptureItem, IInspectable>::new(move |_, _| {
+                        closed.store(true, Ordering::SeqCst);
+                        Ok(())
+                    }),
+                )
+                .step("the handler for the capture being closed")?
+            };
 
             let handler = {
                 let shared = shared.clone();
@@ -376,6 +419,8 @@ impl<'m> Frames<'m> {
                 session,
                 pool,
                 token,
+                item,
+                closing,
                 shared,
                 staging: staging.ok_or("the card gave no texture")?,
                 border,
@@ -399,8 +444,36 @@ impl<'m> Frames<'m> {
     /// The area's newest picture, on the card, and how many have come so far: the same count
     /// twice means that nothing new has.
     pub(super) fn newest(&self) -> (&ID3D11Texture2D, usize) {
-        let come = self.shared.log.lock().map_or(0, |log| log.len());
-        (&self.shared.latest, come)
+        (&self.shared.latest, self.shared.come.load(Ordering::SeqCst))
+    }
+
+    /// Keeps no list of arrivals from here on: a recording, which may run for hours.
+    pub(super) fn quiet(&self) {
+        self.shared.listed.store(false, Ordering::SeqCst);
+    }
+
+    /// The flag that ends the taking: once set, from any thread, no frame is copied again.
+    pub(super) fn over(&self) -> Arc<AtomicBool> {
+        self.shared.over.clone()
+    }
+
+    /// Lets frames go unseen, or stops doing so. Only a check asks.
+    pub(super) fn withhold(&self, withheld: bool) {
+        self.shared.withheld.store(withheld, Ordering::SeqCst);
+    }
+
+    /// Whether Windows closed what was being captured. `on_purpose` says so without Windows
+    /// having done it, for a check.
+    pub(super) fn closed(&self, on_purpose: bool) -> bool {
+        if on_purpose {
+            self.shared.closed.store(true, Ordering::SeqCst);
+        }
+        self.shared.closed.load(Ordering::SeqCst)
+    }
+
+    /// Whether a frame came that no longer held the area.
+    pub(super) fn misfit(&self) -> bool {
+        self.shared.misfit.load(Ordering::SeqCst)
     }
 
     /// The area's newest picture, read back from the card: four bytes a pixel, blue, green,
@@ -433,6 +506,7 @@ impl Drop for Frames<'_> {
     fn drop(&mut self) {
         let _ = self.session.Close();
         let _ = self.pool.RemoveFrameArrived(self.token);
+        let _ = self.item.RemoveClosed(self.closing);
         let _ = self.pool.Close();
     }
 }

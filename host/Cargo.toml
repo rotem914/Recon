@@ -39,6 +39,11 @@ stage0-checks = [
     "windows/Win32_Media_Audio_Endpoints",
     "windows/Win32_UI_Shell_PropertiesSystem",
     "windows/Win32_Devices_FunctionDiscovery",
+    # The recorder (S5.7): the notices of a lock, of sleep and of a shutdown, and the request
+    # that the display stay on.
+    "windows/Win32_System_RemoteDesktop",
+    "windows/Win32_System_Power",
+    "windows/Win32_System_Shutdown",
 ]
 # Rotem's own builds only, never the public release: the editor window loads the unpacked
 # browser extensions in the folder `RECON_PRODUCT_EXTENSIONS` names, his inspector. A way to

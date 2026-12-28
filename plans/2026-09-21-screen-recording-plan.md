@@ -85,7 +85,8 @@ host, a tall display; part 6 says for each what stands in.
 5. Stop on the bar ends it, and so does the capture shortcut pressed again, if C13 says so.
    Escape belongs to the application being recorded the whole time: Recon never listens for
    it once the area is chosen, because a walkthrough of an interface presses Escape to close
-   that interface's menus. X on the bar throws the recording away (C7).
+   that interface's menus. X on the bar throws the recording away for good, after one
+   question (C7).
 6. Recon comes forward with the recording on the timeline like a capture, its thumbnail
    carrying its length. After a short "finishing" state it is ready to play in the window
    where a picture would be: play and pause, a line of its whole length to move along, and
@@ -265,16 +266,16 @@ named over it.
 
 | # | The call | Recommended |
 |---|---|---|
-| C5 | **The microphone is pulled out mid-recording.** The picture and the computer's sound carry on, the bar says the microphone is gone, and his voice rejoins if it comes back; or the recording ends at once with what it has and says why. | It carries on. A silent stretch is a smaller loss than a walkthrough cut short. |
-| C6 | **A lock, or the display arrangement changing, mid-recording.** The recording ends at once; or it pauses and he resumes it by hand. Both are moments when the wrong picture can land in the file [source], so carrying on is not offered. | It ends. Pausing leaves a recording open across a locked screen. |
-| C7 | **Throwing a recording away.** A button on the bar. The recording goes to Recon's trash with no question and Ctrl+Z or the trash brings it back; or it is gone for good and that is why it asks once first. | To the trash, no question. It matches "no confirmation" in the capture flow and keeps it inside undo. |
-| C8 | **A recording recovered after a crash.** It simply appears on the timeline at the next start, marked as recovered; or Recon asks first. | It appears, marked. |
+| C5 | **The microphone is pulled out mid-recording.** Answered by Rotem on 2026-12-28, in his words "carry on and notify": the picture and the computer's sound carry on, he is told the microphone is gone, and his voice rejoins if it comes back. The bar says so. Whether he is told in a second way as well, one he cannot miss, is put to him when the bar is built, S5.11. | Decided: it carries on, and he is told. |
+| C6 | **A lock, or the display arrangement changing, mid-recording.** Answered by Rotem on 2026-12-28: the recording ends at once, with what it has. Both are moments when the wrong picture can land in the file [source], so carrying on was not offered. | Decided: it ends. |
+| C7 | **Throwing a recording away.** A button on the bar. Answered by Rotem on 2026-12-28, the other way from the plan's recommendation: the recording is gone for good, and that is why Recon asks once first. So it is the one act of the recorder that Ctrl+Z does not take back (3.7). What the recording does while the question stands, and the question kept out of the picture as the bar is, are S5.11's to settle. | Decided: gone for good, asked once. The plan had recommended the trash. |
+| C8 | **A recording recovered after a crash.** Answered by Rotem on 2026-12-28: it simply appears on the timeline at the next start, marked as recovered, and Recon asks nothing. | Decided: it appears, marked. |
 
 **Wanted before the sound, S5.8**
 
 | # | The call | Recommended |
 |---|---|---|
-| C29 | **The computer's sound and the speakers' volume.** Found at S5.6: what Recon records of the computer's sound is as loud as Windows' volume lets it be. With his speakers at 22%, as he had them on 2026-12-28, a video's sound or a notification lands in the recording about a fourteenth as loud as it was made, beside his voice at full. Recon undoes the volume, so it is recorded as loud as it was made, wherever the speakers stand; or it is recorded as he hears it, quiet when they are turned down. | As it was made. The speakers' volume is for his ears in the room, and whoever watches has their own. |
+| C29 | **The computer's sound and the speakers' volume.** Found at S5.6: what Recon records of the computer's sound is as loud as Windows' volume lets it be. With his speakers at 22%, as he had them on 2026-12-28, a video's sound or a notification lands in the recording about a fourteenth as loud as it was made, beside his voice at full. Answered by Rotem on 2026-12-29: as it was made. Recon undoes the volume, so the computer's sound is recorded as loud as it was made, wherever the speakers stand. | Decided: as it was made. |
 
 **Wanted before the interface, S5.11**
 
@@ -430,6 +431,16 @@ Windows.Graphics.Capture, per display.
   cut back by a stated few hundred milliseconds rather than trusted. Sleep and a display
   powering off are [untested] and are treated the same way. Recon asks Windows to keep the
   display on while a recording runs [inference, checked in S5.7].
+  **As S5.7 built it:** Windows tells windows and not programs, so the recorder has one
+  window nobody sees, on a thread of its own, and every one of these reaches it there
+  (`host/src/video/watch.rs`). A session taken off the screen, as a second user or a remote
+  connection takes it, counts as a lock. A changed display is told twice over, by Windows'
+  notice and by a frame that no longer holds the area. The cut for a lock is half a second,
+  fifteen pictures to the picture, and where it falls is written beside the working file
+  before the file is closed, so a recovery at a later start cuts there too. The request
+  that the display stay on is made at the release and withdrawn at the end; on this machine
+  something else was asking for the same at the time, so Windows' own figure could not show
+  the recorder's part apart from it (Part 5).
 - **What it cannot see, said in the README:** the consent prompt's secure desktop, true
   exclusive-fullscreen games, protected video (black, with no warning). Inside a remote
   desktop session frames arrive at forty to fifty a second [source]. And one side effect:
@@ -591,7 +602,18 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
   balloon to the raw clock value [source].
 - The first frame can take seconds to arrive. After three seconds with none, the recording
   stops and says the display is delivering no frames, as ZoomIt does for a remote session or
-  a virtual machine [source], rather than writing an empty file.
+  a virtual machine [source], rather than writing an empty file. S5.7 proved both ends of
+  it with frames withheld on purpose: one that comes two seconds late fills the file back
+  to the release, sixty-one pictures of it, and none at all ends the recording after 3.02 s
+  with no file left.
+- **A recorder that finds its clock five seconds past the picture it owes ends the
+  recording there,** and does not fill the stretch with one picture: the computer slept
+  with no notice, or the program was held. Shorter than that, it hands over the pictures
+  it missed, all of them the newest, so the file's time stays the clock's. New at S5.7.
+- **A frame comes when anything on the display changes, not only in the area.** On a
+  screen in use one comes at every tick, so nearly every picture is converted anew even
+  where the area stands still; it costs two milliseconds a picture, and a picture that
+  repeats the last is next to nothing in the file. Found at S5.7.
 - **Pause** (C1): the paused span is taken out of both clocks, sound packets stamped inside it
   are dropped, and the sound mixer's expected position is moved on purpose, so the jump is
   not mistaken for drift.
@@ -635,6 +657,15 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
   the computer's sound gives no packet at all, and with silence kept playing it gives one
   every ten milliseconds. So keeping a silent stream playing does make loopback steady;
   OBS does not do it and Chromium does it for another reason, and nothing rests on it.
+  **As S5.8 began to build it** (`host/src/video/mix.rs`, `listen.rs`): each source has a
+  thread of its own that hands its packets on with their stamps, and the recorder lays
+  them at every tick and hands the writer the sum as far as a tenth of a second behind the
+  clock, never past the pictures. A source is laid by its own count of samples, one packet
+  after the other, so a stamp that wobbles makes no seam; the stamps are what the count is
+  held against. Sound is kept from the release, before the first picture has come, and at
+  the end both tracks stop together: within one picture of each other in every file the
+  recorder's check makes, after Stop, after a pause, after every failure and after a
+  lock's cut.
 - A packet flagged with a timestamp error, or stamped more than about half a second from now,
   is stamped now minus its length instead [source: Chromium]. A packet flagged silent is
   written as zeros. No capture thread waits without a timeout, or Stop hangs during silence.
@@ -695,8 +726,9 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
   recorded whole on his output, and on a second output as loud as before the mute. So muted
   speakers do not give a silent file, and speakers turned down give a quiet one beside a
   voice at full. On the second output Windows' own figure for the volume, 1.9 dB, is exactly
-  what the recording lost, so the volume can be undone to the decibel; whether Recon undoes
-  it is C29. Whatever an output's own processing does to the sound is in the recording
+  what the recording lost, so the volume can be undone to the decibel; and Recon undoes it,
+  his answer to C29 on 2026-12-29: the computer's sound is recorded as loud as it was
+  made. Whatever an output's own processing does to the sound is in the recording
   too: the second output brings its sound up over some seconds after a long rest.
 
 ## 3.6 The file, and surviving a crash
@@ -757,7 +789,9 @@ conventional copy and stays clear of it.
   closed comes back with its times shifted, all but the first twenty pictures; one a crash
   left comes back right; and zeros come back as pictures.
 - The writer's buffers do not die with the process beyond a fragment or two: a kill costs 0.1
-  to 0.3 s with Windows' own file, 0.4 to 0.6 with Recon's.
+  to 0.3 s with Windows' own file, 0.4 to 0.6 with Recon's. With the sound in, S5.8, it is
+  about 0.8 s, one fragment more: the sound runs a tenth of a second behind the pictures,
+  and a fragment needs both.
 - The fragmented sink made directly takes the card's encoder and every setting, and its own:
   told a second a fragment, it makes them so. Untold, it makes three a second.
 - A fragmented file of 5 GB is written, read and rewritten like any other.
@@ -781,12 +815,25 @@ which costs a second full copy and has an open report of files with no data. And
 at S5.4: a sink Recon makes itself is Recon's to shut down, after the writer is let go, and
 the file under it Recon's to close. The writer does neither [source: Microsoft's page on
 `MFCreateSinkWriterFromMediaSink`], and left undone the file's last few thousand bytes never
-reached it. The writer is
-made with its async callback, so closing completes by callback with a watchdog beside it.
+reached it. S5.7 found the other half: when the writer refuses to close and the sink is not
+shut down after it, the working file stays held and the next start cannot have it; so the
+sink is shut down and the file let go whatever fails before them. The writer was to be
+made with its async callback, so that closing completes by callback with a watchdog beside
+it. As built, no callback is needed: the file is closed on the recorder's own thread, and
+whoever asked waits for it five seconds at the most (below).
 
 **Stop always answers.** Closing the file runs on a worker with a stated limit, five seconds
 to begin with. After the limit the working file is left for recovery and Recon says so. In
 ShareX a dead encoder leaves Stop doing nothing, and that report was closed unfixed.
+**As S5.7 built it** (`host/src/video/engine.rs`, `project-os/Decisions.md` 2026-12-29): the
+worker is the recorder's own thread, and the limit is whoever asked, waiting. The two agree
+under one lock on who had the last word, so a file that closed in the instant the wait ran
+out is not also given up. Given up, nothing more is taken from the screen, the working file
+is left, and no recording begins until the hanging one lets go, which in practice is the
+next start. When the file does close, whoever asked is answered at once, the copying into
+the kept file starts on a thread of its own, and only then are the capture and the card
+let go: a hang there costs neither the recording nor its answer. Stop answers in about 40
+ms; with the writer hung on purpose, in 5.00 s.
 
 **Shutting down.** A sign-out or a Windows Update restart is far likelier than a power cut.
 Windows gives a few seconds: Recon asks it to wait, stops, closes the working file, skips the
@@ -794,15 +841,24 @@ rewrite, and leaves recovery to the next start. The request to wait must be made
 thread that owns the window [source], which Tauri owns, so S5.7 decides where that message is
 caught. Quit from the tray during a recording does a full Stop first; today Quit exits within
 a second and a half and would leave a broken file.
+**Decided at S5.7:** the message is caught in the recorder's own window (3.2), which is
+asked about a shutdown like every other window of the program. It asks Windows to wait,
+has the recording closed inside three seconds, and only then says yes; the editor's window
+and Tauri's thread are not touched. Sent that message by the check, it said yes 41 ms
+later with the file closed. A real shutdown or sign-out during a recording was not tried.
 
 **The disk.** The writer's documentation does not say which call fails when the disk fills,
 so Recon does not wait to find out: it watches free space and stops cleanly above a floor
-that still leaves room to close the file and rewrite it.
+that still leaves room to close the file and rewrite it. The floor, as S5.7 built it: the
+recording's own length, since keeping it takes a second copy, and 512 MB more, looked at
+once a second. With less than 512 MB free no recording begins.
 
 **One way down.** Every failure, a lost device, a closed capture, a display change, sleep, a
 lock, an HDR change, an encoder error, goes through one routine: stop feeding, close the file
 if that works inside the limit, otherwise leave the working file for recovery, and say what
-happened in plain words.
+happened in plain words. Built at S5.7 as `end`, and every one of them proved to go through
+it (Part 5). A folder takes one recording: one that already holds a kept recording, or a
+working file left unfinished, is refused, so a recording is never written over.
 
 ## 3.7 The recording as a document
 
@@ -846,8 +902,10 @@ list of kinds, and every write takes the whole file in memory [source: the code]
 **Undo (rule 23), each new action named.** A finished recording is not an act in the undo
 list, as a finished capture is not: Ctrl+Z after Stop does not remove it. Deleting it is the
 way, and that delete is undone by Ctrl+Z as a capture's is, once the trash accepts a folder
-with no `source.png`. Throwing a recording away from the bar goes to the same trash (C7), so
-it is undone the same way. A trim is one act, undone and redone. "Annotate this frame" makes
+with no `source.png`. Throwing a recording away from the bar is not undone: by his answer to
+C7 on 2026-12-28 it is gone for good, and Recon asks once first. It is the one act here
+outside Ctrl+Z, and rule 23 gets its line for it at his `Go rule`, when the bar is built.
+A trim is one act, undone and redone. "Annotate this frame" makes
 an ordinary document and no act, whose own notes have their own undo. Starting, pausing and
 stopping are not acts: a recording cannot be un-recorded into the past. The sound
 switches are settings, and Settings stays outside undo.
@@ -1722,6 +1780,63 @@ Steinberg UR22C, both on USB:
 - Not here to be tried: a Bluetooth headset, an output of eight channels, a microphone that
   is not on USB, another machine.
 
+**Measured at S5.7, 2026-12-29, on this machine,** a release build of the checks. The
+recorder records a window of 960x540 that counts thirty a second, on top of everything on
+his real screen, and every file is read back picture by picture: one that is not the
+window's, counted and whole, fails. In the run that closes the step's own part, twenty
+files and 1,586 pictures, none failed. Each failure is named as what it was: real, put in
+on purpose by a flag, or sent as a message to the recorder's own window.
+
+- **Made ready and begun.** A recording is made ready in 0.5 to 0.6 s: the card opened,
+  the capture started, the encoder found, the working file open. Begun, it answers in
+  0.2 ms, and the first picture shows what the window showed at the release, to one count.
+- **The pacer.** A picture for every tick of the recording's own clock, 121 for 120.3; the
+  latest handed over 0.7 ms after its tick, and 1.9 ms at the most to convert and hand
+  over; the writer one picture behind at the most. A pause of a second is out of the file:
+  the window's count jumps once, by 31, and the file's time runs evenly across it.
+- **Stop** answers with the file closed in about 40 ms, and the file is kept 7 ms after
+  that. Meanwhile the working file was put on the disk through its second handle every two
+  seconds, in 11.5 ms at the longest.
+- **A small area,** 200x120, goes through Windows' own encoder from memory: 91 pictures for
+  90.0 ticks, the first frame handed over again for every tick it was withheld.
+- **What ends a recording, put in on purpose:** Windows closing the capture, the card lost,
+  the encoder refusing a picture. Each ends it within 40 ms, and all sixty pictures handed
+  over by then are kept. The disk's floor set a gigabyte above the room there is ends it at
+  the first look, 1.05 s in. The recorder held up for six seconds ends it with the
+  sixty-one pictures from before the stretch, and nothing of the stretch.
+- **What ends a recording, by a message to its own window:** a lock, a changed display,
+  going to sleep, the display switched off. Each is closed and kept 26 to 28 ms after the
+  notice. A lock keeps 46 of the 61 pictures handed over, its last half second off; the
+  others keep all 61.
+- **Stop at its limit.** With the writer hung on one picture on purpose, Stop answers
+  5.00 s later, the working file is left, and a new recording is refused while the old one
+  hangs. The next start keeps the 45 pictures that had reached the file.
+- **A close that is refused,** on purpose. With the sink shut down and the file let go all
+  the same, Recon can open the working file alone and the next start keeps 72 of the 76
+  pictures handed over: the last fragment is the price. With neither done, as the code was
+  before this step, the file stays held and the next start cannot have it: the step's
+  inference, proved.
+- **Windows shutting down,** by the message Windows asks with: the recorder says yes 41 ms
+  later with the file closed, the file is left and not yet kept, and the next start proves
+  it sample by sample, though the writer closed it, and keeps all 76 pictures.
+- **Quit** stops in full before it answers, in 42 ms. Stopped while paused, a recording is
+  kept as far as the pause.
+- **A crash,** real: the recording program killed six seconds in, a pause of a second in
+  what it had recorded. The next start keeps 135 pictures for the 150 recorded by then,
+  the pause still out of them. While it was still recording, its working file was not
+  taken for an orphan.
+- **Thirty recordings of five seconds in one program:** all kept, all five seconds long.
+  Its memory does not grow: 126 to 132 MB from the second to the twenty-ninth in one run,
+  76 to 89 MB throughout in another.
+- **The display kept on.** The recorder's own request, as Windows hands it back when it is
+  withdrawn, names the display. Windows as a whole was already being asked for the same by
+  something else before the recording, so its figure could not show the recorder's part.
+- **Two libraries more.** The checks build now asks for `wtsapi32.dll` and `powrprof.dll`
+  at its start, for the notices of a lock and of sleep. Every Windows has both, an N
+  edition too; the product build has neither yet.
+- **The checks notice.** With the lock's cut left out on purpose, the lock's line fails;
+  with the close left as it was before this step, the held file fails.
+
 ---
 
 # Part 6: the steps
@@ -1927,7 +2042,9 @@ never shipped and never linked.
       are not readings of it in a stream's first minutes. One run that recorded nothing of
       the tone is not explained, and is S5.8's to catch. What was found is in Part 5. Not
       here to be tried: a Bluetooth headset, an output of eight channels.
-- [ ] **S5.7 The engine.** (a) Start, pause, resume, stop, the pacer, the clock, the
+- [ ] **S5.7 The engine.** Built, and run as far as one session can, on 2026-12-29; what
+      is still owed is at this step's end. C5 to C8 are answered, 2026-12-28. (a) Start,
+      pause, resume, stop, the pacer, the clock, the
       first-frame timeout proved with a flag that withholds frames. (b) The one way down, each
       failure named as real or injected: a lock (real, Win+L by Rotem), a display change
       (real, a resolution changed and restored by the flag), sleep and display power-off (real,
@@ -1949,7 +2066,33 @@ never shipped and never linked.
       privacy refusal's wording. Host only, driven by flags. Model: Fable 5.1, high risk.
       Ready before the release: the engine prepared while the area is marked, and with the
       first frame withheld for two seconds by a flag, the picture still starts at the release.
-- [ ] **S5.8 Sound in the file.** C29 is answered first. (a) The mixer on S5.7's clock, the
+      **Built and run on 2026-12-29, and not ticked yet.** `host/src/video/engine.rs` is the
+      recorder, `watch.rs` the window it hears Windows through, and `--video-engine <folder>`
+      their check, on the real screen, in the checks build only. Everything in (a) holds;
+      in (b) the lost card, the dead encoder, the closed capture and the full disk, put in
+      on purpose, the lock, the changed display, sleep and the display switched off as
+      messages to the recorder's own window, Stop at its limit with the writer hung, and
+      the close that is refused; in (c) Quit, a shutdown as the message Windows asks with,
+      recovery of a killed recording with a pause in it and of one the writer closed, and
+      thirty recordings in one program. Every picture of every file was the marker
+      window's. What was found is in Part 5, and how it is built in 3.2, 3.4 and 3.6 and
+      in `project-os/Decisions.md`, 2026-12-29.
+      **Where it left the plan's words:** the writer has no callback for being closed,
+      since whoever asks Stop waits at its limit and that does the same; a session taken
+      off the screen ends a recording as a lock does; a recorder that was not running for
+      five seconds ends the recording there; a folder takes one recording. The sound's
+      track is fed silence until S5.8 puts the mixer there. The words a person reads for
+      each end and each refusal are written and provisional until S5.11 shows them; the
+      one for an N edition is S5.1's, the one for a privacy refusal is new, and neither
+      refusal could be had for real on this machine.
+      **Still owed before this is ticked:** the two-hour recording; a lock, a sleep and the
+      display switched off, each for real and by Rotem's hand, which the check waits for
+      under `--only lock`, `sleep` and `display-off`; and the display's size really
+      changed and put back, which `--only display` does by itself and waits for his word,
+      since his screen blinks. A real shutdown or sign-out during a recording is not
+      tried by anything here.
+- [ ] **S5.8 Sound in the file.** Begun on 2026-12-29; what is built and what is owed is
+      at this step's end. C29 is answered, 2026-12-29: as it was made. (a) The mixer on S5.7's clock, the
       limiter, the corrector, on `sound.rs` as S5.6 left it: 100 ms behind the clock, the
       computer's sound placed by its stamp, which is the moment it is heard, and a watch for
       a stretch of the computer's sound that comes as silence while something plays.
@@ -1972,6 +2115,29 @@ never shipped and never linked.
       S5.1 measured that a file's first ten milliseconds of sound come back silent (Part 5), so
       a click no longer than that is lost by the encoding and not by the engine: the click here
       lasts longer, or the file is given a short lead-in, and which of the two is settled here.
+      **Begun on 2026-12-29, by night, with nothing played.** Built, in the checks build
+      only: `mix.rs`, the two sources laid by their count and added, the corrector, the
+      limiter and the recording's clock with its pauses, all of it arithmetic and held by
+      nine tests that make no sound, a card that runs 500 parts in a million fast among
+      them, kept within the threshold with the corrector and run away without it;
+      `listen.rs`, a thread for each source, which opens the device again when it goes or
+      another takes its place, tells no device from one shut by privacy and from one not
+      available, and hands the computer's sound on as loud as it was made (C29), 13.99
+      times at his 22%; and the recorder, `engine.rs`, which lays and hands on the sum at
+      every tick. The recorder's own check has a part for it, `--only sound`: his
+      microphone and the computer's sound through six seconds with a pause in them, the
+      microphone in the file from the release to Stop, nothing laid anew, nothing too
+      late, the file not silent, and let go once judged since it holds the room.
+      **Found on the way:** the recording's clock, read a tenth of a second behind just
+      after a pause, stood past the pause's beginning, so a tenth of a second of the
+      microphone was let go at every resume; it now stands still through a pause.
+      **Still owed, all of it sound played out loud, so by day and with Rotem:** the flash
+      and the click through ten minutes; the corrector's run and its run that must FAIL;
+      the run judged by the microphone; the first words, and their run that must FAIL;
+      the thirty seconds of true silence at a run's start; (b), the devices pulled and
+      changed; and his ear on speech at 96 and 192. Also owed, and silent: a source that
+      refuses the fixed form is said to be not supported yet and gives nothing, where the
+      plan has it converted from its own form.
 - [ ] **S5.9 The recording as a document.** (a) The store: the new kind, the streamed write,
       the thumbnail and its branch, the frame index, the recovered recording, the disk figure,
       the trash, all of it back after a restart. Compatibility in both directions: the

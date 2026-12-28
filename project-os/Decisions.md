@@ -158,73 +158,10 @@ task touches. A line in _italics_ means part of that entry no longer holds.
 - 2026-12-27 · A recording is made light while it is recorded and never passed over again after Stop; its key frames are five seconds apart, in place of two, and its sound 96 kbit/s.
 - 2026-12-28 · A recording's kept file is written by Recon's own rewriter and, after a crash, proved sample by sample first; its working file is one Recon opens itself, so that it can be put on the disk every two seconds. Windows' own rewriting was set aside.
 - 2026-12-28 · A recording plays from an address that names its file's version, under one line the content policy gains at S5.10; its still is the host's, for the time the page reads, its colour weighed as a player weighs it.
+- 2026-12-28 · A recording thrown away from the bar is gone for good, and Recon asks once first: the one act of the recorder outside Ctrl+Z, by Rotem's answer to C7.
+- 2026-12-29 · The recorder hears Windows through a window of its own, Stop is answered by whoever asked at a limit of five seconds, and the file is kept on a thread of its own; a lock takes half a second off, and a folder takes one recording.
 
 ---
-
-## 2026-09-30 · The pixel ratio is never measured from a minimized window; the one owed is taken at the window's next resize
-
-### Context
-Rotem reported on 2026-09-30 that every picture suddenly looked pixelated. His screenshot
-held each pixel of the picture twice across and down: the page's physical-to-css ratio was
-0.5, the floor it is clamped to. The ratio is measured, not believed (the entry on the page's
-`devicePixelRatio` in `project-os/Code_review.md`), as the window's physical width over the
-page's css width, at startup, at every page resize and at fullscreen. Measured while the
-window is minimized, the physical width is the taskbar stub's, 144, against a page still
-1280 or 1800 wide. A restore sends the page no resize, since its own size never changed, so
-nothing measured again. What sends a resize while Recon is minimized was not reproduced; a
-change of the display's scale is the likely one, inferred: his machine moves between a 100%
-and a 225% display, and did during this session.
-
-### Options
-1. Keep the ratio when the window is minimized and owe a
-   measurement, taken when the host window next reports a size, which a restore does.
-2. Take the ratio from the host's scale factor instead of measuring it.
-3. Measure again on every focus of the window.
-4. Refuse only an implausible measurement, a ratio far from the scale factor.
-
-### Decision
-Option 1, the assistant's, Rotem's to veto. The host adds `minimized` to the window metrics,
-read in the same call as the size, so the page decides from one answer. The page keeps its
-ratio and marks it owed; the host window's `onResized`, which fires on the restore, measures
-it again. While it is owed, nothing is fitted or painted against the kept ratio, which may be
-the old display's. Option 2 would drop the reason the ratio is measured at all; option 3 misses a restore that does not activate the window;
-option 4 guesses at a threshold where the real condition can be asked.
-
-### Consequences
-A picture keeps its sharpness through a minimize, and a scale that changed while Recon was
-down is taken at its return. The measurement stays the only source of the ratio. A
-measurement from a window that is not minimized but still has no real size, if one ever
-exists, is not covered. Revisit if a resize while minimized is ever seen to leave the ratio
-from the old display after the return.
-
-## 2026-09-30 · A tab's order is its own list's, and a drag moves one picture to the place under the hand
-
-### Context
-Rotem asked to reorder the pictures in a tab he made, by pressing one and dragging it, and
-to drop the timeline's scroll by a press and a drag. A tab already saved its pictures' ids in
-`tabs.json`, in the order they joined, but the strip ignored that order: it showed the
-library's order, newest first, keeping the ids the tab held. A tab had no order of its own.
-
-### Options
-1. The tab's own list is its order: the strip shows it from its end, the last to join first,
-   and a drag moves an id inside it.
-2. A separate order field in each tab, used only once that tab has been dragged.
-3. The picture dropped trades places with the one under the hand, rather than moving there
-   with the ones between shifting over.
-
-### Decision
-Option 1, with the picture moving to the place under the hand, as a tab is dragged in the
-bar above it. The assistant's calls, Rotem's to change. Option 2 keeps two orders for one
-feed; option 3 is not what the tabs do, and a long move would scramble two places.
-
-### Consequences
-`tabs.json` keeps its shape and the host never reads it. Before any drag a tab shows its
-pictures in the order they joined it, which is the library's order except in two cases: a
-file opened by name again that joined the tab later now sits first, and an annotated file
-whose place in the library moved keeps its place in the tab. A new capture joins a tab
-first, as before. Main never reorders. The drag is one act of Ctrl+Z. The strip does not
-scroll by itself when a dragged picture reaches its end; the wheel turned during the drag
-scrolls under the hand. Revisit if a far move proves awkward.
 
 ## 2026-09-30 · Everything with the blue line is one batch, the picture on screen included; a batch deleted is one deletion of undo
 
@@ -1159,3 +1096,87 @@ dragged along the line is shown about eighteen and seven pictures a second; what
 meanwhile is S5.10's to design, and the five seconds are Rotem's to weigh again if it reads
 badly. Verified on a desktop nobody sees, on one machine and one web view; no person has
 looked at it. What would reopen it: a recording whose bytes change while it plays.
+
+## 2026-12-28 · A recording thrown away from the bar is gone for good, and Recon asks once first
+
+### Context
+X on the recording bar throws away the recording being made. The recording plan put it to
+Rotem as call C7, wanted before the engine, S5.7. Rule 23 has every act joined to undo, and
+deleting a capture asks nothing and goes to the trash.
+
+### Options
+1. To Recon's trash with no question, brought back by Ctrl+Z or from the trash. The plan's
+   recommendation.
+2. Gone for good, with one question first.
+
+### Decision
+The second, by Rotem on 2026-12-28. He gave no reason, and none is written for him.
+
+### Consequences
+It is the one act of the recorder that Ctrl+Z does not take back, and the one place the
+recorder asks before it acts. Rule 23 has no line for it yet: that line is written at his
+`Go rule` when the bar is built, S5.11, which also settles what the recording does while the
+question stands and keeps the question out of the picture. Deleting a finished recording
+from the timeline is another act: it still goes to the trash and Ctrl+Z still brings it
+back. Worth revisiting if he throws one away by mistake and wants it back.
+
+## 2026-12-29 · The recorder hears Windows through a window of its own, Stop is answered by whoever asked at a limit, and the file is kept on a thread of its own
+
+### Context
+S5.7 built the recorder (`host/src/video/engine.rs`, `watch.rs`). The plan's 3.6 left two
+things to it: where the message that Windows is shutting down is caught, since the request
+that Windows wait has to come from the thread that owns the window it names and the editor's
+window is on a thread Tauri owns; and how Stop "always answers" when the writer hangs. It
+also had to say how much of a recording's end a lock takes off, what the disk's floor is, and
+what a recorder does that finds it was not running for a while. None of these shows in a
+recording that goes well.
+
+### Options
+1. **The shutdown message:** caught in the editor's window, through Tauri; or in a window of
+   the recorder's own, never shown, on a thread of its own.
+2. **Stop's limit:** the writer made with its callback for being closed, and a watchdog
+   beside it, as 3.6 first had it; or the file closed on the recorder's own thread, with
+   whoever asked waiting five seconds at the most.
+3. **A file whose close failed:** proved and kept at once, in the same run; or left for the
+   next start, as 3.6 says.
+
+### Decision
+The assistant's, at S5.7, Rotem's to veto:
+
+- **A window of the recorder's own** hears everything Windows tells windows and not
+  programs: a lock or a session taken off the screen, a changed display, sleep, the display
+  switched off, a shutdown. Asked whether Windows may shut down, it asks Windows to wait,
+  has the recording closed, and only then says yes. Tauri's thread is never held, and the
+  product's window code is not touched.
+- **Whoever asks Stop waits at most five seconds,** three when Windows is shutting down.
+  The file is closed on the recorder's thread. The two agree under one lock on who had the
+  last word, so a file that closed in the very instant the wait ran out is not also given
+  up. Given up, the working file is left, nothing more is taken from the screen, and no new
+  recording begins until the hanging one lets go. No callback object of Recon's own is
+  needed for it.
+- **The answer and the keeping come before the capture is let go.** The file is closed,
+  whoever asked is answered, the copying into the kept file starts on a thread of its own,
+  and only then are the capture and the card let go: a hang there costs nothing.
+- **A file whose close failed is left for the next start,** as 3.6 says, and not proved in
+  the same run.
+- **A lock takes the last half second off,** to the picture: fifteen pictures. Where it is
+  cut is written beside the working file before the file is closed, `recording.cut`, so a
+  recovery at a later start cuts there too.
+- **The disk's floor is the recording's own length and 512 MB more,** looked at once a
+  second: keeping a recording takes a second copy of it. Under 512 MB free, none begins.
+- **A recorder that finds its clock five seconds past the picture it owes ends the
+  recording there,** and does not fill the stretch with one picture: the computer slept
+  with no notice, or the program was held.
+- **A folder takes one recording.** One that holds a kept recording, or a working file left
+  unfinished, is refused: a recording is never written over.
+
+### Consequences
+The recorder has three threads that live as long as the process, the recorder, the window
+and, per recording, the disk's, and one more for each file being kept. A hang in the writer
+costs that process its recorder until Recon is started again, and never the recording.
+S5.9 gives every recording a folder of its own and reads the one list of ends the recorder
+keeps, `next_end`; S5.11 shows the words of `Why` and `Refused`, which are provisional.
+Held against a real lock, a real sleep and a real change of the display only as far as the
+plan's S5.7 says. Worth revisiting: the half second, if a real lock shows a lock screen
+further back than that; the five seconds of standing still, if a busy machine is seen to
+hold the recorder that long while it is awake.

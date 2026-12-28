@@ -2594,3 +2594,68 @@ clipboard and in the timeline, and the window comes up only when the copy fails 
 its own shortcut and the tray. Ctrl is a no-op while it is unchecked. The check-only probe
 follows the setting, so the checks prove the path without a screen. Revisit if Ctrl should
 invert the checkbox, or if a scrolling capture should be the exception after all.
+
+## 2026-09-30 · The pixel ratio is never measured from a minimized window; the one owed is taken at the window's next resize
+
+### Context
+Rotem reported on 2026-09-30 that every picture suddenly looked pixelated. His screenshot
+held each pixel of the picture twice across and down: the page's physical-to-css ratio was
+0.5, the floor it is clamped to. The ratio is measured, not believed (the entry on the page's
+`devicePixelRatio` in `project-os/Code_review.md`), as the window's physical width over the
+page's css width, at startup, at every page resize and at fullscreen. Measured while the
+window is minimized, the physical width is the taskbar stub's, 144, against a page still
+1280 or 1800 wide. A restore sends the page no resize, since its own size never changed, so
+nothing measured again. What sends a resize while Recon is minimized was not reproduced; a
+change of the display's scale is the likely one, inferred: his machine moves between a 100%
+and a 225% display, and did during this session.
+
+### Options
+1. Keep the ratio when the window is minimized and owe a
+   measurement, taken when the host window next reports a size, which a restore does.
+2. Take the ratio from the host's scale factor instead of measuring it.
+3. Measure again on every focus of the window.
+4. Refuse only an implausible measurement, a ratio far from the scale factor.
+
+### Decision
+Option 1, the assistant's, Rotem's to veto. The host adds `minimized` to the window metrics,
+read in the same call as the size, so the page decides from one answer. The page keeps its
+ratio and marks it owed; the host window's `onResized`, which fires on the restore, measures
+it again. While it is owed, nothing is fitted or painted against the kept ratio, which may be
+the old display's. Option 2 would drop the reason the ratio is measured at all; option 3 misses a restore that does not activate the window;
+option 4 guesses at a threshold where the real condition can be asked.
+
+### Consequences
+A picture keeps its sharpness through a minimize, and a scale that changed while Recon was
+down is taken at its return. The measurement stays the only source of the ratio. A
+measurement from a window that is not minimized but still has no real size, if one ever
+exists, is not covered. Revisit if a resize while minimized is ever seen to leave the ratio
+from the old display after the return.
+
+## 2026-09-30 · A tab's order is its own list's, and a drag moves one picture to the place under the hand
+
+### Context
+Rotem asked to reorder the pictures in a tab he made, by pressing one and dragging it, and
+to drop the timeline's scroll by a press and a drag. A tab already saved its pictures' ids in
+`tabs.json`, in the order they joined, but the strip ignored that order: it showed the
+library's order, newest first, keeping the ids the tab held. A tab had no order of its own.
+
+### Options
+1. The tab's own list is its order: the strip shows it from its end, the last to join first,
+   and a drag moves an id inside it.
+2. A separate order field in each tab, used only once that tab has been dragged.
+3. The picture dropped trades places with the one under the hand, rather than moving there
+   with the ones between shifting over.
+
+### Decision
+Option 1, with the picture moving to the place under the hand, as a tab is dragged in the
+bar above it. The assistant's calls, Rotem's to change. Option 2 keeps two orders for one
+feed; option 3 is not what the tabs do, and a long move would scramble two places.
+
+### Consequences
+`tabs.json` keeps its shape and the host never reads it. Before any drag a tab shows its
+pictures in the order they joined it, which is the library's order except in two cases: a
+file opened by name again that joined the tab later now sits first, and an annotated file
+whose place in the library moved keeps its place in the tab. A new capture joins a tab
+first, as before. Main never reorders. The drag is one act of Ctrl+Z. The strip does not
+scroll by itself when a dragged picture reaches its end; the wheel turned during the drag
+scrolls under the hand. Revisit if a far move proves awkward.

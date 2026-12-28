@@ -27,7 +27,7 @@ at build time). A recommended candidate under Stage 0, per `project-os/Plan.md` 
 | Setting | Value |
 |---|---|
 | Project root | this repository, wherever this copy of it lives |
-| Runs locally at | no server: `host/target/debug/recon-host.exe`, and `--open <file>` opens a file into it. Built with `--features stage0-checks` it also answers `--editor-check` (with `--only-lasso`, its section on Lasso's notes alone), `--editor-demo`, `--capture-demo`, `--open-demo <file>`, `--make-fixtures <dir>`, `--decode-report <dir>`, `--selftest`, `--bench`, `--video-ground`, `--video-make <file>`, `--video-boxes <file>`, `--video-read <file>`, `--video-sizes`, `--video-screen <file>`, `--video-record <folder> --area 1920x1080+0+0`, `--video-survive <folder>`, `--video-keep <working file> --into <kept file>` (proved first, or with `--at-stop` kept as it is), `--video-play <folder>` (on a desktop nobody sees, through `host/checks/hidden.ps1`), `--video-sound` (it plays a soft tone and turns Windows' volume down and back, so `--wait-quiet 600` has it wait until nothing plays), `--video-frames` and `--video-look`; `--release` for any number that will be quoted |
+| Runs locally at | no server: `host/target/debug/recon-host.exe`, and `--open <file>` opens a file into it. Built with `--features stage0-checks` it also answers `--editor-check` (with `--only-lasso`, its section on Lasso's notes alone), `--editor-demo`, `--capture-demo`, `--open-demo <file>`, `--make-fixtures <dir>`, `--decode-report <dir>`, `--selftest`, `--bench`, `--video-ground`, `--video-make <file>`, `--video-boxes <file>`, `--video-read <file>`, `--video-sizes`, `--video-screen <file>`, `--video-record <folder> --area 1920x1080+0+0`, `--video-survive <folder>`, `--video-keep <working file> --into <kept file>` (proved first, or with `--at-stop` kept as it is), `--video-play <folder>` (on a desktop nobody sees, through `host/checks/hidden.ps1`), `--video-engine <folder>` (it puts a counting window on the real screen for some minutes; `--only lock`, `sleep` and `display-off` wait for a person to do it, `--only display` changes the display's size and puts it back, `--only long --minutes 120` records that long), `--video-sound` (it plays a soft tone and turns Windows' volume down and back, so `--wait-quiet 600` has it wait until nothing plays), `--video-frames` and `--video-look`; `--release` for any number that will be quoted |
 | Checks | in `host/`: `cargo fmt --check`, then `cargo clippy --all-targets --all-features -- -D warnings`, then `cargo build`, then `cargo test --workspace --all-features` |
 ## Tree
 
@@ -93,6 +93,10 @@ Recon/
 │       │   ├── serve.rs            # a recording handed to the page a slice at a time, at an address that names its number and its file's version
 │       │   ├── still.rs            # which picture of a kept file is which, and one of them as a still, for the time the page reads
 │       │   ├── sound.rs            # a recording's two sounds as Windows hands them over: the microphone and the computer's own, in packets that say when they were
+│       │   ├── engine.rs           # the recorder (S5.7): made ready, begun, paused, stopped, the pacer and its clock, and the one way every recording ends; `recover` for the next start
+│       │   ├── watch.rs            # the window nobody sees through which the recorder hears of a lock, a changed display, sleep and a shutdown
+│       │   ├── mix.rs              # a recording's sound put together (S5.8): two sources laid by their count, laid anew when their stamps part, added, and limited; the recording's clock with its pauses
+│       │   ├── listen.rs           # the two sources listened to, a thread each; a device that goes or is replaced is opened again; the computer's sound as loud as it was made
 │       │   ├── boxes.rs            # what is in an MP4, read from its own bytes
 │       │   ├── colour.rs           # a recording's colour arithmetic, BT.709 at 16 to 235, and a picture as a file holds it
 │       │   ├── frames.rs           # the screen's own frames: one display captured, the area's newest picture kept on the card
@@ -103,6 +107,7 @@ Recon/
 │       │   ├── survive_check.rs    # S5.4's --video-survive: recordings ended in the middle, long files and five gigabytes rewritten, files torn as a power cut tears them
 │       │   ├── play_check.rs       # S5.5's --video-play: films played in the web view from the sliced address, and judged against the file's index and the still
 │       │   ├── sound_check.rs      # S5.6's --video-sound: both sounds opened and measured, the devices, the silences, a tone and ten minutes of the clocks, nothing written
+│       │   ├── engine_check.rs     # S5.7's --video-engine: the recorder on the real screen, every end it has, each file read back picture by picture
 │       │   └── check.rs            # --video-ground, -make, -boxes, -read and -sizes, and the lines they print
 │       └── source/
 │           ├── mod.rs              # the image source: sniff, open, the decoded-image contract, sRGB once
@@ -112,7 +117,7 @@ Recon/
 │           ├── fixtures.rs         # --make-fixtures: the marked test files, feature-gated
 │           └── report.rs           # --decode-report: one evidence line per file, and the hash check
 ├── plans/                          # a feature's complete plan as a file of its own, only at Rotem's word
-│   └── 2026-09-21-screen-recording-plan.md  # Stage 5, screen recording: all six of its gates closed, nothing of it in the product yet
+│   └── 2026-09-21-screen-recording-plan.md  # Stage 5, screen recording: all six of its gates closed, the recorder built and S5.7 not ticked yet, the sound begun, S5.8; nothing of it in the product
 ├── editor/                         # the web view surface, a placeholder until S0.4
 │   ├── index.html                  # the editor: the scene, the callout, the text layer
 │   ├── editor-checks.js            # --editor-check: S0.4's evidence, not product code

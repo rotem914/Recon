@@ -997,19 +997,75 @@ impl<'m> Writer<'m> {
     /// file under it Recon's to close: the writer does neither (Microsoft's page on
     /// `MFCreateSinkWriterFromMediaSink`). Left undone, the file's last few thousand bytes
     /// never reached it (measured on 2026-12-28).
+    ///
+    /// Whatever fails on the way, the sink is shut down and the file let go all the same, and
+    /// the first failure is what comes back: a recording that ends on a failure leaves its
+    /// working file for the next start to recover, which a file still held could not be
+    /// (S5.7).
     pub fn finish(self) -> Result<(), String> {
+        self.close(Closing::Whole)
+    }
+
+    /// Lets the file go with nothing more written to it: a recording made ready and never
+    /// begun.
+    pub fn abandon(self) {
+        let _ = self.close(Closing::Refused);
+    }
+
+    pub(super) fn close(self, how: Closing) -> Result<(), String> {
         let Writer { writer, own, .. } = self;
-        unsafe { writer.Finalize() }.step("the file closed")?;
+        let closed = match how {
+            Closing::Whole => unsafe { writer.Finalize() }.step("the file closed"),
+            _ => Err("the file closed: the writer was not asked to".to_string()),
+        };
+        if how == Closing::AtOnce {
+            return closed;
+        }
         drop(writer);
+        let mut first = closed.err();
         if let Some((sink, bytes)) = own {
-            unsafe {
-                bytes.Flush().step("the file's last bytes written")?;
-                sink.Shutdown().step("the sink shut down")?;
-                bytes.Close().step("the file let go")?;
+            for (done, what) in unsafe {
+                [
+                    (bytes.Flush(), "the file's last bytes written"),
+                    (sink.Shutdown(), "the sink shut down"),
+                    (bytes.Close(), "the file let go"),
+                ]
+            } {
+                if let Err(why) = done.step(what) {
+                    first.get_or_insert(why);
+                }
             }
         }
-        Ok(())
+        first.map_or(Ok(()), Err)
     }
+
+    /// How far the writer is behind what it was handed: pictures taken and not yet in the
+    /// file, and bytes waiting to be written. It grows before memory does when the disk
+    /// cannot keep up (the plan's 3.4).
+    pub fn behind(&self) -> Option<(u64, u32)> {
+        let mut said = MF_SINK_WRITER_STATISTICS {
+            cb: std::mem::size_of::<MF_SINK_WRITER_STATISTICS>() as u32,
+            ..Default::default()
+        };
+        unsafe { self.writer.GetStatistics(self.pictures, &mut said) }.ok()?;
+        Some((
+            said.qwNumSamplesReceived
+                .saturating_sub(said.qwNumSamplesProcessed),
+            said.dwByteCountQueued,
+        ))
+    }
+}
+
+/// How a file is closed. All but the first are for a check that puts a failure in.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Closing {
+    /// As a recording's is.
+    Whole,
+    /// The writer stands in for one that refuses to close, a dead encoder's way; the sink is
+    /// shut down and the file let go.
+    Refused,
+    /// The same refusal with nothing done after it, as this was before S5.7.
+    AtOnce,
 }
 
 pub(super) fn attributes(room: u32) -> Result<IMFAttributes, String> {
