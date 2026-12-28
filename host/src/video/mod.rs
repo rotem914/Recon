@@ -14,10 +14,13 @@ mod judge;
 pub mod kept;
 pub mod media;
 pub mod path;
+pub mod play_check;
 pub mod reader;
 pub mod record_check;
 pub mod screen_check;
+pub mod serve;
 mod shrink;
+pub mod still;
 pub mod survive_check;
 pub mod synthetic;
 

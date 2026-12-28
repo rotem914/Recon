@@ -86,7 +86,7 @@ impl Memory {
 const MEMORY_HEADER: &str =
     "host_private_mb,host_working_mb,web_private_mb,web_working_mb,web_processes,image_mb,levels_mb";
 
-fn counters(pid: u32) -> Option<(usize, usize)> {
+pub(crate) fn counters(pid: u32) -> Option<(usize, usize)> {
     unsafe {
         let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
         let mut c = PROCESS_MEMORY_COUNTERS_EX {
@@ -106,7 +106,7 @@ fn counters(pid: u32) -> Option<(usize, usize)> {
 
 /// Every process descended from `root`: for this host, the web view's browser process and
 /// the renderer, GPU and utility processes it starts.
-fn descendants(root: u32) -> Vec<u32> {
+pub(crate) fn descendants(root: u32) -> Vec<u32> {
     let mut pairs = Vec::new();
     unsafe {
         let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {

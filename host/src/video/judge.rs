@@ -109,16 +109,29 @@ impl Truth {
         &self.layout.patches
     }
 
-    /// What a picture holds on average over the inner half of a flat block, away from its edges.
-    pub fn inner(&self, held: &Nv12, block: &Block) -> Numbers {
+    /// The inner half of a flat block, away from its edges, in the file's pixels: where it
+    /// begins and how wide and tall it is.
+    pub fn middle(&self, block: &Block) -> (u32, u32, u32, u32) {
         let (x, y) = self.place(block.x + block.width / 4, block.y + block.height / 4);
         let half = |length: u32, scale: f64| ((f64::from(length / 2) * scale) as u32).max(1);
-        held.average(
+        (
             x,
             y,
             half(block.width, self.across),
             half(block.height, self.down),
         )
+    }
+
+    /// What a picture holds on average over the inner half of a flat block.
+    pub fn inner(&self, held: &Nv12, block: &Block) -> Numbers {
+        let (x, y, width, height) = self.middle(block);
+        held.average(x, y, width, height)
+    }
+
+    /// The made picture's own layout, and how many of the file's pixels one of its pixels is,
+    /// across and down: for a reader that is not this code (`play_check.rs`).
+    pub fn laid_out(&self) -> (&Layout, f64, f64) {
+        (&self.layout, self.across, self.down)
     }
 
     /// How far the furthest edge of the four corners lies from its computed place, in the

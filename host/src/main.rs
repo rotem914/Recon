@@ -572,6 +572,11 @@ fn main() {
                 std::env::args().any(|a| a == "--at-stop"),
             ));
         }
+        if let Some(folder) = arg_value("--video-play") {
+            std::process::exit(video::play_check::run(video::play_check::Asked::from(
+                folder, arg_value,
+            )));
+        }
         if std::env::args().any(|a| a == "--video-sizes") {
             std::process::exit(video::check::sizes());
         }

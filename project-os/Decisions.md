@@ -157,39 +157,9 @@ task touches. A line in _italics_ means part of that entry no longer holds.
 - 2026-12-27 · An area too large for a file is shrunk by Recon's own shader before the card converts it; the card's own shrinking made small letters uneven and tinted.
 - 2026-12-27 · A recording is made light while it is recorded and never passed over again after Stop; its key frames are five seconds apart, in place of two, and its sound 96 kbit/s.
 - 2026-12-28 · A recording's kept file is written by Recon's own rewriter and, after a crash, proved sample by sample first; its working file is one Recon opens itself, so that it can be put on the disk every two seconds. Windows' own rewriting was set aside.
+- 2026-12-28 · A recording plays from an address that names its file's version, under one line the content policy gains at S5.10; its still is the host's, for the time the page reads, its colour weighed as a player weighs it.
 
 ---
-
-## 2026-09-27 · Show Recon after a screenshot, unchecked, is the Ctrl capture's path for every capture, the scrolling one included
-
-### Context
-Rotem asked on 2026-09-27 for an option in Settings, "Show Recon after a screenshot", with
-a checkbox. Since 2026-09-22 a capture taken with Ctrl held is copied and the editor is left
-where it was, through the page's own copy, and the round button's scrolling capture ignores
-Ctrl. The checkbox names every screenshot, so the question was which captures it reaches
-and what Ctrl means while it is unchecked.
-
-### Options
-1. Unchecked, every capture takes the Ctrl capture's path, the scrolling one included:
-   copied, the editor left where it was; Ctrl then changes nothing.
-2. Unchecked, only the click and the drag stay down, as Ctrl does; a scrolling capture
-   still brings the editor up.
-3. Unchecked, Ctrl held inverts it and brings the editor up for that one capture.
-
-### Decision
-Option 1, the assistant's, Rotem's to veto. The label reads as every screenshot, and a
-person who unchecked it would read an editor coming up after a scrolling capture as a bug.
-One path still: the page is told, loads and copies, and a copy that fails brings the editor
-up with NOT COPIED, exactly as with Ctrl. The value is `show_after_capture` in the settings
-file, absent meaning checked, read at every capture so it holds from the next one; Settings
-stays outside Ctrl+Z, as the entry of 2026-09-18 has it.
-
-### Consequences
-Unchecking it is the way to work with Recon out of sight: every capture lands on the
-clipboard and in the timeline, and the window comes up only when the copy fails or through
-its own shortcut and the tray. Ctrl is a no-op while it is unchecked. The check-only probe
-follows the setting, so the checks prove the path without a screen. Revisit if Ctrl should
-invert the checkbox, or if a scrolling capture should be the exception after all.
 
 ## 2026-09-30 · The pixel ratio is never measured from a minimized window; the one owed is taken at the window's next resize
 
@@ -1126,3 +1096,66 @@ see a gap inside one piece of sound with whole samples after it. Recon now carri
 of MP4 files of its own, some five hundred lines, which every later change to the file's
 shape has to keep: two tracks that start at zero and no pictures out of order are what it
 takes, and it refuses anything else in words. Verified on one disk and one card.
+
+## 2026-12-28 · A recording plays from an address that names its file's version, under one line added to the content policy; its still is the host's, for the time the page reads
+
+### Context
+The recording plan's 3.8 has a recording played by the page's own video element, from an
+address the host serves a slice at a time, and "annotate this frame" made by the host from
+the file. Gate S5.5 ran on 2026-12-28, in the checks build: a throwaway page played made
+films in the web view itself. Three things had no source, and one the plan had wrong.
+
+- Whether the content policy needs more than one line. It does not: without
+  `media-src http://video.localhost` the page is refused the address, with it the film loads.
+- Whether the time the page reads for the picture it shows names that picture in the file. It
+  does, to a third of a millionth of a second, and a place moved to shows the picture whose
+  time it lies in.
+- How a still's colour is read between the two-by-two blocks a file keeps it in.
+- The plan had a tag and a time on every answer guard the moments a stored recording's bytes
+  change. They do not. The web view keeps what it fetched from an address for five minutes,
+  and a film it holds whole it asks for no more: with another film renamed over the first,
+  the page went on showing the first.
+
+### Options
+For bytes that change: the tag alone, as the plan had it; an address that changes with the
+file; answers marked not to be kept, which was not tried, since an address does not rest on
+how a player reads a header.
+For the still's colour: each block's own; or weighed between the blocks, as a player weighs.
+For the policy: the one address; or anything wider.
+
+### Decision
+By the assistant on the gate's evidence, Rotem's to veto.
+
+The address names the file's version: `http://video.localhost/<number>?<length>-<when it was
+written>`, handed out by the host alone (`serve::address`). Other bytes are another address.
+A request whose version is not the file's, or that names none, is refused, and so is one that
+names no range. The tag and the time stay on every answer, for where the web view does ask.
+
+The policy gains exactly `media-src http://video.localhost`, and gains it when a recording is
+played in the product, at S5.10. Until then `tauri.conf.json` is as it was and no build has
+the line: the gate added it for its own run only.
+
+The still is the host's, for the time the page reads. The index of a kept file's pictures is
+read from the file's own bytes; the picture that begins nearest the page's time is decoded by
+Windows, on from the last picture a player can start from; and Recon's own arithmetic makes
+its colours, weighed between the blocks. Held against the paused player where four colours
+meet, that lies 1.7 of 255 away on average and each block's own 3.7; on flat colour the still
+is the player's picture to 0.03.
+
+A place in a film is asked for a millisecond past a picture's own time. At the time itself
+the player shows the picture before it in one case of four.
+
+### Consequences
+S5.10 builds on `serve.rs` and `still.rs` as they are, writes the policy's line, and marks the
+Index lines of the two decisions this amends: "The web view's security posture" (2026-09-14)
+and "One native decode route, and the original never enters the web view" (2026-09-10), whose
+one exception is the playing of Recon's own finished file. A page never makes an address:
+when a recording's file changes, at the rewrite's rename or at a recovery, the page is told
+and asks for the new one. A page that kept the old one goes on seeing the old film, whole,
+for up to five minutes, or is refused. No offset between the two decoders is stored, there
+being none. With places to start from five seconds apart a click shows its picture within
+122 ms at 1920x1080 and 272 ms for the whole 5120x1440 screen, as it did in Edge, and a hand
+dragged along the line is shown about eighteen and seven pictures a second; what a drag shows
+meanwhile is S5.10's to design, and the five seconds are Rotem's to weigh again if it reads
+badly. Verified on a desktop nobody sees, on one machine and one web view; no person has
+looked at it. What would reopen it: a recording whose bytes change while it plays.

@@ -1,7 +1,7 @@
 # Screen recording in Recon: the complete plan
 
 Plan, version 3, 2026-12-26. Asked for by Rotem on 2026-09-20; version 2 was of 2026-09-21.
-The first four of its six gates, S5.1 to S5.4, are built and closed in the checks build;
+The first five of its six gates, S5.1 to S5.5, are built and closed in the checks build;
 nothing of it is in the product yet, and nothing is built until he says so.
 
 **What version 3 changes, all of it from Rotem's words on 2026-12-26.**
@@ -333,7 +333,8 @@ decoded by the host from the file, so "no picture is born in the renderer" stand
 **Four settled decisions are amended, and each step that does so closes with a Decisions
 entry naming the one it amends:** "One native decode route, and the original never enters
 the web view" (the exception above, S5.5 and S5.10); "The web view's security posture" (one
-media address added to the content policy, S5.5); "The clipboard is published by the host in
+media address added to the content policy: decided at S5.5, written into the product's
+configuration with the player, S5.10); "The clipboard is published by the host in
 three formats" (a file as a fourth kind, S5.12); "The store: one folder per document"
 (a new kind of source, S5.9).
 
@@ -516,8 +517,12 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
   any more, so with D12 they went from two seconds to five: a third off a busy minute, three
   fifths off a still one. A click on the timeline then shows its picture within an eighth of a
   second at 1920x1080 and a quarter for his whole screen, at the worst, in Edge on this
-  machine; ten seconds apart it was a quarter and a half (Part 5). S5.5 times it once more in
-  the web view, and by dragging.
+  machine; ten seconds apart it was a quarter and a half (Part 5). S5.5 timed it once more in
+  the web view, from the ranged address: 122 ms and 264 to 272, the same. And by dragging,
+  which does hang on the spacing: a hand moved along the line is shown about eighteen pictures
+  a second of a 1920x1080 recording and seven of his whole screen, where places to start from
+  two seconds apart gave thirty-three and eighteen. That is the five seconds' price, his to
+  feel when the line exists (S5.10), and what a drag shows meanwhile is that step's to design.
 - **The card takes its time:** `AVEncCommonQualityVsSpeed` at 100. It takes an eighth off a
   busy minute and is still several times faster than thirty a second. Windows' own encoder keeps its
   default, since there it is the processor's time.
@@ -811,22 +816,35 @@ switches are settings, and Settings stays outside undo.
 - H.264 with AAC in MP4 plays in WebView2 [source]. HEVC only where its extension is
   installed, which is one more reason the output is H.264.
 - The page's `<video>` points at a new address the host serves, by the document's number and
-  never by a path, answering each ranged request with a slice of at most a few megabytes. The
+  never by a path, answering each ranged request with a slice of at most a few megabytes,
+  four as built (`host/src/video/serve.rs`, S5.5). The
   slice must be EXACTLY the bytes it names: WebView2 ignores the range written in the answer
-  and reads whatever it is given [source]. A request with no range is refused, never answered
-  with a slice and never with the whole file; the video element always sends one [source].
-  The arithmetic gets unit tests: the last short slice, a request past the end, a request for
-  the last N bytes, a request with no range.
+  and reads whatever it is given [source]; an answer one byte short, tried at S5.5, and the
+  film does not load at all. A request with no range is refused, never answered
+  with a slice and never with the whole file; the video element always sends one [source],
+  as it did in every one of S5.5's fourteen thousand requests.
+  The arithmetic has its unit tests: the last short slice, a request past the end, a request
+  for the last N bytes, a request with no range.
+- **The address names the file's version too,** its length and when it was written, and only
+  the host hands an address out (S5.5, `project-os/Decisions.md`, 2026-12-28). The web view
+  keeps what it fetched from an address, and a film it holds whole it asks for no more: with
+  another film put behind the same address the page went on showing the first, whatever the
+  answers carried. So other bytes are another address, and a request whose version is not
+  the file's is refused.
 - It must stay on Tauri's `http://<name>.localhost` form. Microsoft says ranged video fails
   on a truly custom scheme and that this is unlikely to change [source]; nobody may tidy it
   into one later.
 - The content policy in `tauri.conf.json` has no `media-src` today, so a video shows nothing
-  and the only sign is a line in the console. Exactly that one address is added. The
+  and the only sign is a line in the console. Exactly that one address is added:
+  `media-src http://video.localhost`, which S5.5 showed to be the whole of what is needed,
+  the page refused without it and the film loaded with it. The line is written into
+  `tauri.conf.json` with the player, S5.10; until then no build has it. The
   timeline's thumbnail, and any poster, stay the fetched pictures they are today, since the
   policy allows pictures from the page itself only.
 - Every answer carries a strong tag and a modified time, because Chromium reuses what it
-  fetched for five minutes [source]. The bytes of a stored recording change only at the
-  rewrite's rename and at recovery, and those are the moments this guards.
+  fetched for five minutes [source]. They reach the web view only where it asks again, which
+  for a film it holds whole it does not (S5.5): the address's version is what guards the
+  moments a stored recording's bytes change, the rewrite's rename and a recovery.
 - Recon's own controls, not the browser's. Its menu offers "Save video as", which would ask
   for the whole file in one piece.
 - Each request is answered on its own thread, never through the one worker that serves
@@ -834,7 +852,12 @@ switches are settings, and Settings stays outside undo.
 - **Which frame is on screen.** Chromium has no "next frame" and does not promise exact
   seeking. The page reads the shown frame's time from `requestVideoFrameCallback`, sends that
   number, and the host matches it against the index. Stepping seeks to a frame's time plus a
-  millisecond and confirms by the same callback [source for the reasoning].
+  millisecond and confirms by the same callback [source for the reasoning]. Measured at S5.5:
+  a place moved to shows the picture whose time it lies in, the time read for it is the
+  file's own to a third of a millionth of a second, and a step lands on the very next
+  picture, forwards and back. Moved to a picture's own time to the last digit, the player
+  shows the picture before it in one case of four, so the millisecond stays
+  (`host/src/video/still.rs`).
 - **The still for "annotate this frame"** is decoded by the host: the reader seeks to the key
   frame before, then decodes forward to the exact time [source for the seek]. The host asks
   the reader for NV12 and converts with the same matrix and range the recorder used, in
@@ -844,20 +867,24 @@ switches are settings, and Settings stays outside undo.
   cropped to its real size, since the decoder pads to sixteen pixels [source]. With a key
   frame every five seconds that is at most a hundred and fifty frames. It runs on its own thread, since
   every slice is completed on the window's thread and anything slow there stalls the video
-  [source].
-- Whether the time Chromium reports and the time Media Foundation reports are the same number
-  for the same picture is [untested]. Chromium starts its timeline at the earlier of the two
-  tracks [source], which is another reason both start at zero. If the two decoders disagree
-  by a constant, that offset is measured and stored with the index.
+  [source]. As built at S5.5: on flat colour the still is the paused player's picture to
+  0.03 of 255; between colours it is weighed between the blocks a file keeps its colour in,
+  as a player weighs it, which lies half as far from the player as taking each block's own;
+  and it takes 55 to 245 ms at 1920x1080 and 130 to 520 ms for his whole screen, by how far
+  the picture lies after a key frame (Part 5).
+- The time Chromium reports and the time Media Foundation reports are the same number for
+  the same picture, to a third of a millionth of a second (S5.5), so no offset is stored
+  with the index. Chromium starts its timeline at the earlier of the two
+  tracks [source], which is another reason both start at zero.
 - **The volume** is the video element's own, set from Recon's control and remembered with
-  the settings; mute is one press. Whether a recording with sound may start playing
-  without a press is the browser's policy: the layer under Tauri has a switch that lifts
-  it [source: wry's source], and C17 has it waiting for a press anyway. D6 asks for play,
+  the settings; mute is one press. As Recon's window is built, a recording with its sound
+  starts playing with no press (measured, S5.5): the layer under Tauri lifts the browser's
+  rule by default [source: wry's source]. So waiting for Space, as C17 has it, is the page's
+  own doing and not the browser's. D6 asks for play,
   the line to move along and the volume, so the first version's controls are those three
   and the keys of C15.
-- **If ranged serving fails in S5.5,** the fallback is WebView2's own mapping of a folder to a
-  host name, which one recent report says now seeks a 4 GB file instantly [unverified]. It
-  maps a folder by path and not a document by number, which is why it is second choice.
+- **Ranged serving held at S5.5,** so the fallback is not taken: WebView2's own mapping of a
+  folder to a host name, which maps a folder by path and not a document by number.
 
 ## 3.9 Getting it out
 
@@ -1525,6 +1552,74 @@ source at 1920x1080, fed by the clock where a recording is ended and flat out el
   this step's. The older checks that need no screen were run again after the writer changed:
   the thirteen sizes, 204 pass, and a file made and read back four ways.
 
+**Measured at S5.5, 2026-12-28, on this machine,** a release build of the checks, the films
+played in the web view itself, WebView2 159, from the address that serves them in slices, on
+a desktop nobody sees; where two figures are given they are the two whole runs':
+
+- **The policy.** With the policy as `tauri.conf.json` has it the page is refused the address
+  under `media-src`, and the film ends in an error. With `media-src http://video.localhost`
+  added and nothing else, it loads and nothing is refused.
+- **The address.** Every request the player made named a range, the first always from byte 0
+  on: 14,006 of them in the run, 55 GB, none without one. Answered with four megabytes at
+  the most, a film of 1.14 GB opens,
+  plays with its sound near its start and past the gigabyte, each click within 11 ms of its
+  flash by the film's own clock, and shows its own picture wherever it is moved to. An
+  answer one byte short of what it names, put in on purpose, and the film does not load.
+- **Another film behind the same address is not seen.** The web view keeps what it fetched
+  from an address, and a film it holds whole it asks for no more: with another film renamed
+  over the first, the page went on showing the first, though every answer carried a tag and
+  a time. So the address names the file's version, its length and when it was written, the
+  host alone hands it out, and at the new address the page shows the new film (3.8).
+- **Memory.** Ten minutes of moving about in the 1.14 GB film, some 1,950 places and a
+  second and a half of playing at every fifteenth. From minute 2 to minute 10, with 42 GB
+  served, this program stood between 22 and 65 MB and grew by 0.3, and the web view's seven
+  programs together stood between 548 and 589 MB and grew by 12, each read off a line
+  through 96 readings; 16 and 150 MB were allowed. For each gigabyte served they rose by
+  0.01 and 0.28 MB, where keeping what was served would be 1024. The run before it gave 3
+  and no growth at all.
+- **The exact frame.** In five films, sixteen places each, a place moved to shows the picture
+  whose time it lies in; the time the page reads for it is the file's own to a third of a
+  millionth of a second, so the two decoders agree and no offset is stored; and the picture
+  Windows decodes for that time says the same number as the player's picture. With the host
+  one picture off, put in on purpose, they agree in one place of sixteen. Moved to a
+  picture's own time to the last digit, the player shows the picture before it in one case
+  of four.
+- **A step at a time,** a millisecond past each picture's own time: twenty forward and twenty
+  back land on the very next picture, across the stretch where the picture stands still and
+  its number with it, about 90 ms a step either way.
+- **The still's colours.** On flat colour the still and the paused player are one picture to
+  0.03 of 255, at 540 rows and at 1080, and both within 1 of the film's own colours. Read as
+  BT.601 on purpose, the still is 22 off. Where four colours meet, a still weighed between the
+  blocks a file keeps its colour in lies 1.7 of 255 from the player on average and one that
+  takes each block's own 3.7, so the still is weighed.
+- **The last row.** At 540 and 1080 rows, which a decoder pads to 544 and 1088, and at 1152:
+  the player says the picture's own size, and its last row and the still's are the two
+  corners' colours and the ground between them, within 1.
+- **From "this frame" to a still:** 55 to 70 ms for a picture a player can start from, 125 to
+  140 ms for one halfway to the next and 190 to 245 ms for the last before it, at 1920x1080;
+  130 to 150, 305 to 325 and 420 to 520 ms for his whole screen at 4096x1152. The picture
+  decoded is the one the page showed, eighteen of eighteen.
+- **A recording with its sound starts with no press,** as Recon's window is built: the layer
+  under Tauri lifts the browser's rule.
+- **A click on the line** shows its picture within 122 ms at the worst at 1920x1080 and 264 to
+  272 ms for his whole screen, with a place to start from every five seconds: what Edge took
+  from a file at S5.3, 123 and 252. On S5.3's own recordings of a real page, whose places to
+  start from are two seconds apart, 81 to 83 ms and 79 to 86; with them ten seconds apart on
+  his whole screen, 530 to 552. The film of noise, 41 megabits a second: 339 to 367 ms.
+- **A hand dragged along the line** for three seconds, one place asked for at a time: 51 to 58
+  pictures of a 1920x1080 film and 19 to 21 of his whole screen, the longest wait between
+  two 143 to 171 ms and 298 to 547, and the place let go of shows 120 to 136 ms and 265 to
+  367 ms after. With places to start from two seconds apart, the real recordings showed 100
+  and 52 pictures.
+- **Replayed:** S5.3's whole screen shrunk to 4096x1152 and S5.4's recording recovered after
+  a kill each play, and are moved about in, like the others.
+- **How it was run.** On a desktop nobody sees, so the window was never on Rotem's screen,
+  and the sound went to the page's own listener and to no speaker. The page there counts as
+  visible and plays as on a screen; that a screen someone looks at gives the same times is
+  an [inference]. No person has looked at it. The gate's own second program, which proves the
+  policy refuses the address, once did not end there by itself; it now ends whatever the
+  window's loop does, and five runs of it took six to eight seconds each.
+
 ---
 
 # Part 6: the steps
@@ -1677,7 +1772,7 @@ never shipped and never linked.
       Broken on purpose, `--unproved` keeps the torn files without proving their
       samples, and the checks turn red. What was found is in Part 5; the colours need
       nothing more, both the stream and the container saying them since S5.1.
-- [ ] **S5.5 Gate: playing and the exact frame.** A throwaway page and the ranged address:
+- [x] **S5.5 Gate: playing and the exact frame.** A throwaway page and the ranged address:
       the content policy; seek and play of a synthetic file over 1 GB, with sound; both
       processes' memory logged over ten minutes of scrubbing, growth between minute 2 and
       minute 10 under a stated figure and not rising with bytes served; the range
@@ -1690,6 +1785,22 @@ never shipped and never linked.
       has them, on his whole screen too. One
       S5.3 file and one S5.4 recovered file are replayed here in the web view itself. Model:
       Fable 5.1, it settles the exact frame.
+      **Built, run and closed on 2026-12-28; playing from the ranged address stands, with one
+      thing added to it** (`project-os/Decisions.md`, 2026-12-28). `--video-play <folder>`
+      makes its films, plays them in the web view from `http://video.localhost`, on a desktop
+      nobody sees, and judges what the page saw against the file's own index, the picture
+      Windows decodes and the made picture's truth: 65 checks pass and none fails, in thirteen
+      minutes.
+      **The address names the file's version:** with another film put behind the same address
+      the page went on showing the first, out of the web view's own memory, which the tag the
+      plan relied on does not reach. **"This frame" is the frame:** the page's time, the
+      host's picture and the number in the picture agree everywhere, and the still's colours
+      are the paused player's. **The policy needs its one line and no more,** and gets it
+      with the player, S5.10: no build has it yet. Broken on purpose three ways, each turns
+      red: the host one picture off, the still read as BT.601, an answer one byte short. The
+      times of a click, a drag and a still are measured and held against no figure; what was
+      found is in Part 5. For a person's hand, and holding nothing up: a drag along the line
+      of a whole-screen recording, which shows about seven pictures a second.
 - [ ] **S5.6 Gate: sound measured.** Both streams opened and nothing written: every device's
       format logged and the fixed format's refusal forced once; packets a second in thirty
       seconds of true silence, in the four variants 3.5 names; the worst packet lateness per
@@ -1752,7 +1863,10 @@ never shipped and never linked.
       in that tab and in Main and after a restart, the timeline walk onto a recording and off
       it, delete and Ctrl+Z. Driven by recordings the flags make. Closes with a Decisions
       entry. Model: Fable 5.1, high risk.
-- [ ] **S5.10 Playing.** The ranged address in the product; Recon's own controls: play and
+- [ ] **S5.10 Playing.** The ranged address in the product, as S5.5 left it: `serve.rs` and
+      `still.rs`, the policy's one line written into `tauri.conf.json`, the address handed
+      out by the host with the file's version in it, and what a drag along the line shows
+      while the hand moves. Recon's own controls: play and
       pause, the line to move along, the volume and mute, remembered (D6); the keys of C15;
       delete while it plays; a playing recording paused when a new one starts. Stepping by
       frame, and "annotate this frame" giving the exact frame as an ordinary document, both in the

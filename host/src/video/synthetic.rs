@@ -134,6 +134,12 @@ impl Layout {
         })
     }
 
+    /// Where the number's first cell is and how long a cell's side is, for a reader that is
+    /// not this code: the page that S5.5's gate plays a film in (`play_check.rs`).
+    pub fn number_cells(&self) -> ((u32, u32), u32) {
+        (self.number, self.unit)
+    }
+
     /// The number a picture carries, read from its brightness, 0 to 255 at each pixel.
     pub fn read_number(&self, brightness: impl Fn(u32, u32) -> u8) -> Option<u32> {
         number_at(self.number, self.unit, brightness)

@@ -159,7 +159,7 @@ fn flushing(file: &Path, stop: &std::sync::atomic::AtomicBool) -> String {
 
 /// Records into `file` in a program of its own, fed by the clock, and ends that program, as
 /// the task manager would, so many seconds after its first picture. Says how long it ran.
-fn killed(file: &Path, how: &[&str], after: f64, flushed: bool) -> Result<f64, String> {
+pub(super) fn killed(file: &Path, how: &[&str], after: f64, flushed: bool) -> Result<f64, String> {
     let name = file.display().to_string();
     let mut words = vec!["--video-make", &name, "--paced", "--seconds", "100"];
     words.extend(how);

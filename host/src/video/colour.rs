@@ -78,6 +78,80 @@ impl Nv12 {
         )
     }
 
+    /// The picture as red, green, blue and a solid alpha, row after row with nothing between
+    /// them, and nothing of what a decoder pads it with: a still (the plan's 3.8). `reading`
+    /// says which colour a file's three numbers stand for and is a straight line in each of
+    /// them, as `from_file` is. A file keeps its colour differences once for every two by two
+    /// pixels: each pixel takes its block's own, or with `smooth` what lies between the blocks
+    /// around it, the differences standing where H.264 says they do when a file says nothing
+    /// else, on the left of their two columns and between their two rows.
+    pub fn rgba(
+        &self,
+        reading: impl Fn((f64, f64, f64)) -> (f64, f64, f64),
+        smooth: bool,
+    ) -> Vec<u8> {
+        // A straight line is known by where it begins and how it climbs along each number.
+        let begins = reading((16.0, 128.0, 128.0));
+        let climbs = |along: (f64, f64, f64)| {
+            let there = reading(along);
+            [
+                (there.0 - begins.0) as f32,
+                (there.1 - begins.1) as f32,
+                (there.2 - begins.2) as f32,
+            ]
+        };
+        let begins = [begins.0 as f32, begins.1 as f32, begins.2 as f32];
+        let by_light = climbs((17.0, 128.0, 128.0));
+        let by_blue = climbs((16.0, 129.0, 128.0));
+        let by_red = climbs((16.0, 128.0, 129.0));
+
+        let (wide, tall) = (self.width as usize, self.height as usize);
+        let colours = self.stride * self.rows;
+        // A row holds no more blocks than fit in it whole: an odd picture's last column takes the
+        // block before it, never the bytes after its row.
+        let (across, down) = (wide.div_ceil(2).min(self.stride / 2), tall.div_ceil(2));
+        // The two differences of one block, the blocks past the picture's edge being its last.
+        let block = |i: usize, j: usize| {
+            let at = colours + j.min(down - 1) * self.stride + i.min(across - 1) * 2;
+            (f32::from(self.bytes[at]), f32::from(self.bytes[at + 1]))
+        };
+        let mut rgba = Vec::with_capacity(wide * tall * 4);
+        for y in 0..tall {
+            // How far down between two rows of blocks this row of pixels lies.
+            let (above, lower) = match (smooth, y) {
+                (false, _) => (y / 2, 0.0),
+                (true, 0) => (0, 0.0),
+                (true, _) => ((y - 1) / 2, if y % 2 == 1 { 0.25 } else { 0.75 }),
+            };
+            for x in 0..wide {
+                let light = f32::from(self.bytes[y * self.stride + x]) - 16.0;
+                let (blue, red) = if smooth {
+                    let (left, right) = (x / 2, if x % 2 == 1 { 0.5 } else { 0.0 });
+                    let mix = |a: (f32, f32), b: (f32, f32), share: f32| {
+                        (a.0 + (b.0 - a.0) * share, a.1 + (b.1 - a.1) * share)
+                    };
+                    mix(
+                        mix(block(left, above), block(left + 1, above), right),
+                        mix(block(left, above + 1), block(left + 1, above + 1), right),
+                        lower,
+                    )
+                } else {
+                    block(x / 2, above)
+                };
+                let (blue, red) = (blue - 128.0, red - 128.0);
+                for colour in 0..3 {
+                    let value = begins[colour]
+                        + light * by_light[colour]
+                        + blue * by_blue[colour]
+                        + red * by_red[colour];
+                    rgba.push(value.round().clamp(0.0, 255.0) as u8);
+                }
+                rgba.push(255);
+            }
+        }
+        rgba
+    }
+
     /// The brightness at a pixel, stretched from 16 to 235 out to 0 to 255.
     pub fn brightness(&self, x: u32, y: u32) -> u8 {
         let raw = i32::from(self.held(x, y).0);
@@ -214,5 +288,69 @@ mod tests {
         counted[0] = 7;
         counted[20] = 1;
         assert_eq!(same.apart(&both), counted);
+    }
+
+    /// Four by two of one colour, padded to six by four with numbers that are no part of it.
+    fn flat(colour: Rgb) -> Nv12 {
+        let (light, blue, red) = to_file(colour);
+        let mut bytes = vec![7u8; 6 * 4 + 6 * 2];
+        for row in 0..2 {
+            bytes[row * 6..row * 6 + 4].fill(light.round() as u8);
+        }
+        for block in 0..2 {
+            bytes[24 + 2 * block] = blue.round() as u8;
+            bytes[25 + 2 * block] = red.round() as u8;
+        }
+        Nv12::new(4, 2, 6, 4, bytes).expect("a picture")
+    }
+
+    #[test]
+    fn a_still_is_the_picture_s_own_size_and_colours_and_nothing_a_decoder_pads_it_with() {
+        for colour in [(255, 0, 0), (0, 0, 0), (255, 255, 255), (200, 170, 150)] {
+            for smooth in [false, true] {
+                let rgba = flat(colour).rgba(from_file, smooth);
+                assert_eq!(rgba.len(), 4 * 2 * 4);
+                for pixel in rgba.as_chunks::<4>().0 {
+                    let off = [colour.0, colour.1, colour.2]
+                        .iter()
+                        .zip(pixel)
+                        .map(|(its, found)| its.abs_diff(*found))
+                        .max();
+                    assert!(
+                        off <= Some(1) && pixel[3] == 255,
+                        "{colour:?}, smooth {smooth}: {pixel:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn between_two_blocks_a_smooth_still_weighs_their_colours_and_a_plain_one_takes_each_s_own() {
+        // Grey throughout in brightness; the right block leans to red, by less than would
+        // run off the top of what a colour can be.
+        let mut picture = flat((128, 128, 128));
+        picture.bytes[27] = 168;
+        let reds = |smooth: bool| -> Vec<u8> {
+            picture
+                .rgba(from_file, smooth)
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .take(4)
+                .map(|pixel| pixel[0])
+                .collect()
+        };
+        let plain = reds(false);
+        assert_eq!((plain[0], plain[2]), (plain[1], plain[3]));
+        assert!(plain[2] > plain[0] + 60 && plain[2] < 255);
+        // A column that stands on a block's own place takes it; the one between two is halfway.
+        let smooth = reds(true);
+        assert_eq!(
+            (smooth[0], smooth[2], smooth[3]),
+            (plain[0], plain[2], plain[2])
+        );
+        let halfway = (u16::from(plain[0]) + u16::from(plain[2])) / 2;
+        assert!(u16::from(smooth[1]).abs_diff(halfway) <= 1, "{smooth:?}");
     }
 }

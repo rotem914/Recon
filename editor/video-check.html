@@ -1,0 +1,456 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Recon, S5.5: playing and the exact frame</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 12px 16px; font: 12px/1.5 ui-monospace, Consolas, monospace;
+         background: #14171a; color: #e6e6e6; }
+  h1 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
+  video { display: block; width: 640px; max-height: 360px; background: #000; }
+  pre { margin: 8px 0 0; white-space: pre-wrap; }
+</style>
+
+<h1>Recon, S5.5: playing and the exact frame</h1>
+<div id="stage"></div>
+<pre id="out"></pre>
+
+<script>
+  // S5.5's page: a throwaway, and nothing of the product. It plays the films the gate made
+  // from the address the host serves in slices, and says what it saw; the host judges
+  // (host/src/video/play_check.rs). Every time here is this page's own clock.
+
+  const invoke = window.__TAURI__.core.invoke;
+  const out = document.getElementById('out');
+  const stage = document.getElementById('stage');
+  const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+  let plan;
+
+  const say = (line) => {
+    out.textContent = `${line}\n${out.textContent}`.slice(0, 6000);
+    return invoke('play_say', { line });
+  };
+  const report = (section, said) => invoke('play_report', { section, said });
+  const film = (id) => plan.films.find((one) => one.id === id);
+
+  // ---- a film in the page ----
+
+  // Every picture the player hands over is noted, with this page's clock at that moment, and
+  // whoever waits for one is told.
+  const watch = (video) => {
+    video.waiting = [];
+    const shown = (now, picture) => {
+      video.shown = { time: picture.mediaTime, at: performance.now(), count: picture.presentedFrames };
+      if (video.every) video.every(video.shown);
+      const waiting = video.waiting;
+      video.waiting = [];
+      for (const told of waiting) told(video.shown);
+      video.requestVideoFrameCallback(shown);
+    };
+    video.requestVideoFrameCallback(shown);
+  };
+
+  // The next picture that `is` what is waited for, or nothing after `ms`.
+  const picture = (video, is, ms) => new Promise((done) => {
+    const until = performance.now() + ms;
+    const gave_up = setTimeout(() => done(null), ms);
+    const told = (shown) => {
+      if (is(shown)) { clearTimeout(gave_up); done(shown); }
+      else if (performance.now() < until) video.waiting.push(told);
+    };
+    video.waiting.push(told);
+  });
+
+  // A film is played from the address the host gave for it, which names its number and the
+  // file's version; `address` is for the one section that plays it from another.
+  const load = async (id, muted = true, address = null) => {
+    const video = document.createElement('video');
+    // So the page may read the pictures it is shown, which only this gate does.
+    video.crossOrigin = 'anonymous';
+    video.preload = 'auto';
+    video.muted = muted;
+    stage.replaceChildren(video);
+    watch(video);
+    const loaded = new Promise((done, failed) => {
+      video.addEventListener('loadeddata', () => done(), { once: true });
+      video.addEventListener('error', () => failed(new Error(`the film did not load: error ${video.error && video.error.code} ${video.error && video.error.message}`)), { once: true });
+      setTimeout(() => failed(new Error('the film did not load in 20 s')), 20000);
+    });
+    video.src = address || film(id).address;
+    await loaded;
+    // The first picture is noted before anything is asked of the film, so that the next one
+    // noted is the answer to what was asked.
+    if (!video.shown) await picture(video, () => true, 1000);
+    return video;
+  };
+
+  const unload = (video) => {
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    video.remove();
+  };
+
+  // Moves to a place and waits for the picture the player shows there. A place inside the
+  // picture already shown brings no new one, so that one is the answer then.
+  const seek = async (video, seconds, ms = 5000) => {
+    const before = video.shown;
+    const since = performance.now();
+    const landed = new Promise((done) => video.addEventListener('seeked', done, { once: true }));
+    const next = picture(video, () => true, ms);
+    video.currentTime = seconds;
+    await Promise.race([landed, sleep(ms)]);
+    const shown = await Promise.race([next, sleep(400).then(() => null)]);
+    const now = shown || before;
+    return now && { time: now.time, ms: now.at - since, fresh: Boolean(shown) };
+  };
+
+  // ---- what a picture shows, read from the player's own pixels ----
+
+  const canvas = document.createElement('canvas');
+  const ink = canvas.getContext('2d', { willReadFrequently: true });
+
+  const average = (x, y, width, height) => {
+    const data = ink.getImageData(x, y, Math.max(1, width), Math.max(1, height)).data;
+    const sum = [0, 0, 0];
+    for (let at = 0; at < data.length; at += 4) { sum[0] += data[at]; sum[1] += data[at + 1]; sum[2] += data[at + 2]; }
+    return sum.map((one) => one / (data.length / 4));
+  };
+
+  const look = (video, one, with_crop = false) => {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ink.drawImage(video, 0, 0);
+    const seen = { size: [video.videoWidth, video.videoHeight], counter: null, patches: [], last: [], crop: null };
+    if (!one.cells) return seen;
+    // The number: twenty-four cells and their opposites under them, as the made picture
+    // writes it (host/src/video/synthetic.rs), each read over its middle half.
+    const { x, y, unit, across, down } = one.cells;
+    const quarter = Math.floor(unit / 4);
+    const cell = (index) => {
+      const left = x + (index % 12) * unit + quarter, top = y + Math.floor(index / 12) * unit + quarter;
+      const side = unit - 2 * quarter;
+      const [r, g, b] = average(Math.floor((left + 0.5) * across), Math.floor((top + 0.5) * down), Math.floor(side * across), Math.floor(side * down));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    let number = 0;
+    for (let bit = 0; bit < 24 && number !== null; bit += 1) {
+      const apart = cell(bit) - cell(bit + 24);
+      number = Math.abs(apart) < 128 ? null : number * 2 + (apart > 0 ? 1 : 0);
+    }
+    seen.counter = number;
+    seen.patches = one.patches.map(([px, py, width, height]) => average(px, py, width, height));
+    // The very last row: the two corners that stand on it, and the ground between them.
+    seen.last = one.last.map((at) => average(Math.max(0, at - 4), video.videoHeight - 1, 8, 1));
+    if (with_crop && one.crop) {
+      const [cx, cy, width, height] = one.crop;
+      seen.crop = Array.from(ink.getImageData(cx, cy, width, height).data);
+    }
+    return seen;
+  };
+
+  // The sound, heard by the page and sent nowhere a person hears it: where each click lies
+  // on the film's own clock.
+  const listen = (video) => {
+    const sound = new AudioContext();
+    const from = sound.createMediaElementSource(video);
+    const tap = sound.createScriptProcessor(1024, 1, 1);
+    const silent = sound.createGain();
+    silent.gain.value = 0;
+    from.connect(tap);
+    tap.connect(silent);
+    silent.connect(sound.destination);
+    // Not waited for: without a press it may never come, and the gate then says so.
+    sound.resume();
+    const clicks = [];
+    let quiet_until = 0, loudest = 0;
+    tap.onaudioprocess = (piece) => {
+      const samples = piece.inputBuffer.getChannelData(0);
+      const now = video.currentTime;
+      for (let at = 0; at < samples.length; at += 1) {
+        loudest = Math.max(loudest, Math.abs(samples[at]));
+        if (Math.abs(samples[at]) > 0.25 && sound.currentTime >= quiet_until) {
+          clicks.push(now - (samples.length - at) / sound.sampleRate);
+          quiet_until = sound.currentTime + 0.5;
+        }
+      }
+    };
+    return { sound, clicks, loudest: () => loudest, stop: () => { tap.onaudioprocess = null; return sound.close(); } };
+  };
+
+  // Plays from a place for so long and says every picture's time, and with `ears` every click.
+  const play = async (video, from, seconds, ears) => {
+    await seek(video, from);
+    const times = [];
+    video.every = (shown) => times.push(shown.time);
+    let refused = null;
+    const since = performance.now();
+    try { await video.play(); } catch (err) { refused = err.name; }
+    await sleep(seconds * 1000);
+    video.pause();
+    // A picture already on its way still arrives after the pause.
+    await sleep(150);
+    video.every = null;
+    return { from, seconds: (performance.now() - since) / 1000, times, refused, ended_at: video.currentTime, clicks: ears ? [...ears.clicks] : null };
+  };
+
+  // ---- the sections, in the order the gate runs them ----
+
+  const sections = {
+    // Whether the content policy lets the address in: with the policy as it is today it must
+    // not, and with the one address added it must.
+    async policy() {
+      const violated = [];
+      document.addEventListener('securitypolicyviolation', (event) => violated.push(`${event.effectiveDirective} ${event.blockedURI}`));
+      const video = document.createElement('video');
+      video.crossOrigin = 'anonymous';
+      video.muted = true;
+      stage.replaceChildren(video);
+      const outcome = await new Promise((done) => {
+        video.addEventListener('loadedmetadata', () => done('loaded'));
+        video.addEventListener('error', () => done(`error ${video.error && video.error.code}`));
+        setTimeout(() => done('nothing in 8 s'), 8000);
+        video.src = film(plan.uses.policy).address;
+      });
+      await report('policy', { outcome, violated });
+      unload(video);
+    },
+
+    // Whether a recording with sound may start with no press, as this window is built.
+    async autoplay() {
+      const video = await load(plan.uses.autoplay, false);
+      video.volume = 0.001;
+      const tried = async () => { try { await video.play(); return 'allowed'; } catch (err) { return err.name; } finally { video.pause(); } };
+      const with_sound = await tried();
+      video.muted = true;
+      const muted = await tried();
+      const sound = new AudioContext();
+      await sleep(200);
+      const context = sound.state;
+      await sound.close();
+      await report('autoplay', { with_sound, muted, context, pressed: Boolean(navigator.userActivation && navigator.userActivation.hasBeenActive), visible: document.visibilityState });
+      unload(video);
+    },
+
+    // The film over a gigabyte: it plays with its sound, near its start and past the
+    // gigabyte, and a place anywhere in it shows that place's own picture.
+    async plays() {
+      const one = film(plan.uses.plays);
+      const video = await load(one.id, false);
+      const ears = listen(video);
+      const said = { film: one.id, duration: video.duration, size: [video.videoWidth, video.videoHeight], context: ears.sound.state, runs: [] };
+      said.runs.push(await play(video, 1.5, 3.2, ears));
+      ears.clicks.length = 0;
+      said.runs.push(await play(video, one.seconds - 5.5, 3.2, ears));
+      said.loudest = ears.loudest();
+      await ears.stop();
+      await report('plays', said);
+      for (const part of [0.25, 0.5, 0.75, 0.97]) {
+        // Never on the very edge between two pictures, where a click does not land either.
+        const asked = one.seconds * part + 0.0123;
+        const got = await seek(video, asked);
+        if (!got) { await report('look-missed', { film: one.id, asked }); continue; }
+        await invoke('play_seen', { film: one.id, section: 'plays', asked, time: got.time, seen: look(video, one) });
+      }
+      unload(video);
+    },
+
+    // The exact frame: the time the page reads, the picture the host decodes for it, and the
+    // number in the picture, at places a hand would click and at each picture's own time.
+    async frame() {
+      for (const id of plan.uses.frame) {
+        const one = film(id);
+        const video = await load(id);
+        const last = one.times.length - 1;
+        const some = new Set([0, 1, Math.min(149, last), Math.min(150, last), Math.min(151, last), last]);
+        while (some.size < Math.min(16, last + 1)) some.add(Math.floor(Math.random() * (last + 1)));
+        let first = true;
+        for (const n of some) {
+          const ends = n < last ? one.times[n + 1] : one.seconds;
+          // Anywhere inside the picture's own time, as a click lands.
+          const asked = one.times[n] + (ends - one.times[n]) * (0.05 + 0.9 * Math.random());
+          const got = await seek(video, asked);
+          if (!got) { await report('look-missed', { film: id, asked }); continue; }
+          await invoke('play_seen', { film: id, section: 'frame', asked, time: got.time, seen: look(video, one, first) });
+          first = false;
+        }
+        // And at a picture's own time to the last digit, which a step forward leans on.
+        const exact = [];
+        for (const n of [3, 77, Math.min(150, last), Math.max(0, last - 1)]) {
+          const got = await seek(video, one.times[n]);
+          exact.push({ n, time: got && got.time });
+        }
+        // Replayed: a second and a half of it, every picture in its turn.
+        const played = await play(video, Math.min(2, one.seconds / 4), 1.5, null);
+        await report('replayed', { film: id, exact, played, size: [video.videoWidth, video.videoHeight], duration: video.duration });
+        unload(video);
+      }
+    },
+
+    // A step at a time, forwards and back, across a stretch where the picture stands still:
+    // the number stays and the place in the film moves on.
+    async step() {
+      const one = film(plan.uses.step);
+      const video = await load(one.id);
+      const walk = async (from, by, steps) => {
+        const taken = [];
+        await seek(video, one.times[from] + 0.001);
+        for (let step = 1; step <= steps; step += 1) {
+          const n = from + by * step;
+          const since = performance.now();
+          video.currentTime = one.times[n] + 0.001;
+          const shown = await picture(video, (now) => Math.abs(now.time - one.times[n]) < 0.0005, 3000);
+          taken.push({ n, time: shown ? shown.time : (video.shown && video.shown.time), ms: shown ? shown.at - since : null, counter: look(video, one).counter });
+        }
+        return taken;
+      };
+      const forward = await walk(plan.uses.step_from, 1, 20);
+      const back = await walk(plan.uses.step_from + 20, -1, 20);
+      await report('step', { film: one.id, forward, back });
+      unload(video);
+    },
+
+    // From "this frame" to a still: the page says the time of the picture it shows, and the
+    // host has the still.
+    async still() {
+      for (const id of plan.uses.still) {
+        const one = film(id);
+        const video = await load(id);
+        const took = [];
+        const keys = one.keys.filter((key) => key + 149 < one.times.length);
+        for (const after of [0, 75, 149]) {
+          for (let round = 0; round < 3; round += 1) {
+            const n = keys[(round + 1) % keys.length] + after;
+            const got = await seek(video, one.times[n] + 0.001);
+            const since = performance.now();
+            const made = await invoke('play_still', { film: id, time: got.time });
+            took.push({ after, n, page_ms: performance.now() - since, ...made });
+          }
+        }
+        await report('still', { film: id, took });
+        unload(video);
+      }
+    },
+
+    // A click on the line, and a hand dragged along it.
+    async timing() {
+      for (const id of plan.uses.timing) {
+        const one = film(id);
+        const video = await load(id);
+        const last = one.times.length - 1;
+        const reach = one.keys.length > 1 ? one.keys[1] - one.keys[0] : last + 1;
+        const offsets = [0, 0.25, 0.5, 0.75, 1].map((part) => Math.round((reach - 1) * part));
+        const order = [];
+        for (let round = 0; round < 12; round += 1) for (const after of offsets) order.push([after, Math.random()]);
+        order.sort((a, b) => a[1] - b[1]);
+        const clicks = [];
+        let from = 0;
+        for (const [after] of order) {
+          // Always from another part of the film, never on from where it stands.
+          let key = from;
+          for (let tries = 0; tries < 20 && (key === from || one.keys[key] + after > last); tries += 1) key = Math.floor(Math.random() * one.keys.length);
+          from = key;
+          const n = Math.min(last, one.keys[key] + after);
+          const since = performance.now();
+          video.currentTime = one.times[n] + 0.001;
+          const shown = await picture(video, (now) => Math.abs(now.time - one.times[n]) < 0.0005, 8000);
+          clicks.push({ after: n - one.keys[key], ms: shown ? shown.at - since : null });
+          await sleep(60);
+        }
+        // The drag: three seconds from a tenth of the film to nine tenths, a move every
+        // sixtieth of a second, one seek at a time and the newest place asked as each lands.
+        const [start, end, lasts] = [one.seconds * 0.1, one.seconds * 0.9, 3000];
+        let wanted = null, busy = false, asked = 0, pictures = 0, longest = 0;
+        const began = performance.now();
+        let before = began;
+        video.every = (shown) => { pictures += 1; longest = Math.max(longest, shown.at - before); before = shown.at; };
+        const ask = () => {
+          if (busy || wanted === null) return;
+          busy = true; asked += 1;
+          video.currentTime = wanted; wanted = null;
+        };
+        const landed = () => { busy = false; ask(); };
+        video.addEventListener('seeked', landed);
+        while (performance.now() - began < lasts) {
+          wanted = start + (end - start) * (performance.now() - began) / lasts;
+          ask();
+          await sleep(16);
+        }
+        const released = performance.now();
+        const there = one.times.findLastIndex((time) => time <= end);
+        wanted = end;
+        ask();
+        const settled = await picture(video, (now) => Math.abs(now.time - one.times[there]) < 0.0005, 8000);
+        video.every = null;
+        video.removeEventListener('seeked', landed);
+        await report('timing', { film: id, reach, clicks, drag: { asked, pictures, longest, settle: settled ? settled.at - released : null } });
+        unload(video);
+      }
+    },
+
+    // Another film behind the same number, as a rename puts it there: at the address the host
+    // then gives, the page must show the new film. What the old address shows is said too.
+    async swap() {
+      const one = film(plan.uses.swap.film);
+      const shows = async (address) => {
+        try {
+          const video = await load(one.id, true, address);
+          const got = await seek(video, plan.uses.swap.at + 0.001);
+          const seen = { time: got && got.time, counter: look(video, one).counter, duration: video.duration };
+          unload(video);
+          return seen;
+        } catch (err) {
+          return { failed: String((err && err.message) || err) };
+        }
+      };
+      const before = await shows(one.address);
+      const now = await invoke('play_swap');
+      const stale = await shows(one.address);
+      const after = await shows(now);
+      await report('swap', { before, stale, after, moved: now !== one.address });
+    },
+
+    // Ten minutes of moving about in the big film, with a second of playing now and then,
+    // while the host watches both programs' memory.
+    async memory() {
+      const one = film(plan.uses.memory);
+      const video = await load(one.id);
+      await report('memory', { begins: true });
+      const until = performance.now() + plan.minutes * 60000;
+      let seeks = 0, missed = 0, played = 0, told = performance.now();
+      while (performance.now() < until) {
+        const got = await seek(video, Math.random() * (one.seconds - 3), 6000);
+        seeks += 1;
+        if (!got || !got.fresh) missed += 1;
+        if (seeks % 15 === 0) {
+          try { await video.play(); } catch (err) { /* said by the autoplay section */ }
+          await sleep(1500);
+          video.pause();
+          await sleep(150);
+          played += 1;
+        } else {
+          await sleep(40);
+        }
+        if (performance.now() - told > 60000) { told = performance.now(); await say(`moving about: ${seeks} places so far, ${missed} with no new picture`); }
+      }
+      await report('memory', { ends: true, seeks, missed, played });
+      unload(video);
+    },
+  };
+
+  (async () => {
+    try {
+      plan = await invoke('play_plan');
+      for (const name of plan.sections) {
+        await say(`section ${name}`);
+        try {
+          await sections[name]();
+        } catch (err) {
+          await report('failed', { section: name, why: String((err && err.stack) || err) });
+        }
+      }
+    } catch (err) {
+      await report('failed', { section: 'the page itself', why: String((err && err.stack) || err) });
+    }
+    await invoke('play_done');
+  })();
+</script>

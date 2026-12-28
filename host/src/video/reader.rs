@@ -5,8 +5,9 @@
 use std::marker::PhantomData;
 use std::path::Path;
 
-use windows::core::{Interface, HSTRING, PCWSTR};
+use windows::core::{Interface, GUID, HSTRING, PCWSTR};
 use windows::Win32::Media::MediaFoundation::*;
+use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 
 use super::colour::Nv12;
 use super::media::Media;
@@ -95,6 +96,15 @@ impl<'m> Reader<'m> {
         let held = Nv12::new(self.width, self.height, stride, rows, bytes)
             .ok_or("a picture read back is laid out in a way this does not read")?;
         Ok(Some(Picture { time, held }))
+    }
+
+    /// Moves to a place a player can start from, at `time` or before it, in ten-millionths of a
+    /// second: the pictures read next follow from there in order. Windows promises no more of
+    /// a place than that, so whoever wants one picture reads on to it (`still.rs`).
+    pub fn seek(&self, time: i64) -> Result<(), String> {
+        let place = PROPVARIANT::from(time);
+        unsafe { self.reader.SetCurrentPosition(&GUID::zeroed(), &place) }
+            .map_err(|err| format!("a place in the file looked for: {err}"))
     }
 
     /// The whole of the sound, left side only, and when its first sample is.
