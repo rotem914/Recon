@@ -20,6 +20,8 @@ pub mod record_check;
 pub mod screen_check;
 pub mod serve;
 mod shrink;
+pub mod sound;
+pub mod sound_check;
 pub mod still;
 pub mod survive_check;
 pub mod synthetic;

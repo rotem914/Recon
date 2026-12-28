@@ -33,6 +33,12 @@ stage0-checks = [
     "windows/Win32_System_WinRT_Direct3D11",
     "windows/Security_Authorization_AppCapabilityAccess",
     "windows/Win32_System_Performance",
+    # The two sounds (S5.6): the devices and their streams, the output's volume and meter,
+    # and a device's name.
+    "windows/Win32_Media_Audio",
+    "windows/Win32_Media_Audio_Endpoints",
+    "windows/Win32_UI_Shell_PropertiesSystem",
+    "windows/Win32_Devices_FunctionDiscovery",
 ]
 # Rotem's own builds only, never the public release: the editor window loads the unpacked
 # browser extensions in the folder `RECON_PRODUCT_EXTENSIONS` names, his inspector. A way to

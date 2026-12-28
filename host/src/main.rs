@@ -577,6 +577,11 @@ fn main() {
                 folder, arg_value,
             )));
         }
+        if std::env::args().any(|a| a == "--video-sound") {
+            std::process::exit(video::sound_check::run(video::sound_check::Asked::from(
+                arg_value,
+            )));
+        }
         if std::env::args().any(|a| a == "--video-sizes") {
             std::process::exit(video::check::sizes());
         }

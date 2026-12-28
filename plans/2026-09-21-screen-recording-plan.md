@@ -1,7 +1,7 @@
 # Screen recording in Recon: the complete plan
 
 Plan, version 3, 2026-12-26. Asked for by Rotem on 2026-09-20; version 2 was of 2026-09-21.
-The first five of its six gates, S5.1 to S5.5, are built and closed in the checks build;
+All six of its gates, S5.1 to S5.6, are built and closed in the checks build;
 nothing of it is in the product yet, and nothing is built until he says so.
 
 **What version 3 changes, all of it from Rotem's words on 2026-12-26.**
@@ -269,6 +269,12 @@ named over it.
 | C6 | **A lock, or the display arrangement changing, mid-recording.** The recording ends at once; or it pauses and he resumes it by hand. Both are moments when the wrong picture can land in the file [source], so carrying on is not offered. | It ends. Pausing leaves a recording open across a locked screen. |
 | C7 | **Throwing a recording away.** A button on the bar. The recording goes to Recon's trash with no question and Ctrl+Z or the trash brings it back; or it is gone for good and that is why it asks once first. | To the trash, no question. It matches "no confirmation" in the capture flow and keeps it inside undo. |
 | C8 | **A recording recovered after a crash.** It simply appears on the timeline at the next start, marked as recovered; or Recon asks first. | It appears, marked. |
+
+**Wanted before the sound, S5.8**
+
+| # | The call | Recommended |
+|---|---|---|
+| C29 | **The computer's sound and the speakers' volume.** Found at S5.6: what Recon records of the computer's sound is as loud as Windows' volume lets it be. With his speakers at 22%, as he had them on 2026-12-28, a video's sound or a notification lands in the recording about a fourteenth as loud as it was made, beside his voice at full. Recon undoes the volume, so it is recorded as loud as it was made, wherever the speakers stand; or it is recorded as he hears it, quiet when they are turned down. | As it was made. The speakers' volume is for his ears in the room, and whoever watches has their own. |
 
 **Wanted before the interface, S5.11**
 
@@ -574,7 +580,12 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
   composed and when the sound card captured, so a constant offset of up to a frame plus the
   device's delay remains and is measured, not assumed away. S5.2 measured the first of the
   two: a frame's stamp is the moment the display shows it, on Windows' clock in those units,
-  and can lie up to one picture of the display ahead of the handler's call (Part 5).
+  and can lie up to one picture of the display ahead of the handler's call (Part 5). S5.6
+  measured the second, on the same clock in the same units: a packet of the microphone is
+  stamped with the moment its first sample was taken, 13 to 21 ms before it reaches Recon,
+  and a packet of the computer's sound with the moment it reaches the loudspeakers, 18 to
+  35 ms after it reaches Recon. So what he hears and what he sees are stamped as they
+  reach him, and no constant is added for the output on this machine.
 - Timestamps are clamped to zero or later and strictly rising. ZoomIt's source records what
   happens otherwise: a first frame stamped a hair before the start makes the file's length
   balloon to the raw clock value [source].
@@ -593,22 +604,37 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
 - Two WASAPI streams in shared mode: the default microphone, and the default output in
   loopback for the computer's sound. Both are asked for one fixed shape, 48 kHz stereo, with
   Windows doing the conversion through two documented flags [source]; two libraries use them
-  with loopback, OBS and Chromium do not, and that every device accepts them is [untested].
+  with loopback, OBS and Chromium do not. Every device on this machine takes them, in
+  floating point, two that take sound in and three that give it out, his output among them,
+  which itself runs at 44.1 kHz (S5.6); a device that refuses stays possible elsewhere.
   On refusal that source falls back to its own format plus Windows' resampler, with a mono
   microphone copied to both sides by hand, since the resampler fills added channels with
-  zeros [source].
+  zeros [source]. The refusal was forced at S5.6, by asking for a rate the device does not
+  run at with no conversion: Windows answers 0x88890008, and the source opens in its own
+  form and gives its packets (`host/src/video/sound.rs`). The conversion from that form is
+  S5.8's.
 - **The microphone is opened in the console role, never the communications role.** Opened as a
   communications stream, Windows turns every other sound down by 80% by default, which is the
-  very sound being recorded [source].
+  very sound being recorded [source]. Opened the way Recon opens it, a steady tone is
+  recorded as loud with the microphone open as before and after, to a hundredth of a dB, on
+  his output and on a second one (S5.6). Opened as a call from the gate's own program, the
+  tone did not fall either, so what the source says of a call was not seen here, and the
+  rule stands on the source.
 - **The mixer runs by the clock, not by the arrival of packets.** Loopback delivers nothing at
   all while nothing is playing [source], and how true that is depends on the driver [source].
   So for every ten-millisecond slot the mixer writes what the sources gave it, or silence. It
   runs a fixed 100 to 200 ms behind the clock, because a packet describing a moment arrives
   after that moment, later still from a USB or Bluetooth microphone; mixing "now" writes
   silence where the packet was about to land, which sounds like crackle [inference]. The
-  figure comes from S5.6's measured worst lateness. Whether keeping a silent stream playing
-  makes loopback steadier is [untested]; OBS does not do it and Chromium does it for another
-  reason, so nothing rests on it.
+  figure comes from S5.6's measured worst lateness: his microphone's packets reach Recon
+  13.5 ms after their first sample in the middle and 21.3 ms at the worst, in twenty minutes,
+  so 40 ms would have had every one; the mixer keeps 100, for a Bluetooth microphone and a
+  busier machine nobody measured. The computer's sound is the other way about: its packets
+  come 18 to 35 ms BEFORE the moment they are stamped with, which is the moment the sound
+  reaches the loudspeakers. Both silences were measured on two outputs: with nothing playing
+  the computer's sound gives no packet at all, and with silence kept playing it gives one
+  every ten milliseconds. So keeping a silent stream playing does make loopback steady;
+  OBS does not do it and Chromium does it for another reason, and nothing rests on it.
 - A packet flagged with a timestamp error, or stamped more than about half a second from now,
   is stamped now minus its length instead [source: Chromium]. A packet flagged silent is
   written as zeros. No capture thread waits without a timeout, or Stop hangs during silence.
@@ -625,7 +651,14 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
 - **Drift is measured first, then corrected.** The sound advances on the sound card's crystal
   and the picture on the computer's clock. Fifty parts in a million is 30 ms in ten minutes
   [inference]; no source gives real figures, so S5.6 logs the difference every ten seconds per
-  source and the slope is the answer. The correction is OBS's rule, written anew since OBS is
+  source and the slope is the answer. Measured there, on his machine: both cards give more
+  sound than Windows' clock has time for, his microphone's about 20 parts in a million and
+  his output's about 12, so the stamps fall behind the samples counted by 7 to 9 and 6 to 7 ms
+  in ten minutes, and by 24 and 16 ms in thirty. Not evenly: in a microphone's first four to
+  five minutes nothing shows, then a millisecond about every fifty seconds. So at a threshold
+  of 20 to 40 ms the corrector acts once or twice in an hour of his voice and about once in
+  an hour of the computer's sound, and a recording under a quarter of an hour never needs it
+  (Part 5). The correction is OBS's rule, written anew since OBS is
   GPL: write sound by sample count, compare with each packet's stamp, and re-anchor past a
   threshold by adding silence or dropping samples, inside a quiet moment. OBS's threshold is
   70 ms, about where lips visibly part from words, so Recon's is 20 to 40 ms. Evidence says
@@ -654,9 +687,17 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
   telephone quality, with a warning on the bar if a Bluetooth microphone can be detected
   [untested]. With Bluetooth headphones or a television as the output, the recorded sound can
   lead the picture by that device's delay; one constant per recording is reserved for it
-  [inference]. A 5.1 or 7.1 output is mixed down and can come out quieter [source]. Whether
-  the recorded level follows Windows' volume and mute is [untested]; S5.6 measures it, and if
-  muted speakers give a silent file the bar shows a level for the computer's sound as well.
+  [inference]. A 5.1 or 7.1 output is mixed down and can come out quieter [source]; there is
+  none on this machine, nor a Bluetooth device, so both stay unverified.
+- **What is recorded of the computer's sound follows Windows' volume, and not its mute**
+  (S5.6). With his output at 22%, as he had it, a tone is recorded 22.9 dB under what was
+  played, about a fourteenth as loud; at a fifth of that, 46.9 dB under. Muted, it is
+  recorded whole on his output, and on a second output as loud as before the mute. So muted
+  speakers do not give a silent file, and speakers turned down give a quiet one beside a
+  voice at full. On the second output Windows' own figure for the volume, 1.9 dB, is exactly
+  what the recording lost, so the volume can be undone to the decibel; whether Recon undoes
+  it is C29. Whatever an output's own processing does to the sound is in the recording
+  too: the second output brings its sound up over some seconds after a long rest.
 
 ## 3.6 The file, and surviving a crash
 
@@ -1620,6 +1661,67 @@ a desktop nobody sees; where two figures are given they are the two whole runs':
   policy refuses the address, once did not end there by itself; it now ends whatever the
   window's loop does, and five runs of it took six to eight seconds each.
 
+**Measured at S5.6, 2026-12-28, on this machine,** a release build of the checks, both sounds
+opened and nothing written; his microphone is a Logitech StreamCam's and his output a
+Steinberg UR22C, both on USB:
+
+- **The devices.** Two take sound in and three give it out. Every one runs in floating point
+  with a turn of 10 ms, his output at 44.1 kHz and the others at 48, and every one takes the
+  fixed form, 48 kHz in stereo, with Windows converting. Asked for a rate it does not run at
+  with no conversion, each of his two is refused with 0x88890008, opens in its own form and
+  gives its hundred packets a second.
+- **Silence,** thirty seconds each way, on his output and on a second one, a digital output
+  nothing is plugged into. With nothing playing the computer's sound gives no packet at all,
+  in the fixed form and in its own. With silence kept playing it gives a packet every ten
+  milliseconds in both. The microphone gives a hundred a second of 10 ms each throughout. The
+  "four variants" of the step were read as these four: nothing playing or silence kept
+  playing, in the fixed form or the device's own.
+- **How late a packet is,** in two runs of ten minutes and one of thirty. A packet of the
+  microphone reaches Recon 13.5 to 14.7 ms after its first sample in the middle, within
+  20.5 ms for 999 in a thousand and 21.4 ms at the worst, with this session compiling beside
+  it for part of the time. A packet of the computer's sound comes before the moment it is
+  stamped with: 25 to 30 ms before in the middle, 18 ms at the least, 38 just after it opens.
+  No stamp was marked as wrong in 600,000 packets, and beyond each stream's first packet one
+  gap was marked in all, in the microphone's thirty minutes.
+- **The clocks.** By the stamps on its packets against the samples counted, the microphone's
+  card ran 14.5 and 16.5 parts in a million fast in the two ten minutes and 20.1 in the
+  thirty; the output's about 12.5 in all three. Two other readings were taken beside the stamps:
+  the moments the packets reached the gate, by its own reading of the clock, and what
+  Windows calls the stream's own count. In ten minutes they said 4 and 0 for the microphone
+  and 0 and 0 for the output; in thirty, 19 and 16, and 8 and 0. So over a long stretch they
+  come to the stamps for the microphone, and in a stream's first minutes they say nothing of
+  its card. The gate first held each of them against the stamps as a check, within ten parts
+  in a million, and it failed both times by the nature of what it compared; it is taken out,
+  and nothing checks the stamps against a second clock until S5.8's run through the
+  loudspeaker and the microphone.
+- **Opening the microphone.** A tone played at 40 dB under full is recorded on his output at
+  62.9 dB under before the microphone opens, with it open and after it closes, and on the
+  second output at 41.9 each time. Turned down to a fifth while the microphone is open, on
+  purpose, it is recorded 14 dB lower and the check turns red. Opened as a call, on the
+  device Windows keeps for calls, the tone did not fall: Windows' setting for calls is the
+  default one here, so either it does not turn down a program's own sound or that output,
+  which was not told apart.
+- **The volume.** On his output at 22%, which Windows itself calls 22.9 dB down, the tone is
+  recorded exactly 22.9 dB under what was played; at a fifth of that, 46.9 dB under; muted,
+  not under at all. On the second output at 88%, 1.9 dB by Windows' word and in the
+  recording; at a fifth, 26.3 dB under; muted, as before the mute. The step's "at 100%" was
+  taken at the volume he had: the gate never sets the volume higher than it finds it, and
+  puts it back.
+- **What an output does is in the recording, and one thing is not explained.** In about a
+  third of its runs the second output gave silence for one to seven seconds while the tone
+  was playing, mostly after a rest, and then brought its sound up over some seconds; the
+  gate now judges a fall only against a tone that is as loud after as before, and says NOT
+  RUN otherwise. On his own output the tone was steady in both runs that were judged. One
+  run before them recorded nothing at all of it for twelve seconds, at a time the gate did
+  not yet look at the mute or print the meter: muted later, his output records the tone
+  whole, so the mute does not explain it. Whether the output itself was silent then, or
+  only what Recon was handed, is not known; S5.8's proof, a click in the file for every
+  flash, is where it shows if it is real.
+- **One library more.** With a device's name read, the program asks Windows for
+  `propsys.dll` at its start, a library every Windows has; the product build has none of it.
+- Not here to be tried: a Bluetooth headset, an output of eight channels, a microphone that
+  is not on USB, another machine.
+
 ---
 
 # Part 6: the steps
@@ -1801,7 +1903,7 @@ never shipped and never linked.
       times of a click, a drag and a still are measured and held against no figure; what was
       found is in Part 5. For a person's hand, and holding nothing up: a drag along the line
       of a whole-screen recording, which shows about seven pictures a second.
-- [ ] **S5.6 Gate: sound measured.** Both streams opened and nothing written: every device's
+- [x] **S5.6 Gate: sound measured.** Both streams opened and nothing written: every device's
       format logged and the fixed format's refusal forced once; packets a second in thirty
       seconds of true silence, in the four variants 3.5 names; the worst packet lateness per
       source, which sets the mixer's delay; the drift's slope per source over ten minutes; a
@@ -1809,6 +1911,22 @@ never shipped and never linked.
       of more than 1 dB fails; the level at 100%, at 20% and muted. A 7.1 output and a
       Bluetooth headset, each if he has one, otherwise written down as unverified. Model:
       Fable 5.1, two clocks.
+      **Built, run and closed on 2026-12-28; the design of 3.5 stands, with its figures in.**
+      `--video-sound` opens his microphone and his output the way a recording will
+      (`host/src/video/sound.rs`), writes nothing, and says what it measured; it waits for
+      the computer to be quiet before the parts that need it, plays a soft tone for a quarter
+      of a minute, and never sets the volume higher than it finds it. **Every device here
+      takes the one fixed form.** **A mixer 40 ms behind the clock would have had every
+      packet;** it keeps 100. **The cards run 20 and 12 parts in a million fast,** so the
+      corrector has work once or twice an hour, and none in a quarter of an hour. **Opening
+      the microphone leaves the computer's sound as it was,** to a hundredth of a dB, and a
+      fall put in on purpose turns the check red. **What is recorded of the computer's
+      sound follows Windows' volume,** 23 dB under at his 22%, and not its mute: whether
+      Recon undoes that is his call, C29, wanted before S5.8. A check of the gate's own was
+      taken out: it held two other readings of a card's clock against the stamps, and they
+      are not readings of it in a stream's first minutes. One run that recorded nothing of
+      the tone is not explained, and is S5.8's to catch. What was found is in Part 5. Not
+      here to be tried: a Bluetooth headset, an output of eight channels.
 - [ ] **S5.7 The engine.** (a) Start, pause, resume, stop, the pacer, the clock, the
       first-frame timeout proved with a flag that withholds frames. (b) The one way down, each
       failure named as real or injected: a lock (real, Win+L by Rotem), a display change
@@ -1831,7 +1949,10 @@ never shipped and never linked.
       privacy refusal's wording. Host only, driven by flags. Model: Fable 5.1, high risk.
       Ready before the release: the engine prepared while the area is marked, and with the
       first frame withheld for two seconds by a flag, the picture still starts at the release.
-- [ ] **S5.8 Sound in the file.** (a) The mixer on S5.7's clock, the limiter, the corrector.
+- [ ] **S5.8 Sound in the file.** C29 is answered first. (a) The mixer on S5.7's clock, the
+      limiter, the corrector, on `sound.rs` as S5.6 left it: 100 ms behind the clock, the
+      computer's sound placed by its stamp, which is the moment it is heard, and a watch for
+      a stretch of the computer's sound that comes as silence while something plays.
       The proof: a window flashes white for 100 ms each second while the same thread plays a
       click at the same instant; ten minutes are recorded; the file is read back, the first
       white frame and the click's onset found, a line fitted through all six hundred offsets,
