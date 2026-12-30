@@ -11,7 +11,7 @@
 //! 2026-12-29).
 
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -101,7 +101,7 @@ pub enum Hearing {
 }
 
 impl Hearing {
-    fn of(number: u8) -> Hearing {
+    pub fn of(number: u8) -> Hearing {
         match number {
             1 => Hearing::Opening,
             2 => Hearing::Live,
@@ -169,6 +169,14 @@ struct Shared {
     /// Packets that begin at this moment or after are let go: a pause has begun.
     until: AtomicI64,
     states: [AtomicU8; 2],
+    /// Which sources are wanted now (S5.11: the switches on the bar, changed while a
+    /// recording runs). A source that is not wanted is not opened at all, so Windows shows
+    /// nobody listening to a microphone that is switched off.
+    wanted: [AtomicBool; 2],
+    /// Whether a source was ever wanted in this recording: only those are said of at the end.
+    ever: [AtomicBool; 2],
+    /// The loudest sample of each source's last packet, as it is handed on, as an f32's bits.
+    levels: [AtomicU32; 2],
 }
 
 /// The sources being listened to.
@@ -190,13 +198,19 @@ impl Ears {
                 AtomicU8::new(Hearing::Off as u8),
                 AtomicU8::new(Hearing::Off as u8),
             ],
+            wanted: [AtomicBool::new(false), AtomicBool::new(false)],
+            ever: [AtomicBool::new(false), AtomicBool::new(false)],
+            levels: [AtomicU32::new(0), AtomicU32::new(0)],
         });
         let mut threads = Vec::new();
+        // A thread for each source, wanted or not: one that is not wanted opens nothing and
+        // waits to be.
         for source in [Source::Microphone, Source::Computer] {
-            if !sounds.wants(source) {
-                continue;
+            if sounds.wants(source) {
+                shared.wanted[place(source)].store(true, Ordering::SeqCst);
+                shared.ever[place(source)].store(true, Ordering::SeqCst);
+                shared.states[place(source)].store(Hearing::Opening as u8, Ordering::SeqCst);
             }
-            shared.states[place(source)].store(Hearing::Opening as u8, Ordering::SeqCst);
             let shared = shared.clone();
             let spawned = std::thread::Builder::new()
                 .name(format!("recon-recorder-{}", place(source)))
@@ -206,6 +220,22 @@ impl Ears {
             }
         }
         Ears { shared, threads }
+    }
+
+    /// Which sources are listened to from now on: a switch thrown while a recording runs.
+    pub fn want(&self, sounds: Sounds) {
+        for source in [Source::Microphone, Source::Computer] {
+            let on = sounds.wants(source);
+            self.shared.wanted[place(source)].store(on, Ordering::SeqCst);
+            if on {
+                self.shared.ever[place(source)].store(true, Ordering::SeqCst);
+            }
+        }
+    }
+
+    /// How loud a source's last packet was at its loudest, of 1.
+    pub fn level(&self, source: Source) -> f32 {
+        f32::from_bits(self.shared.levels[place(source)].load(Ordering::SeqCst))
     }
 
     /// The release, or the end of a pause: sound from this moment on is kept.
@@ -234,9 +264,14 @@ impl Ears {
     /// Stops listening, and says what each source's thread did.
     pub fn close(mut self) -> Vec<(Source, Listened)> {
         self.shared.stop.store(true, Ordering::SeqCst);
+        let ever = [
+            self.shared.ever[0].load(Ordering::SeqCst),
+            self.shared.ever[1].load(Ordering::SeqCst),
+        ];
         self.threads
             .drain(..)
             .filter_map(|(source, thread)| Some((source, thread.join().ok()?)))
+            .filter(|(source, _)| ever[place(*source)])
             .collect()
     }
 }
@@ -293,7 +328,18 @@ fn listen(source: Source, shared: &Shared) -> Listened {
             return listened;
         }
     };
+    let wanted = || shared.wanted[place(source)].load(Ordering::SeqCst);
     while !shared.stop.load(Ordering::SeqCst) {
+        if !wanted() {
+            // Switched off: nothing is open, and nothing is heard of it.
+            state(Hearing::Off);
+            shared.levels[place(source)].store(0, Ordering::SeqCst);
+            std::thread::sleep(Duration::from_millis(50));
+            continue;
+        }
+        if Hearing::of(shared.states[place(source)].load(Ordering::SeqCst)) == Hearing::Off {
+            state(Hearing::Opening);
+        }
         let opened = Device::usual(&com, source).and_then(|device| {
             let stream = Stream::open(&device, source, Shape::Fixed, As::AnyProgram)?;
             stream.start()?;
@@ -329,7 +375,7 @@ fn listen(source: Source, shared: &Shared) -> Listened {
         let mut heard_at = Instant::now();
         let mut deaf = false;
         loop {
-            if shared.stop.load(Ordering::SeqCst) {
+            if shared.stop.load(Ordering::SeqCst) || !wanted() {
                 break;
             }
             let mut nothing = true;
@@ -353,6 +399,10 @@ fn listen(source: Source, shared: &Shared) -> Listened {
                 {
                     nothing = false;
                 }
+                let loudest = frames.iter().fold(0.0f32, |most, frame| {
+                    most.max(frame[0].abs()).max(frame[1].abs())
+                });
+                shared.levels[place(source)].store(loudest.to_bits(), Ordering::SeqCst);
                 if stamp + length <= shared.from.load(Ordering::SeqCst)
                     || stamp >= shared.until.load(Ordering::SeqCst)
                 {

@@ -87,6 +87,31 @@ pub fn run() -> i32 {
         };
     }
 
+    // `--selftest --only-ctrl` runs section J alone: it takes the mouse and covers the
+    // screen for a quarter of a minute.
+    if std::env::args().any(|a| a == "--only-ctrl") {
+        println!(
+            "=== J. Ctrl at the selection counts only once let go after the shortcut and pressed again ==="
+        );
+        quiet();
+        return match WholeVirtualScreen.freeze() {
+            Ok(frame) => match ctrl_test(&frame) {
+                Ok(()) => {
+                    println!("RESULT: Ctrl at the selection passed.");
+                    0
+                }
+                Err(reason) => {
+                    println!("Ctrl at the selection FAILED: {reason}");
+                    1
+                }
+            },
+            Err(err) => {
+                println!("freeze FAILED: {err}");
+                1
+            }
+        };
+    }
+
     println!("=== A. the environment this evidence was produced on ===");
     println!("dpi awareness   : {}", dpi_awareness());
     match virtual_screen() {
@@ -236,7 +261,7 @@ pub fn run() -> i32 {
 
     println!();
     println!(
-        "=== J. Ctrl held at the selection is recorded, for a copy with no editor brought up ==="
+        "=== J. Ctrl at the selection counts only once let go after the shortcut and pressed again ==="
     );
     quiet();
     match ctrl_test(&frame) {
@@ -1133,11 +1158,13 @@ fn window_pick_test(frame: &Frame) -> Result<(), String> {
     }
 }
 
-/// Ctrl held at the selection (Rotem, 2026-09-22): a drag and a click on a lit window, each
-/// released with Ctrl down, are recorded as such, and the record is taken once; a drag with
-/// no Ctrl is not. The overlay's half only: the editor checks prove a capture announced as
-/// taken with Ctrl, and no check drives the join between the two in `begin_capture`, which
-/// needs the real shortcut.
+/// Ctrl at the selection (the screen recording plan's D4 and 3.13): a drag and a click on a
+/// lit window, each released with Ctrl down, are recorded as such, and the record is taken
+/// once; a drag with no Ctrl is not. Ctrl counts only once it has been let go after the
+/// shortcut and pressed again: down when the overlay appears, as it is after Ctrl+4, and
+/// never let go, the same release is a picture's; let go and pressed again, it counts. And
+/// where the capture did not say that Ctrl records, it means nothing. The overlay's half
+/// only: no check drives the join in `begin_capture`, which needs the real shortcut.
 fn ctrl_test(frame: &Frame) -> Result<(), String> {
     let target = pick_test_area(frame.geometry).ok_or("no room for a test drag")?;
     let dragged = DesktopRect {
@@ -1146,7 +1173,77 @@ fn ctrl_test(frame: &Frame) -> Result<(), String> {
         width: 160,
         height: 100,
     };
+    let drag = move || {
+        move_to(dragged.x, dragged.y);
+        press_left();
+        move_to(dragged.x + 60, dragged.y + 40);
+        move_to(
+            dragged.x + dragged.width as i32,
+            dragged.y + dragged.height as i32,
+        );
+        release_left();
+    };
+    // Down from the shortcut and never let go: a picture. Let go and pressed again: counts.
+    for again in [false, true] {
+        overlay::set_records(true);
+        hold_ctrl(true);
+        let outcome = with_overlay(frame, move || {
+            if again {
+                hold_ctrl(false);
+                std::thread::sleep(std::time::Duration::from_millis(80));
+                hold_ctrl(true);
+                std::thread::sleep(std::time::Duration::from_millis(80));
+            }
+            drag();
+            hold_ctrl(false);
+        });
+        hold_ctrl(false);
+        let counted = overlay::take_selected_with_ctrl();
+        match outcome? {
+            Outcome::Selected(got) if got == dragged && counted == again => println!(
+                "  Ctrl down when the overlay came up and {}: the drag gave the rectangle, {}",
+                if again {
+                    "let go and pressed again"
+                } else {
+                    "never let go"
+                },
+                if counted {
+                    "and Ctrl counted"
+                } else {
+                    "and Ctrl did not count"
+                }
+            ),
+            other => {
+                return Err(format!(
+                    "Ctrl down when the overlay came up and {}: {other:?}, Ctrl counted {counted}",
+                    if again {
+                        "let go and pressed again"
+                    } else {
+                        "never let go"
+                    }
+                ))
+            }
+        }
+    }
+    // Where the capture did not say that Ctrl records, it means nothing.
+    let outcome = with_overlay(frame, move || {
+        hold_ctrl(true);
+        drag();
+        hold_ctrl(false);
+    });
+    let counted = overlay::take_selected_with_ctrl();
+    match outcome? {
+        Outcome::Selected(got) if got == dragged && !counted => {
+            println!("  with no recording to be had, a drag with Ctrl is a picture's")
+        }
+        other => {
+            return Err(format!(
+            "with no recording to be had, a drag with Ctrl gave {other:?}, Ctrl counted {counted}"
+        ))
+        }
+    }
     for ctrl in [false, true] {
+        overlay::set_records(true);
         let outcome = with_overlay(frame, move || {
             if ctrl {
                 hold_ctrl(true);
@@ -1193,6 +1290,7 @@ fn ctrl_test(frame: &Frame) -> Result<(), String> {
         origin.x + STAND_IN_PART.0 + STAND_IN_PART.2 / 2,
         origin.y + STAND_IN_PART.1 + STAND_IN_PART.3 / 2,
     );
+    overlay::set_records(true);
     let outcome = with_overlay(frame, move || {
         hold_ctrl(true);
         move_to(at.0, at.1);

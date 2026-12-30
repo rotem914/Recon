@@ -176,7 +176,7 @@ fn next_document_id() -> u64 {
 }
 
 /// The next number, for a document that is not on screen yet.
-fn issue_document_id() -> u64 {
+pub(crate) fn issue_document_id() -> u64 {
     let now = crate::store::millis(std::time::SystemTime::now());
     loop {
         let last = LAST_ID.load(Ordering::SeqCst);
@@ -692,8 +692,10 @@ fn add_records(found: Vec<(crate::store::Record, std::path::PathBuf)>) -> usize 
         if documents.iter().any(|d| d.id == record.id) {
             continue;
         }
-        documents.push(managed_from_record(record, source));
-        added += 1;
+        if let Some(document) = managed_from_record(record, source) {
+            documents.push(document);
+            added += 1;
+        }
     }
     added
 }
@@ -721,6 +723,9 @@ pub fn load_store() {
         .map(|(record, _)| record.id);
     let read = add_records(head);
     set_store_loaded(rest.is_empty());
+    // Recordings that were being made when Recon ended: kept once the list is whole.
+    #[cfg(feature = "stage0-checks")]
+    crate::video::recorded::recover_at_start();
     if let Some(id) = latest {
         match show_document(id) {
             Ok(()) => crate::log(&format!("store: document {id} reopened")),
@@ -773,10 +778,20 @@ pub fn load_store() {
     });
 }
 
-/// A record read from disk as the list holds it; the number counter moves past it.
-fn managed_from_record(record: crate::store::Record, source: std::path::PathBuf) -> Managed {
+/// A record read from disk as the list holds it; the number counter moves past it. A
+/// recording is no picture document: it joins its own list (`video::recorded`), where
+/// nothing that composes, copies or annotates a picture can reach it, and none is given.
+fn managed_from_record(
+    record: crate::store::Record,
+    source: std::path::PathBuf,
+) -> Option<Managed> {
     LAST_ID.fetch_max(record.id, Ordering::SeqCst);
-    Managed {
+    #[cfg(feature = "stage0-checks")]
+    if matches!(record.source, crate::store::SourceRecord::Recording { .. }) {
+        crate::video::recorded::add(record, source);
+        return None;
+    }
+    Some(Managed {
         id: record.id,
         source: match record.source {
             crate::store::SourceRecord::Capture => Source::Capture,
@@ -791,6 +806,9 @@ fn managed_from_record(record: crate::store::Record, source: std::path::PathBuf)
                 modified: modified_ms.map(crate::store::from_millis),
                 len,
             },
+            // Sent to its own list above.
+            #[cfg(feature = "stage0-checks")]
+            crate::store::SourceRecord::Recording { .. } => return None,
         },
         width: record.width,
         height: record.height,
@@ -800,7 +818,7 @@ fn managed_from_record(record: crate::store::Record, source: std::path::PathBuf)
         notes: record.notes,
         lasso: record.lasso,
         save_error: None,
-    }
+    })
 }
 
 /// The trash as the timeline shows it (S2.7): each trashed document with its days there.
@@ -832,6 +850,8 @@ pub fn editor_trash_documents() -> Vec<TrashedLine> {
                         .map(|n| n.to_string_lossy().to_string())
                         .unwrap_or_default(),
                     crate::store::SourceRecord::Capture => String::new(),
+                    #[cfg(feature = "stage0-checks")]
+                    crate::store::SourceRecord::Recording { .. } => String::new(),
                 },
                 days,
             })
@@ -889,6 +909,16 @@ fn trash_rejoin(id: u64) -> Result<(), String> {
         Ok(record) => record,
         Err(err) => return Err(back(err)),
     };
+    #[cfg(feature = "stage0-checks")]
+    if matches!(record.source, crate::store::SourceRecord::Recording { .. }) {
+        let file = dir.join(record.main_file());
+        if !file.is_file() {
+            return Err(back(format!("recording {id} came back without its file")));
+        }
+        crate::video::recorded::add(record, file);
+        crate::log(&format!("recording {id} restored from the trash"));
+        return Ok(());
+    }
     let source = dir.join("source.png");
     let started = Instant::now();
     while !source.is_file() && started.elapsed() < REJOIN_WAIT {
@@ -900,7 +930,9 @@ fn trash_rejoin(id: u64) -> Result<(), String> {
     {
         let mut documents = DOCUMENTS.lock().map_err(|_| "the documents are poisoned")?;
         if !documents.iter().any(|d| d.id == id) {
-            documents.push(managed_from_record(record, source));
+            if let Some(document) = managed_from_record(record, source) {
+                documents.push(document);
+            }
         }
     }
     crate::log(&format!("document {id} restored from the trash"));
@@ -912,6 +944,11 @@ fn trash_rejoin(id: u64) -> Result<(), String> {
 fn show_document(id: u64) -> Result<(), String> {
     if let Some(link) = link(id) {
         return show_link(&link);
+    }
+    #[cfg(feature = "stage0-checks")]
+    if crate::video::recorded::get(id).is_some() {
+        show_recording(id);
+        return Ok(());
     }
     // The handle under the lock, the decode outside it (review T7): a large PNG takes a
     // tenth of a second to decode, and the timeline, a thumbnail and a save in flight
@@ -939,6 +976,181 @@ fn show_document(id: u64) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// A recording on screen (the recording plan's 3.7): the window's other mode. No picture is
+/// held for it, so nothing that composes, copies, saves or annotates a picture has one to
+/// work on; the page shows the recording itself where the picture would be.
+#[cfg(feature = "stage0-checks")]
+fn show_recording(id: u64) {
+    if let Ok(mut slot) = state().image.lock() {
+        *slot = None;
+    }
+    state().set_document(None);
+    if let Ok(mut slot) = state().folder.lock() {
+        *slot = None;
+    }
+    state().history_active.store(true, Ordering::SeqCst);
+    CURRENT_ID.store(id, Ordering::SeqCst);
+    if let Ok(app) = app() {
+        if let Some(window) = app.get_webview_window("editor") {
+            let _ = window.set_title("Recon Editor");
+        }
+    }
+}
+
+/// What the page is told of the recording on screen, in the shape it is told of a picture.
+#[cfg(feature = "stage0-checks")]
+fn recording_info(recorded: &crate::video::recorded::Recorded) -> ImageInfo {
+    let (position, total) = history_position();
+    ImageInfo {
+        width: recorded.width,
+        height: recorded.height,
+        source: "recording".to_string(),
+        file: String::new(),
+        kind: "recording".to_string(),
+        index: 0,
+        count: 1,
+        document_id: recorded.id,
+        position,
+        total,
+        context: "history".to_string(),
+        managed: true,
+        linked: false,
+        edited_ago_s: None,
+        source_changed: false,
+        opaque: true,
+        quiet: false,
+        seconds: Some(recorded.seconds),
+        recovered: recorded.recovered,
+        address: crate::video::recorded::address(recorded.id).ok(),
+    }
+}
+
+/// A new recording is being made (the plan's S5.10): the page pauses one that is playing.
+#[cfg(feature = "stage0-checks")]
+pub(crate) fn announce_recording_began() {
+    if let Ok(app) = app() {
+        let _ = app.emit("recording-began", ());
+    }
+}
+
+/// "Annotate this frame" (C27; by picking a tool, Rotem's call of 2026-12-30): the picture a
+/// recording shows at the moment its player gave becomes an ordinary document, at the
+/// recording's own size, decoded by the host and never taken from the page. It is a
+/// picture of Recon's own from then on, as a capture is, and the recording is not touched.
+#[cfg(feature = "stage0-checks")]
+#[tauri::command(async)]
+pub fn editor_recording_frame(id: u64, seconds: f64, own: bool) -> Result<ImageInfo, String> {
+    let started = Instant::now();
+    let still = crate::video::recorded::frame(id, seconds, own)?;
+    let picture = still.picture;
+    let frame = Frame {
+        geometry: FrameGeometry {
+            origin_x: 0,
+            origin_y: 0,
+            width: still.width,
+            height: still.height,
+        },
+        rgba: still.rgba,
+        source: "capture",
+    };
+    let new = issue_document_id();
+    let image = Arc::new(Image::new(frame));
+    put_on_screen(new, image.clone());
+    preserve(image, new, Source::Capture);
+    crate::log(&format!(
+        "recording {id}: picture {picture}, at {seconds:.6} s by {}, is document {new}, in {} ms",
+        if own {
+            "its player's word"
+        } else {
+            "where its player stood"
+        },
+        started.elapsed().as_millis()
+    ));
+    let info = editor_image_info()?;
+    if let Ok(app) = app() {
+        set_title(app, &info);
+    }
+    Ok(info)
+}
+
+/// Where a step of one picture, forwards or back, from the one the player shows lands, in
+/// seconds; nothing at the recording's ends.
+#[cfg(feature = "stage0-checks")]
+#[tauri::command]
+pub fn editor_recording_step(
+    id: u64,
+    seconds: f64,
+    own: bool,
+    by: i32,
+) -> Result<Option<f64>, String> {
+    crate::video::recorded::step(id, seconds, own, by)
+}
+
+/// How loud the player was left, of 1, and whether it was muted (D6: remembered).
+#[cfg(feature = "stage0-checks")]
+#[derive(serde::Serialize)]
+pub struct PlayerSound {
+    pub volume: f64,
+    pub muted: bool,
+}
+
+#[cfg(feature = "stage0-checks")]
+#[tauri::command]
+pub fn editor_player_sound() -> PlayerSound {
+    let (volume, muted) = crate::config::player_sound();
+    PlayerSound { volume, muted }
+}
+
+#[cfg(feature = "stage0-checks")]
+#[tauri::command]
+pub fn editor_player_sound_set(volume: f64, muted: bool) -> Result<(), String> {
+    crate::config::save_player_sound(volume, muted)
+        .map(|_| ())
+        .map_err(|err| format!("NOT SAVED: {err}"))
+}
+
+/// A recording that has just been kept (the recording plan's 3.7): it is put on screen and
+/// the page is told by an event of its own. Not the capture's event, which also copies a
+/// composed picture, and a recording has none. The page adds it to the selected tab as it
+/// adds a capture.
+#[cfg(feature = "stage0-checks")]
+pub(crate) fn announce_recording(id: u64) {
+    if show_document(id).is_err() {
+        return;
+    }
+    if let (Ok(app), Ok(info)) = (app(), editor_image_info()) {
+        let _ = app.emit("recording-ready", &info);
+    }
+}
+
+/// A recording a person made has ended (S5.11): Recon comes forward on it (C10), and a
+/// recording that ended by itself, or was not kept, says why in a line that stays.
+#[cfg(feature = "stage0-checks")]
+pub(crate) fn recording_ended(line: Option<String>) {
+    let Ok(app) = app() else {
+        return;
+    };
+    if let Some(line) = line {
+        crate::log(&format!("recording: {line}"));
+        let _ = app.emit("recording-said", line);
+    }
+    // The application he was in is where the focus goes back to when the editor hides, as
+    // after a capture.
+    let _ = crate::focus::remember_foreground();
+    if let Err(err) = show(app) {
+        crate::log(&format!("EDITOR NOT SHOWN for the recording: {err}"));
+    }
+}
+
+/// A recording that this start kept, the Recon that was making it having ended (C8): it
+/// appears on the timeline, and nothing else changes on screen.
+#[cfg(feature = "stage0-checks")]
+pub(crate) fn announce_recovered(id: u64) {
+    if let Ok(app) = app() {
+        let _ = app.emit("recording-recovered", id);
+    }
 }
 
 /// The editor holds this document now, standing on its own.
@@ -1329,6 +1541,10 @@ fn thumbnail(id: u64) -> Result<Vec<u8>, String> {
     if let Some(link) = link(id) {
         return link_thumbnail(&link);
     }
+    #[cfg(feature = "stage0-checks")]
+    if crate::video::recorded::get(id).is_some() {
+        return crate::video::recorded::thumbnail(id);
+    }
     let cached = crate::store::folder(id)
         .ok()
         .map(|dir| dir.join("thumb.png"))
@@ -1370,9 +1586,13 @@ fn thumbnail(id: u64) -> Result<Vec<u8>, String> {
 
 /// A document's thumbnail made from its picture alone, as a PNG.
 fn thumbnail_png(id: u64, frame: &Frame) -> Result<Vec<u8>, String> {
-    let (w, h) = (frame.width(), frame.height());
+    thumbnail_of(id, &frame.rgba, frame.width(), frame.height())
+}
+
+/// The same from pixels wherever they came from: a recording's are one of its own pictures.
+pub(crate) fn thumbnail_of(id: u64, rgba: &[u8], w: u32, h: u32) -> Result<Vec<u8>, String> {
     let (tw, th) = thumb_size(w, h);
-    let small = recon_pixels::resample(&frame.rgba, w, h, tw, th)
+    let small = recon_pixels::resample(rgba, w, h, tw, th)
         .ok_or_else(|| format!("document {id}: the thumbnail did not resample"))?;
     let mut png = Vec::new();
     image::codecs::png::PngEncoder::new(&mut png)
@@ -1394,6 +1614,12 @@ pub struct DocumentLine {
     /// A pointer to an opened file, not a document: removing it keeps nothing in the trash
     /// and never touches the file.
     pub linked: bool,
+    /// A recording's length in seconds; none for a picture.
+    #[cfg(feature = "stage0-checks")]
+    pub seconds: Option<f64>,
+    /// A recording that a later start kept, the Recon that was making it having ended (C8).
+    #[cfg(feature = "stage0-checks")]
+    pub recovered: bool,
 }
 
 /// Every document and every opened file's pointer, oldest first, the one on screen marked
@@ -1413,6 +1639,8 @@ pub fn editor_documents() -> Vec<DocumentLine> {
         Err(_) => Vec::new(),
     };
     let ids = history_ids();
+    #[cfg(feature = "stage0-checks")]
+    let recordings = crate::video::recorded::all();
     let documents = match DOCUMENTS.lock() {
         Ok(documents) => documents,
         Err(_) => return Vec::new(),
@@ -1436,6 +1664,24 @@ pub fn editor_documents() -> Vec<DocumentLine> {
                     created_ms: crate::store::millis(d.created),
                     current: d.id == current,
                     linked: false,
+                    #[cfg(feature = "stage0-checks")]
+                    seconds: None,
+                    #[cfg(feature = "stage0-checks")]
+                    recovered: false,
+                });
+            }
+            #[cfg(feature = "stage0-checks")]
+            if let Some(r) = recordings.iter().find(|r| r.id == *id) {
+                return Some(DocumentLine {
+                    id: r.id,
+                    width: r.width,
+                    height: r.height,
+                    file: String::new(),
+                    created_ms: r.created_ms,
+                    current: r.id == current,
+                    linked: false,
+                    seconds: Some(r.seconds),
+                    recovered: r.recovered,
                 });
             }
             links.iter().find(|l| l.id == *id).map(|l| DocumentLine {
@@ -1446,6 +1692,10 @@ pub fn editor_documents() -> Vec<DocumentLine> {
                 created_ms: l.created_ms,
                 current: l.id == current,
                 linked: true,
+                #[cfg(feature = "stage0-checks")]
+                seconds: None,
+                #[cfg(feature = "stage0-checks")]
+                recovered: false,
             })
         })
         .collect()
@@ -1493,7 +1743,15 @@ pub fn editor_delete_document(id: u64) -> Result<Option<ImageInfo>, String> {
             removed.push(link.clone());
         }
     }
-    if pointer.is_none() {
+    #[cfg(feature = "stage0-checks")]
+    let recording = pointer.is_none() && crate::video::recorded::get(id).is_some();
+    #[cfg(not(feature = "stage0-checks"))]
+    let recording = false;
+    #[cfg(feature = "stage0-checks")]
+    if recording {
+        crate::video::recorded::delete(id)?;
+    }
+    if pointer.is_none() && !recording {
         let mut documents = DOCUMENTS.lock().map_err(|_| "the documents are poisoned")?;
         if !documents.iter().any(|d| d.id == id) {
             return Err(format!("document {id} is not in the list"));
@@ -2240,6 +2498,12 @@ fn history_ids() -> Vec<u64> {
             )
         }));
     }
+    #[cfg(feature = "stage0-checks")]
+    ids.extend(
+        crate::video::recorded::all()
+            .into_iter()
+            .map(|r| (r.id, crate::store::from_millis(r.created_ms))),
+    );
     ids.sort_by_key(|(id, created)| (*created, *id));
     ids.into_iter().map(|(id, _)| id).collect()
 }
@@ -2354,6 +2618,16 @@ pub fn with_editor(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         checks::editor_trash_age,
         checks::editor_trash_break,
         checks::editor_sweep_trash,
+        checks::editor_check_recording,
+        checks::editor_check_recording_began,
+        checks::editor_check_recording_picture,
+        checks::editor_check_recording_framed,
+        checks::editor_check_recording_ended,
+        editor_recording_frame,
+        editor_recording_step,
+        editor_player_sound,
+        editor_player_sound_set,
+        checks::editor_check_recordings_clear,
         checks::editor_save_as_outcome,
         checks::editor_file_kind,
         checks::editor_save_as_plan,
@@ -2464,6 +2738,22 @@ pub fn with_editor(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         crate::from_lasso::editor_lasso_next,
         crate::from_lasso::editor_lasso_keep,
     ]);
+    // A recording is played from an address of its own (the recording plan's 3.8, S5.10):
+    // a slice at a time, each answered on a thread of its own, since it reads the disk and
+    // every answer is completed on the window's thread.
+    #[cfg(feature = "stage0-checks")]
+    let builder = builder.register_asynchronous_uri_scheme_protocol(
+        crate::video::serve::NAME,
+        |_ctx, request, responder| {
+            std::thread::spawn(move || {
+                responder.respond(crate::video::serve::answer(
+                    &request,
+                    crate::video::recorded::file_of,
+                    APP_ORIGIN,
+                ))
+            });
+        },
+    );
     builder.register_asynchronous_uri_scheme_protocol("region", |_ctx, request, responder| {
         let query = request.uri().query().unwrap_or_default().to_string();
         // The timeline's thumbnails (S2.1) share the scheme and nothing else: each one is
@@ -2977,10 +3267,25 @@ pub struct ImageInfo {
     /// A capture taken with Ctrl held, announced with the editor left down, so the page brings
     /// it up when the copy fails; true only on that announcement (Rotem, 2026-09-22).
     pub quiet: bool,
+    /// A recording's length in seconds, when a recording is on screen and no picture is.
+    #[cfg(feature = "stage0-checks")]
+    pub seconds: Option<f64>,
+    /// That recording was kept by a later start (C8).
+    #[cfg(feature = "stage0-checks")]
+    pub recovered: bool,
+    /// The address the page plays that recording from: its number and its file's version.
+    #[cfg(feature = "stage0-checks")]
+    pub address: Option<String>,
 }
 
 #[tauri::command]
 pub fn editor_image_info() -> Result<ImageInfo, String> {
+    #[cfg(feature = "stage0-checks")]
+    if state().image().is_none() {
+        if let Some(recorded) = crate::video::recorded::get(current_document_id()) {
+            return Ok(recording_info(&recorded));
+        }
+    }
     let image = state().image().ok_or("no image is loaded")?;
     let (file, kind, index, count) = match state().document.lock() {
         Ok(slot) => match slot.as_ref() {
@@ -3067,6 +3372,12 @@ pub fn editor_image_info() -> Result<ImageInfo, String> {
         edited_ago_s: standing.edited_ago_s,
         source_changed: standing.source_changed,
         quiet: false,
+        #[cfg(feature = "stage0-checks")]
+        seconds: None,
+        #[cfg(feature = "stage0-checks")]
+        recovered: false,
+        #[cfg(feature = "stage0-checks")]
+        address: None,
     })
 }
 
@@ -4773,6 +5084,8 @@ mod checks {
         if let Ok(mut documents) = DOCUMENTS.lock() {
             documents.clear();
         }
+        // The recordings' own list follows the store as the documents do.
+        crate::video::recorded::clear();
         // So does Lasso's folder, and what was deleted before is forgotten.
         crate::from_lasso::checks::reset();
         if let Ok(mut deleted) = DELETED_NOTES.lock() {
@@ -4865,6 +5178,8 @@ mod checks {
         if let Ok(mut documents) = DOCUMENTS.lock() {
             documents.clear();
         }
+        // The recordings' own list follows the store as the documents do.
+        crate::video::recorded::clear();
         if let Ok(mut slot) = state().image.lock() {
             *slot = None;
         }
@@ -5017,6 +5332,72 @@ mod checks {
     #[tauri::command]
     pub fn editor_sweep_trash() -> Vec<u64> {
         crate::store::sweep_trash(crate::store::TRASH_DAYS)
+    }
+
+    /// Every recording in the checks' store is taken out of it for good, the ones in its
+    /// trash too: the sections of the page's checks that run before and after the
+    /// recordings' own know pictures only. How many went.
+    #[tauri::command]
+    pub fn editor_check_recordings_clear() -> Result<u32, String> {
+        let mut gone = 0;
+        for recorded in crate::video::recorded::all() {
+            if let Some(dir) = recorded.file.parent() {
+                std::fs::remove_dir_all(dir).map_err(|err| format!("{}: {err}", dir.display()))?;
+                crate::store::note_folder(dir);
+                gone += 1;
+            }
+        }
+        crate::video::recorded::clear();
+        let trash = crate::store::trash_root()?;
+        for (id, _) in crate::store::trash_list() {
+            let dir = trash.join(id.to_string());
+            let recording = crate::store::read_record(&dir).is_ok_and(|record| {
+                matches!(record.source, crate::store::SourceRecord::Recording { .. })
+            });
+            if recording {
+                std::fs::remove_dir_all(&dir).map_err(|err| format!("{}: {err}", dir.display()))?;
+                gone += 1;
+            }
+        }
+        Ok(gone)
+    }
+
+    /// A recording for the page's checks (S5.9): made pictures written through the way a
+    /// recording goes, kept as a document and announced as a finished one is, or, with
+    /// `recovered`, as one a start kept. The screen is not recorded. Its number.
+    #[tauri::command(async)]
+    pub fn editor_check_recording(recovered: bool, seconds: Option<u32>) -> Result<u64, String> {
+        crate::video::recorded::made(recovered, seconds.unwrap_or(3)).map(|recorded| recorded.id)
+    }
+
+    /// A new recording is being made, as the page is told of one: for the check that a
+    /// playing recording is paused then.
+    #[tauri::command]
+    pub fn editor_check_recording_began() {
+        super::announce_recording_began();
+    }
+
+    /// A recording a person made has ended, as the session says so at Stop (S5.11): Recon
+    /// comes forward, and with a line, the line is said.
+    #[tauri::command(async)]
+    pub fn editor_check_recording_ended(line: Option<String>) {
+        super::recording_ended(line);
+    }
+
+    /// The recording and the picture the last "annotate this frame" was made from.
+    #[tauri::command]
+    pub fn editor_check_recording_framed() -> Option<(u64, usize)> {
+        crate::video::recorded::last_frame()
+    }
+
+    /// Which picture of a recording the host takes a player's moment to name.
+    #[tauri::command]
+    pub fn editor_check_recording_picture(
+        id: u64,
+        seconds: f64,
+        own: bool,
+    ) -> Result<usize, String> {
+        crate::video::recorded::picture_at(id, seconds, own)
     }
 
     #[derive(serde::Serialize)]

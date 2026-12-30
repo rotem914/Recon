@@ -7,7 +7,7 @@
 //! simply replaces the one before.
 
 use std::marker::PhantomData;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
@@ -165,6 +165,10 @@ struct Shared {
     listed: AtomicBool,
     /// How many frames have come, listed or not.
     come: AtomicUsize,
+    /// The latest moment a frame has said it is of, and how many came saying a moment no
+    /// later than one before them: counted only, for the checks.
+    stamped: AtomicI64,
+    back: AtomicU32,
     /// Set from outside when the recording is over: nothing more is taken from the screen,
     /// whatever else is still being closed (the plan's 3.6, "one way down").
     over: Arc<AtomicBool>,
@@ -188,6 +192,9 @@ impl Shared {
             return frame.Close();
         }
         let stamp = frame.SystemRelativeTime()?.Duration;
+        if self.stamped.fetch_max(stamp, Ordering::SeqCst) >= stamp {
+            self.back.fetch_add(1, Ordering::SeqCst);
+        }
         let size = frame.ContentSize()?;
         let (right, bottom) = (
             self.area.x + self.area.width,
@@ -386,6 +393,8 @@ impl<'m> Frames<'m> {
                 log: Mutex::new(Vec::new()),
                 listed: AtomicBool::new(true),
                 come: AtomicUsize::new(0),
+                stamped: AtomicI64::new(i64::MIN),
+                back: AtomicU32::new(0),
                 over: Arc::new(AtomicBool::new(false)),
                 withheld: AtomicBool::new(false),
                 closed: Arc::new(AtomicBool::new(false)),
@@ -474,6 +483,11 @@ impl<'m> Frames<'m> {
     /// Whether a frame came that no longer held the area.
     pub(super) fn misfit(&self) -> bool {
         self.shared.misfit.load(Ordering::SeqCst)
+    }
+
+    /// How many frames came saying a moment no later than a frame before them.
+    pub(super) fn back(&self) -> u32 {
+        self.shared.back.load(Ordering::SeqCst)
     }
 
     /// The area's newest picture, read back from the card: four bytes a pixel, blue, green,

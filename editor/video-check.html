@@ -196,8 +196,8 @@
   // ---- the sections, in the order the gate runs them ----
 
   const sections = {
-    // Whether the content policy lets the address in: with the policy as it is today it must
-    // not, and with the one address added it must.
+    // Whether the content policy lets the address in: with its line for the address taken
+    // out it must not, and as it is, with that line, it must.
     async policy() {
       const violated = [];
       document.addEventListener('securitypolicyviolation', (event) => violated.push(`${event.effectiveDirective} ${event.blockedURI}`));

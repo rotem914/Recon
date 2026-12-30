@@ -137,19 +137,23 @@ fn begin_capture() {
         return;
     };
     marks::begin(received);
-    // What it was before this capture: a capture taken with Ctrl held brings no editor up
-    // to be hidden again, and puts it back.
+    // What it was before this capture: a capture that brings no editor up has none to be
+    // hidden again, and puts it back.
     focus::drop_aside();
     let target_before = focus::target();
     // The application the user is in right now is where the focus goes back to when the
     // editor hides (§3.1). Read here, before the overlay takes the foreground.
-    match focus::remember_foreground() {
+    let front = focus::remember_foreground();
+    match front {
         Some(hwnd) => log(&format!(
             "return target: {}",
             platform::window_owner(hwnd).line()
         )),
         None => log("return target: unchanged, the capture began inside Recon"),
     }
+    // Whether another application was in front: a recording's start gives it the front back.
+    #[cfg(feature = "stage0-checks")]
+    let from_another = front.is_some();
     let target_remembered = focus::target();
 
     std::thread::spawn(move || {
@@ -186,18 +190,37 @@ fn begin_capture() {
                 ));
 
                 let shown = std::time::Instant::now();
+                // A release with Ctrl counting records the area (the screen recording
+                // plan's D4): in a build made with the checks until its S5.12 closes, and
+                // never while a recording is being made (3.13).
+                let recording = recording_now();
+                #[cfg(feature = "stage0-checks")]
+                overlay::set_records(!recording);
                 let outcome = overlay::select_region(&frame);
                 // The mouse pointer is part of the picture (Rotem, 2026-09-22): the ordinary
                 // arrow, drawn into the frozen pixels where the mouse was at the selection,
                 // before the crop, so the part of it inside the area is what is kept.
                 let selected_at = overlay::take_selected_at();
-                // Ctrl held at the selection: copied, and the editor left where it was
-                // (Rotem, 2026-09-22). Show Recon after a screenshot, off in Settings
-                // (Rotem, 2026-09-27): every capture takes that same path.
-                let with_ctrl = overlay::take_selected_with_ctrl();
-                let keep_down = with_ctrl || !settings::show_after_capture();
-                let why = if with_ctrl {
-                    "Ctrl held"
+                // Ctrl counting at the selection: the area is recorded and no picture is
+                // made. Its meaning before, a copy with the editor left where it was
+                // (Rotem, 2026-09-22), was taken out on 2026-12-30 (D8).
+                let records = overlay::take_selected_with_ctrl();
+                #[cfg(feature = "stage0-checks")]
+                if let (true, Outcome::Selected(rect)) = (records, outcome) {
+                    // The frozen screen is let go first: a recording has no use for it.
+                    drop(frame);
+                    record(rect, from_another);
+                    return;
+                }
+                #[cfg(not(feature = "stage0-checks"))]
+                let _ = records;
+                // Show Recon after a screenshot, off in Settings (Rotem, 2026-09-27): the
+                // capture is copied and the editor left where it was. A picture taken while
+                // a recording is being made (C13) takes that same path, so that Recon does
+                // not come up over what is being recorded.
+                let keep_down = recording || !settings::show_after_capture();
+                let why = if recording {
+                    "A recording is being made"
                 } else {
                     "Show Recon after a screenshot is off"
                 };
@@ -299,15 +322,15 @@ fn begin_capture() {
                     Outcome::Scroll { rect, .. } => match scrolling::run(rect) {
                         // Show Recon after a screenshot, off: a scrolling capture is left
                         // down like any other, though it ignores Ctrl.
-                        scrolling::Ended::Done(tall) if !settings::show_after_capture() => {
+                        scrolling::Ended::Done(tall) if keep_down => {
                             focus::set_aside(target_remembered, target_before);
                             match editor::present_quietly(tall) {
-                                Ok(true) => log(
-                                    "Show Recon after a screenshot is off: handed to the page to copy, the editor left as it was",
-                                ),
-                                Ok(false) => log(
-                                    "Show Recon after a screenshot is off, but the page is not listening yet: the editor brought up as for any capture",
-                                ),
+                                Ok(true) => log(&format!(
+                                    "{why}: handed to the page to copy, the editor left as it was"
+                                )),
+                                Ok(false) => log(&format!(
+                                    "{why}, but the page is not listening yet: the editor brought up as for any capture"
+                                )),
                                 Err(err) => log(&format!("NOT HANDED TO THE EDITOR: {err}")),
                             }
                         }
@@ -329,6 +352,41 @@ fn begin_capture() {
             Err(err) => log(&format!("FREEZE FAILED: {err}")),
         }
     });
+}
+
+/// Whether a person is making a recording now. Never in a product build, until the screen
+/// recording plan's S5.12 closes.
+fn recording_now() -> bool {
+    #[cfg(feature = "stage0-checks")]
+    {
+        video::session::running()
+    }
+    #[cfg(not(feature = "stage0-checks"))]
+    {
+        false
+    }
+}
+
+/// The release with Ctrl counting (D4): the area goes to the recorder and no picture is
+/// made. The application that was in front at the shortcut gets the front back, since the
+/// overlay took it and a recording brings no editor up; and a recording that could not
+/// start says why, in Recon.
+#[cfg(feature = "stage0-checks")]
+fn record(rect: capture::coords::DesktopRect, from_another: bool) {
+    log(&format!(
+        "selected {}x{} at desktop {},{} with Ctrl counting: to be recorded, no picture made",
+        rect.width, rect.height, rect.x, rect.y
+    ));
+    if from_another {
+        log(&format!(
+            "the front, for the recording: {}",
+            focus::return_to_target().line()
+        ));
+    }
+    if let Err(why) = video::session::start(rect) {
+        log(&format!("RECORDING NOT STARTED: {why}"));
+        editor::recording_ended(Some(why));
+    }
 }
 
 /// Writes the capture beside the executable so a Stage 0 run leaves something to look at.
@@ -576,6 +634,23 @@ fn main() {
             std::process::exit(video::play_check::run(video::play_check::Asked::from(
                 folder, arg_value,
             )));
+        }
+        if let Some(folder) = arg_value("--video-document-child") {
+            let what = std::env::args().next_back().unwrap_or_default();
+            std::process::exit(video::document_check::child(
+                std::path::Path::new(&folder),
+                &what,
+            ));
+        }
+        if let Some(folder) = arg_value("--video-document") {
+            std::process::exit(video::document_check::run(std::path::Path::new(&folder)));
+        }
+        if let Some(folder) = arg_value("--video-interface") {
+            std::process::exit(video::interface_check::run(
+                std::path::Path::new(&folder),
+                arg_value("--only").as_deref(),
+                arg_value("--broken").as_deref(),
+            ));
         }
         if let Some(folder) = arg_value("--video-engine-child") {
             std::process::exit(video::engine_check::child(std::path::Path::new(&folder)));
@@ -847,6 +922,16 @@ fn main() {
                 .separator()
                 .item(&quit_item)
                 .build()?;
+            // While a recording is being made the menu opens on Pause and Stop (the screen
+            // recording plan's 3.10): they join it at the release and leave it at the end.
+            #[cfg(feature = "stage0-checks")]
+            video::session::set_tray(video::session::Tray {
+                menu: menu.clone(),
+                pause: MenuItemBuilder::with_id("recording-pause", video::session::TRAY_PAUSE)
+                    .build(app)?,
+                stop: MenuItemBuilder::with_id("recording-stop", "Stop recording").build(app)?,
+                line: tauri::menu::PredefinedMenuItem::separator(app)?,
+            });
 
             let icon = Image::from_bytes(include_bytes!("../icons/icon.png"))?;
 
@@ -873,8 +958,31 @@ fn main() {
                     }
                 })
                 .on_menu_event(move |app, event| {
+                    #[cfg(feature = "stage0-checks")]
+                    if event.id() == "recording-pause" {
+                        log("pause or resume chosen in the tray menu");
+                        video::session::toggle_pause();
+                        return;
+                    } else if event.id() == "recording-stop" {
+                        log("stop recording chosen in the tray menu");
+                        // On a thread of its own: the file's closing is waited for, and
+                        // this one runs the menu.
+                        std::thread::spawn(video::session::stop);
+                        return;
+                    }
                     if event.id() == "quit" {
                         log("quit chosen in the tray menu");
+                        // A recording being made is stopped and kept first, off this
+                        // thread, which the keeping needs free.
+                        #[cfg(feature = "stage0-checks")]
+                        if video::session::running() {
+                            let app = app.clone();
+                            std::thread::spawn(move || {
+                                video::session::quit();
+                                editor::quit_after_saves(&app);
+                            });
+                            return;
+                        }
                         // Pending changes are saved before Quit (§3.8): the page is asked to
                         // save now, and Recon exits when it has, or after a moment.
                         editor::quit_after_saves(app);

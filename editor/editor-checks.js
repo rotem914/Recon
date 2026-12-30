@@ -51,6 +51,12 @@ export async function runChecks(editor, invoke) {
     await lassoChecks({ editor, invoke, say, check });
     return finish();
   }
+  // A recording on the page has a file of its own too, and `--only-recordings` runs it alone.
+  const { recordingChecks } = await import('./recording-checks.js');
+  if (await invoke('editor_checks_only') === 'recordings') {
+    await recordingChecks({ editor, invoke, say, check });
+    return finish();
+  }
 
   // ---------------------------------------------------------------- 1. the callout, end to end
   say('the callout, every operation the step names');
@@ -5489,6 +5495,10 @@ export async function runChecks(editor, invoke) {
       `visible ${await visible()}, the view ${(await invoke('editor_settings')).show_after_capture}`);
     await invoke('editor_show');
   }
+
+  // Last, and it takes its recordings out of the store again: every section above knows
+  // pictures only, in this run and in the next one on the same store.
+  await recordingChecks({ editor, invoke, say, check });
 
   return finish();
 }

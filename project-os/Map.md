@@ -47,7 +47,7 @@ Recon/
 │   ├── icons/                      # the Recon logo: icon.ico for the exe and the taskbar, icon.png for the tray
 │   ├── pixels/                     # recon-pixels: crop, resample and the scrolling capture's stitcher, optimised in every profile
 │   ├── references/s06/             # the six reviewed reference outputs and their environment (S0.6)
-│   ├── checks/                     # runs on a desktop nobody sees: hidden.ps1 makes one, lasso-start.mjs takes Lasso's notes across starts and kills on it
+│   ├── checks/                     # runs on a desktop nobody sees: hidden.ps1 makes one, lasso-start.mjs takes Lasso's notes across starts and kills on it; recording-store.mjs holds a recording's store against the release from before recordings, both ways; player-press.mjs presses the player as a mouse does, through the browser itself
 │   └── src/
 │       ├── main.rs                 # tray, hotkey, capture to editor, the selection guard, the diagnostic flags
 │       ├── marks.rs                # S0.7's marks on one clock: hotkey to overlay usable, selection to editor usable
@@ -61,10 +61,10 @@ Recon/
 │       ├── export.rs               # Save As: the suggested name, the last export folder, a new file only, an available name when one exists
 │       ├── folder.rs               # the folder context: listed once, logical order, previous and next, a gone file skipped
 │       ├── from_lasso.rs           # the notes Lasso leaves: their folder watched, each read whole and handed to the page, removed once a document on disk holds it
-│       ├── store.rs                # the document store: one folder per document, source.png once, document.json atomically
+│       ├── store.rs                # the document store: one folder per document, source.png once or a recording's own file, document.json atomically
 │       ├── measure.rs              # --measure and --walk: the thirty-run measurement and memory sample, feature-gated
 │       ├── config.rs               # the three shortcuts: read at startup, saved by Settings, and where they were read from
-│       ├── overlay.rs              # the Win32 selection overlay, one window per display
+│       ├── overlay.rs              # the Win32 selection overlay, one window per display; and whether Ctrl counts at the release, which records the area (the recording plan's 3.13)
 │       ├── magnifier.rs            # the zoom circle's panel, one unit: drawn here for the capture, the Ruler and the Color picker
 │       ├── scrolling/              # the scrolling capture: the person scrolls, Recon joins what passes
 │       │   ├── mod.rs              # the live part: the dim with the area clear, the bar, Enter and Escape, the copies handed to the stitcher
@@ -95,6 +95,8 @@ Recon/
 │       │   ├── sound.rs            # a recording's two sounds as Windows hands them over: the microphone and the computer's own, in packets that say when they were
 │       │   ├── engine.rs           # the recorder (S5.7): made ready, begun, paused, stopped, the pacer and its clock, and the one way every recording ends; `recover` for the next start
 │       │   ├── watch.rs            # the window nobody sees through which the recorder hears of a lock, a changed display, sleep and a shutdown
+│       │   ├── saver.rs            # the screen saver held off while a recording runs (C30): switched off for the sign-in, a note beside the file, and put back at the end or at the next start
+│       │   ├── recorded.rs         # a recording as a document (S5.9): its folder among the documents, its record of a kind of its own written last, a list of its own beside the pictures, its thumbnail, and one left unfinished kept at the next start; and what its player asks (S5.10): its address, a step, the picture on screen as a still
 │       │   ├── mix.rs              # a recording's sound put together (S5.8): two sources laid by their count, laid anew when their stamps part, added, and limited; the recording's clock with its pauses
 │       │   ├── listen.rs           # the two sources listened to, a thread each; a device that goes or is replaced is opened again; the computer's sound as loud as it was made
 │       │   ├── boxes.rs            # what is in an MP4, read from its own bytes
@@ -108,6 +110,10 @@ Recon/
 │       │   ├── play_check.rs       # S5.5's --video-play: films played in the web view from the sliced address, and judged against the file's index and the still
 │       │   ├── sound_check.rs      # S5.6's --video-sound: both sounds opened and measured, the devices, the silences, a tone and ten minutes of the clocks, nothing written
 │       │   ├── engine_check.rs     # S5.7's --video-engine: the recorder on the real screen, every end it has, each file read back picture by picture
+│       │   ├── session.rs          # a recording a person makes (S5.11): from the release with Ctrl counting to Stop, what the bar shows, the two sound switches, X and its question, the tray's two items, and Recon forward at the end
+│       │   ├── bar.rs              # the outline and the bar of that recording, and the notice when the microphone goes: the host's own windows on a thread of their own, on top, taking no focus, kept out of screen copies
+│       │   ├── interface_check.rs  # S5.11's --video-interface: the bar pressed with messages on the real screen for half a minute, and the file read back where the bar lay
+│       │   ├── document_check.rs   # S5.9's --video-document: a recording in a store of the check's own, through a restart, the trash and a killed program; and this build on an earlier Recon's store
 │       │   └── check.rs            # --video-ground, -make, -boxes, -read and -sizes, and the lines they print
 │       └── source/
 │           ├── mod.rs              # the image source: sniff, open, the decoded-image contract, sRGB once
@@ -117,11 +123,12 @@ Recon/
 │           ├── fixtures.rs         # --make-fixtures: the marked test files, feature-gated
 │           └── report.rs           # --decode-report: one evidence line per file, and the hash check
 ├── plans/                          # a feature's complete plan as a file of its own, only at Rotem's word
-│   └── 2026-09-21-screen-recording-plan.md  # Stage 5, screen recording: all six of its gates closed, the recorder built and S5.7 not ticked yet, the sound begun, S5.8; nothing of it in the product
+│   └── 2026-09-21-screen-recording-plan.md  # Stage 5, screen recording: all six of its gates closed; the recorder and its sound built, S5.7 and S5.8 not ticked yet; the recording as a document and its player, S5.9 and S5.10, closed; nothing of it in the product but the content policy's one line
 ├── editor/                         # the web view surface, a placeholder until S0.4
 │   ├── index.html                  # the editor: the scene, the callout, the text layer
 │   ├── editor-checks.js            # --editor-check: S0.4's evidence, not product code
 │   ├── lasso-checks.js             # its section on the notes Lasso leaves, in a file of its own
+│   ├── recording-checks.js         # its section on a recording on the page (S5.9), its player (S5.10) and the end of one a person made (S5.11), in a file of its own, run last
 │   ├── fonts/                      # Google Sans, medium, Latin, from Google Fonts, with its OFL.txt; the .woff2 for the page, the same face as .ttf for the host's magnifier
 │   ├── video-check.html            # the page S5.5's gate plays its films in, not product code
 │   └── bench.html                  # the web view half of S0.3, not product code

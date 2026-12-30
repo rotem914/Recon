@@ -380,6 +380,8 @@ Stated by Rotem on 2026-09-16.
 | Thumbnail hover | a thumbnail that is not the selected one takes the selected one's border under the pointer, in `#323A43`, fading in by A1 (Rotem, 2026-09-19, after #414C58 and #536070 the same evening) |
 | Thumbnail line | 3 px on every thumbnail, the blue one and the grey hover alike (Rotem, 2026-09-30, from 2) |
 | Several at once | Ctrl+click on a thumbnail marks it with the blue line of the picture on screen, and the picture on screen stays; everything with the blue line is one batch, the picture on screen included, and a right press on any of them deletes, or removes from the tab, all of them; Ctrl+click on the picture on screen takes it out of the batch (Rotem, 2026-09-30) |
+| Recording | a recording's thumbnail carries its length, written as 0:42, in a small dark label at its bottom right (Rotem, 2026-12-29) |
+| Recovered | a recording that Recon kept after a crash carries the word Recovered in a second label, at its thumbnail's bottom left (Rotem, 2026-12-29) |
 
 Not stated yet, so provisional in the page until it is: Remove from tab above Delete, and
 `#323A43` under the pointer, the thumbnail hover border's, where Delete keeps its red; the
@@ -395,3 +397,34 @@ another tab or the trash ends the marking; a right press on a thumbnail without 
 acts on it alone and the marks stay; the dropdown keeps its words, and the notice says how
 many went, a picture of Recon's own and an opened file said apart; one Ctrl+Z brings the whole
 batch back.
+
+The two labels' own look is not stated yet. Provisional in the page until it is: Google Sans,
+medium, 12 px on a 16 px line, #f2f2f2 on the done mark's dark fill, rgba(10,12,14,.75), 4 px
+corners, 2 px above and below the text and 6 px beside it, 2 px from the thumbnail's edges; hours
+as 1:02:07.
+
+### Player
+
+Stated by Rotem on 2026-12-30 for a recording on screen.
+
+| Part | Value |
+|---|---|
+| Controls | play and pause, the line to move along, the volume and mute; no notes and no elements on the video (the recording plan's D6) |
+| Look | as plain as it can be made, built from Recon's own parts, his to restyle once he sees it |
+| At Stop | the recording waits on its first picture; Space, or a press on play, starts it |
+| Keys | Space plays and pauses; the left and right arrows move five seconds; the up and down arrows change the volume; M mutes; [ and ] step one picture |
+| This frame | the tools' sidebar stays beside a recording, and picking a tool makes the picture on screen an ordinary picture, with that tool in hand |
+
+The bar's own look is not stated yet. Provisional in the page until it is: one row, 32 px tall,
+centred under the recording, 16 px above the stage's bottom edge, as wide as the stage less 16 px
+on each side and 720 px at the most, 12 px between its parts. From the left: the play button, the
+time gone by, the line, the recording's length, the mute button, the volume's line. The two
+buttons are the tab bar's plus: 32 by 32, 10 px corners, a 20 by 20 icon in a 1.5 px line with
+round ends, in the icon line colour, the icon line hover colour over the icon button hover fill
+under the pointer, by A1; the play triangle is filled. The two times: Google Sans, medium, 14 px
+on a 16 px line, in the #8b9098 of a tab's minutes left, the time gone by in whole seconds. The
+two lines: a 4 px track with 2 px ends in the scroller's rows colour, inside a band 16 px tall
+that takes the press, the part gone by, and the volume, in the icon line colour, with no knob; the
+volume's line is 64 px wide. The recording is fitted in the stage above the bar and never
+enlarged, on black, and its size stands in the band under the stage, the tabs staying where they
+are.

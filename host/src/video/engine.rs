@@ -39,6 +39,7 @@ use super::listen::{place, Ears, Hearing, Listened, Sounds};
 use super::media::Media;
 use super::mix::{self, Clock, Laid, Mixer, Said};
 use super::path::{Card, Closing, Container, Converter, Encoder, Shape, Writer, STEPS};
+use super::saver;
 use super::sound::Source;
 use super::watch;
 use crate::capture::coords::DesktopRect;
@@ -281,6 +282,10 @@ pub struct Report {
     /// What the recorder's thread was asking Windows to keep awake until the end, as Windows
     /// hands it back when the request is withdrawn: 1 the computer, 2 the display.
     pub awake: u32,
+    /// Frames that came saying a moment no later than one before them.
+    pub back: u32,
+    /// Whether this recording was the one holding the screen saver off (C30).
+    pub saver: bool,
     /// Each source that was listened to.
     pub sound: Vec<Sounded>,
 }
@@ -335,6 +340,10 @@ struct Common {
     over: Mutex<Option<Arc<AtomicBool>>>,
     working: Mutex<Option<PathBuf>>,
     pictures: AtomicU32,
+    /// What each source is doing and how loud its last packet was, for whoever shows it
+    /// (S5.11: the bar): `Hearing` as a number, and an f32's bits.
+    hearing: [AtomicU8; 2],
+    levels: [AtomicU32; 2],
 }
 
 impl Common {
@@ -365,6 +374,8 @@ enum Ask {
     Cancel(Sender<Result<(), String>>),
     Pause(Sender<Result<(), String>>),
     Resume(Sender<Result<(), String>>),
+    /// Which sources are listened to from now on.
+    Sounds(Sounds, Sender<Result<(), String>>),
     Stop(Why, Sender<Stopped>),
     /// A recording ended by what happened to the computer, with nobody waiting for an answer.
     Down(Why),
@@ -390,6 +401,8 @@ pub fn engine() -> &'static Engine {
             over: Mutex::new(None),
             working: Mutex::new(None),
             pictures: AtomicU32::new(0),
+            hearing: [AtomicU8::new(0), AtomicU8::new(0)],
+            levels: [AtomicU32::new(0), AtomicU32::new(0)],
         });
         {
             let (common, ends_in, asks) = (common.clone(), ends_in.clone(), asks.clone());
@@ -463,6 +476,33 @@ impl Engine {
 
     pub fn resume(&self) -> Result<(), String> {
         self.ask(Ask::Resume, Err("the recorder did not answer".to_string()))
+    }
+
+    /// A sound switched on or off while a recording is made ready, runs or is paused
+    /// (S5.11). A source switched off is not listened to at all from then on, and lies in
+    /// the file as silence; switched on, it joins from that moment.
+    pub fn sounds(&self, sounds: Sounds) -> Result<(), String> {
+        self.ask(
+            |reply| Ask::Sounds(sounds, reply),
+            Err("the recorder did not answer".to_string()),
+        )
+    }
+
+    /// What each source is doing now and how loud it last was, of 1: the microphone, then
+    /// the computer's sound.
+    pub fn heard(&self) -> [(Hearing, f32); 2] {
+        [0, 1].map(|n| {
+            (
+                Hearing::of(self.common.hearing[n].load(Ordering::SeqCst)),
+                f32::from_bits(self.common.levels[n].load(Ordering::SeqCst)),
+            )
+        })
+    }
+
+    /// How many pictures the recording holds so far: its length, a thirtieth of a second
+    /// each, which stands still through a pause.
+    pub fn pictures(&self) -> u32 {
+        self.common.pictures.load(Ordering::SeqCst)
     }
 
     /// Stop. It answers inside `LIMIT` whatever the writer does; what became of the file
@@ -735,7 +775,9 @@ impl Recording {
         // Listened to from here, so that a microphone Windows refuses is known before the
         // release; nothing heard before the release is kept (3.5).
         let sounds = wanted.sounds;
-        let ears = (sounds.microphone || sounds.computer).then(|| Ears::open(sounds));
+        // Always, even with both switched off: a switch can be thrown while it runs (S5.11),
+        // and a source that is off opens nothing.
+        let ears = Some(Ears::open(sounds));
         let mut mixer = Mixer::new(!wanted.faults.not_correcting);
         if let Some((source, every)) = wanted.faults.fast_card {
             mixer.runs_fast(place(source), every);
@@ -776,7 +818,8 @@ impl Recording {
         self.begun && self.paused_at.is_none()
     }
 
-    /// The release. From here the display is kept on, and the file is put on the disk.
+    /// The release. From here the display is kept on, no screen saver starts, and the file
+    /// is put on the disk.
     fn begin(&mut self, asks: &Sender<Ask>) {
         self.epoch = now();
         self.begun = true;
@@ -787,6 +830,7 @@ impl Recording {
         unsafe {
             SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED);
         }
+        self.report.saver = saver::hold(&self.folder);
         let (working, over, floor, asks) = (
             self.working.clone(),
             self.over.clone(),
@@ -854,6 +898,12 @@ impl Recording {
             common.pictures.store(self.n, Ordering::SeqCst);
         }
         self.sound(now, false)?;
+        if let Some(ears) = &self.ears {
+            for source in [Source::Microphone, Source::Computer] {
+                common.hearing[place(source)].store(ears.state(source) as u8, Ordering::SeqCst);
+                common.levels[place(source)].store(ears.level(source).to_bits(), Ordering::SeqCst);
+            }
+        }
         if self.looked.elapsed() >= Duration::from_secs(1) {
             self.looked = Instant::now();
             if let Some((pictures, bytes)) = self.writer.as_ref().and_then(Writer::behind) {
@@ -1043,8 +1093,14 @@ fn end(
 ) {
     let since = Instant::now();
     common.set(State::Ending);
+    for n in [0, 1] {
+        common.hearing[n].store(Hearing::Off as u8, Ordering::SeqCst);
+        common.levels[n].store(0, Ordering::SeqCst);
+    }
     recording.over.store(true, Ordering::SeqCst);
     recording.report.awake = unsafe { SetThreadExecutionState(ES_CONTINUOUS) }.0;
+    recording.report.back = recording.frames.back();
+    saver::back(&recording.folder);
     if let Some(flushed) = recording.disk.take().and_then(|disk| disk.join().ok()) {
         recording.report.flushes = flushed.times;
         recording.report.slowest_flush = flushed.slowest;
@@ -1225,6 +1281,7 @@ pub fn recover(folder: &Path) -> Result<Recovered, String> {
     if !working.exists() {
         // A kept file half written is never under the lasting name, so this is only litter.
         let _ = std::fs::remove_file(&unfinished);
+        saver::back(folder);
         return Ok(Recovered::Nothing);
     }
     // Orphaned is: nobody else has it open.
@@ -1237,6 +1294,8 @@ pub fn recover(folder: &Path) -> Result<Recovered, String> {
     {
         return Ok(Recovered::InUse);
     }
+    // The recording that held the screen saver off is gone: it is let back (C30).
+    saver::back(folder);
     let _ = std::fs::remove_file(&unfinished);
     // The lasting name is given only to a whole file, and the working file let go after.
     if kept.exists() {
@@ -1289,6 +1348,7 @@ fn recorder(asked: Receiver<Ask>, asks: Sender<Ask>, common: Arc<Common>, ends: 
                 unsafe {
                     SetThreadExecutionState(ES_CONTINUOUS);
                 }
+                saver::back(&recording.folder);
                 if let Some(disk) = recording.disk.take() {
                     let _ = disk.join();
                 }
@@ -1386,6 +1446,17 @@ fn recorder(asked: Receiver<Ask>, asks: Sender<Ask>, common: Arc<Common>, ends: 
                         Ok(())
                     }
                     Some(_) => Err("the recording is not running".to_string()),
+                    None => no_recording(),
+                });
+            }
+            Ask::Sounds(sounds, reply) => {
+                let _ = reply.send(match &held {
+                    Some(recording) => {
+                        if let Some(ears) = &recording.ears {
+                            ears.want(sounds);
+                        }
+                        Ok(())
+                    }
                     None => no_recording(),
                 });
             }

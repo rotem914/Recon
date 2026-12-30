@@ -8,6 +8,11 @@
 //! since documents are large and machine-local, and a folder beside the executable for the
 //! checks, so a check never writes into the user's own documents. There is no index; the
 //! folders are the index, and a scan reads every `document.json` it can parse.
+//!
+//! A screen recording is a document of a kind of its own (the recording plan's 3.7, S5.9):
+//! its folder holds `recording.mp4` where a picture's holds `source.png`, written there by
+//! the recorder as it runs and never taken whole into memory. Its folder has no
+//! `document.json` until the file is kept, so a folder with a record always has its file.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -114,19 +119,62 @@ pub fn read_one(id: u64) -> Option<(Record, PathBuf)> {
     note_folder(&dir);
     match read_record(&dir) {
         Ok(record) => {
-            let source = dir.join("source.png");
-            if source.is_file() {
-                Some((record, source))
+            let main = dir.join(record.main_file());
+            if main.is_file() {
+                Some((record, main))
             } else {
-                println!("store: {} has no source.png, left alone", dir.display());
+                println!(
+                    "store: {} has no {}, left alone",
+                    dir.display(),
+                    record.main_file()
+                );
                 None
             }
         }
         Err(err) => {
             println!("store: skipped {err}");
+            #[cfg(feature = "stage0-checks")]
+            note_unfinished(id, &dir);
             None
         }
     }
+}
+
+/// The name a recording is kept under in its folder, where a picture has `source.png`.
+#[cfg(feature = "stage0-checks")]
+pub const RECORDING: &str = "recording.mp4";
+
+/// Folders met at the startup read that hold a recording and no record: one that was being
+/// made when Recon ended, or was kept and not yet a document. Taken once the list is whole
+/// (`video::recorded`), so the store's folders are never walked a second time for them.
+#[cfg(feature = "stage0-checks")]
+static UNFINISHED: Mutex<Vec<u64>> = Mutex::new(Vec::new());
+
+#[cfg(feature = "stage0-checks")]
+fn note_unfinished(id: u64, dir: &Path) {
+    use crate::video::engine::{KEPT, UNFINISHED as HALF_KEPT, WORKING};
+    if dir.join("document.json").exists() {
+        return;
+    }
+    if [WORKING, HALF_KEPT, KEPT]
+        .iter()
+        .any(|name| dir.join(name).is_file())
+    {
+        if let Ok(mut unfinished) = UNFINISHED.lock() {
+            if !unfinished.contains(&id) {
+                unfinished.push(id);
+            }
+        }
+    }
+}
+
+/// The folders noted so far, each handed over once.
+#[cfg(feature = "stage0-checks")]
+pub fn take_unfinished() -> Vec<u64> {
+    UNFINISHED
+        .lock()
+        .map(|mut unfinished| std::mem::take(&mut *unfinished))
+        .unwrap_or_default()
 }
 
 pub fn root() -> Result<PathBuf, String> {
@@ -315,6 +363,22 @@ pub enum SourceRecord {
         modified_ms: Option<u64>,
         len: u64,
     },
+    /// A screen recording (the recording plan's 3.7, S5.9). Only a build that has the
+    /// recorder knows the kind. Every other, the Recons from before it among them, fails to
+    /// read this one record, says so on the log and leaves the folder alone: the safe
+    /// outcome, where a `source.png` written to slip past would be shown as a still.
+    #[cfg(feature = "stage0-checks")]
+    Recording {
+        /// How long it runs, in seconds, by the file's own index of its pictures.
+        #[serde(default)]
+        seconds: f64,
+        /// How many pictures it holds.
+        #[serde(default)]
+        pictures: u32,
+        /// It was kept by a later start, the Recon that was making it having ended (C8).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        recovered: bool,
+    },
 }
 
 /// One `document.json`. The notes are the page's own object, carried whole and never
@@ -335,6 +399,17 @@ pub struct Record {
     /// none, and passed over by a Recon from before it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lasso: Vec<String>,
+}
+
+impl Record {
+    /// The file a document is nothing without: its picture, or its recording.
+    pub fn main_file(&self) -> &'static str {
+        match self.source {
+            #[cfg(feature = "stage0-checks")]
+            SourceRecord::Recording { .. } => RECORDING,
+            _ => "source.png",
+        }
+    }
 }
 
 /// How many temporary files this process has named, so no two share a name.
@@ -612,5 +687,61 @@ mod tests {
             assert_eq!(found.len(), 30_000);
         }
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_recording_is_a_kind_of_its_own_and_a_kind_not_known_is_refused_whole() {
+        let record = |source: &str| {
+            format!(
+                r#"{{"schema":1,"id":7,"created_ms":1,"modified_ms":2,"width":4,"height":3,"source":{source},"notes":null}}"#
+            )
+        };
+        // What a Recon from before recordings meets in a recording's folder: a kind it does
+        // not know. The record is refused whole, and never read as a picture.
+        let refused = serde_json::from_str::<Record>(&record(r#"{"kind":"film"}"#))
+            .unwrap_err()
+            .to_string();
+        assert!(refused.contains("unknown variant"), "{refused}");
+        // The kinds from before it read as they did, and are nothing without a picture.
+        let capture: Record = serde_json::from_str(&record(r#"{"kind":"capture"}"#)).unwrap();
+        assert_eq!(capture.main_file(), "source.png");
+        #[cfg(feature = "stage0-checks")]
+        {
+            assert_eq!(RECORDING, crate::video::engine::KEPT);
+            let mut kept = capture.clone();
+            kept.source = SourceRecord::Recording {
+                seconds: 12.5,
+                pictures: 375,
+                recovered: false,
+            };
+            let text = serde_json::to_string(&kept).unwrap();
+            assert!(text.contains(r#""kind":"recording""#), "{text}");
+            assert!(!text.contains("recovered"), "{text}");
+            let back: Record = serde_json::from_str(&text).unwrap();
+            assert_eq!(back.main_file(), RECORDING);
+            assert!(matches!(
+                back.source,
+                SourceRecord::Recording { seconds, pictures: 375, recovered: false } if seconds == 12.5
+            ));
+            // One that a later start kept says so, and one that says nothing but its kind
+            // still reads.
+            kept.source = SourceRecord::Recording {
+                seconds: 1.0,
+                pictures: 30,
+                recovered: true,
+            };
+            assert!(serde_json::to_string(&kept)
+                .unwrap()
+                .contains(r#""recovered":true"#));
+            let bare: Record = serde_json::from_str(&record(r#"{"kind":"recording"}"#)).unwrap();
+            assert!(matches!(
+                bare.source,
+                SourceRecord::Recording {
+                    pictures: 0,
+                    recovered: false,
+                    ..
+                }
+            ));
+        }
     }
 }

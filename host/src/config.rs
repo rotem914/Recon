@@ -223,6 +223,67 @@ pub fn save_pointer(on: bool) -> Result<PathBuf, String> {
     write_object(path, object)
 }
 
+/// Which sounds a recording takes, as the two switches on its bar were left (S5.11; C9,
+/// Rotem's answer of 2026-12-30): the microphone, then the computer's sound. Both on until
+/// the file says otherwise.
+#[cfg(feature = "stage0-checks")]
+pub fn recording_sounds() -> (bool, bool) {
+    let value = file_value();
+    let on = |key: &str| {
+        value
+            .as_ref()
+            .and_then(|value| value.get(key))
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(true)
+    };
+    (on("recording_microphone"), on("recording_computer"))
+}
+
+/// Writes the two switches into the config file, every other key kept.
+#[cfg(feature = "stage0-checks")]
+pub fn save_recording_sounds(microphone: bool, computer: bool) -> Result<PathBuf, String> {
+    let path = config_path().ok_or("there is no application data folder to save into")?;
+    let mut object = match file_value() {
+        Some(serde_json::Value::Object(map)) => map,
+        _ => serde_json::Map::new(),
+    };
+    object.insert("recording_microphone".into(), microphone.into());
+    object.insert("recording_computer".into(), computer.into());
+    write_object(path, object)
+}
+
+/// How loud the player of a recording was left, of 1, and whether it was muted (the
+/// recording plan's D6: remembered). Full and not muted until the file says otherwise.
+#[cfg(feature = "stage0-checks")]
+pub fn player_sound() -> (f64, bool) {
+    let value = file_value();
+    let volume = value
+        .as_ref()
+        .and_then(|value| value.get("player_volume"))
+        .and_then(serde_json::Value::as_f64)
+        .filter(|volume| (0.0..=1.0).contains(volume))
+        .unwrap_or(1.0);
+    let muted = value
+        .as_ref()
+        .and_then(|value| value.get("player_muted"))
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(false);
+    (volume, muted)
+}
+
+/// Writes the player's volume and its mute into the config file, every other key kept.
+#[cfg(feature = "stage0-checks")]
+pub fn save_player_sound(volume: f64, muted: bool) -> Result<PathBuf, String> {
+    let path = config_path().ok_or("there is no application data folder to save into")?;
+    let mut object = match file_value() {
+        Some(serde_json::Value::Object(map)) => map,
+        _ => serde_json::Map::new(),
+    };
+    object.insert("player_volume".into(), volume.clamp(0.0, 1.0).into());
+    object.insert("player_muted".into(), muted.into());
+    write_object(path, object)
+}
+
 /// Writes Settings' checkbox for showing Recon after a screenshot into the config file,
 /// every other key kept.
 pub fn save_show_after_capture(on: bool) -> Result<PathBuf, String> {

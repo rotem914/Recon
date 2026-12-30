@@ -340,7 +340,7 @@ fn still(rect: DesktopRect, file: &Path) -> Result<(), String> {
 }
 
 /// A picture as a file holds it, written as an ordinary one.
-fn png(held: &Nv12, file: &Path) -> Result<(), String> {
+pub(super) fn png(held: &Nv12, file: &Path) -> Result<(), String> {
     image::RgbImage::from_fn(held.width, held.height, |x, y| {
         let (light, cb, cr) = held.held(x, y);
         let (r, g, b) = from_file((f64::from(light), f64::from(cb), f64::from(cr)));

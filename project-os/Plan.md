@@ -190,14 +190,16 @@ the editor with that region.
 - The capture is on the clipboard the moment the editor opens with it, the same copy as
   `Ctrl+C`, so a paste needs no key; the HUD says copied, or NOT COPIED with the reason. A
   file opened is never copied unasked. Added 2026-09-16 at Rotem's ask.
-- With Ctrl held at the selection, the click on a lit area or the release that ends a drag,
-  the capture is copied the same way and the editor is not brought up: it stays hidden,
-  minimized or behind, as it was, and the capture joins the timeline as any capture does. A
-  copy that fails brings the editor up with NOT COPIED. The round button's scrolling capture
-  ignores Ctrl. Added 2026-09-22 at Rotem's ask.
+- Ctrl held at the selection no longer copies with the editor left where it was: taken out
+  on 2026-12-30 at Rotem's word of 2026-12-26 (D8 of
+  `plans/2026-09-21-screen-recording-plan.md`), which gives Ctrl there to screen recording.
+  It was added on 2026-09-22 at his ask. A product build does nothing with Ctrl at a
+  capture until that plan's S5.12. The round button's scrolling capture ignores Ctrl.
 - Settings has a checkbox, Show Recon after a screenshot, checked until unchecked. Unchecked,
-  every capture, the scrolling one included, takes the path of Ctrl held: copied, the editor
-  left where it was, the capture in the timeline. Added 2026-09-27 at Rotem's ask.
+  every capture, the scrolling one included, is copied the same way and the editor is not
+  brought up: it stays hidden, minimized or behind, as it was, and the capture joins the
+  timeline as any capture does. A copy that fails brings the editor up with NOT COPIED.
+  Added 2026-09-27 at Rotem's ask.
 
 ## 3.3 One window, two entry behaviors
 

@@ -204,6 +204,44 @@
   .thumb.checked .done { background: #2e7d32; }
   .thumb.checked .done .tick { opacity: 1; transition: opacity 144ms ease-out; /* A1, on the marking only */ }
   @media (prefers-reduced-motion: reduce) { .thumb.checked .done .tick { transition: none; } }
+  /* A recording on the timeline (Rotem, 2026-12-29): its length in a small dark label at the
+     thumbnail's bottom right, and the word Recovered at its bottom left when a later start
+     kept it. The labels' own look is provisional, his to restyle: the trash's way back in
+     Google Sans. */
+  .thumb .length, .thumb .recovered { position: absolute; bottom: 2px; padding: 2px 6px; border-radius: 4px;
+                                      background: rgba(10,12,14,.75); color: #f2f2f2; pointer-events: none;
+                                      font: 500 12px/16px "Google Sans", ui-sans-serif, "Segoe UI", system-ui, sans-serif; }
+  .thumb .length { right: 2px; }
+  .thumb .recovered { left: 2px; }
+  /* A recording on screen (the recording plan's 3.7 and 3.8): the recording itself where the
+     picture would be, always fitted and never enlarged, with Recon's own bar under it and
+     never the browser's controls. The bar's look is provisional, as plain as it can be made
+     (Rotem, 2026-12-30), his to restyle: the tab bar's plus for its two buttons, the image
+     size's Google Sans for its two times, the timeline's scroller for its two lines. */
+  #film { position: absolute; inset: 0 0 64px 0; margin: auto; display: none; background: #000; }
+  body.filming #film { display: block; }
+  body.filming #stage { cursor: auto; }
+  #film-bar { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(720px, calc(100% - 32px));
+              height: 32px; display: none; align-items: center; gap: 12px; user-select: none; }
+  body.filming #film-bar { display: flex; }
+  #film-bar button { flex: none; width: 32px; height: 32px; padding: 0; border: none; border-radius: 10px; background: transparent;
+                     color: #C3C6CA; cursor: pointer; display: grid; place-items: center; transition: background-color 144ms ease-out; /* A1 */ }
+  #film-bar button:hover { background: #21222C; color: #E7E8E9; }
+  #film-bar svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  #film-bar svg .solid { fill: currentColor; stroke: none; }
+  #film-play .pause, #film-bar.playing #film-play .play { display: none; }
+  #film-bar.playing #film-play .pause { display: block; }
+  #film-mute .off, #film-bar.muted #film-mute .on { display: none; }
+  #film-bar.muted #film-mute .off { display: block; }
+  #film-at, #film-length { flex: none; min-width: 36px; color: #8b9098; font: 500 14px/16px "Google Sans", ui-sans-serif, "Segoe UI", system-ui, sans-serif;
+                           font-variant-numeric: tabular-nums; }
+  #film-at { text-align: right; }
+  .film-line { position: relative; height: 16px; cursor: pointer; touch-action: none; }
+  .film-line::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 4px; border-radius: 2px; background: #21222C; }
+  .film-line > div { position: absolute; left: 0; top: 6px; height: 4px; border-radius: 2px; background: #C3C6CA; width: 0; pointer-events: none; }
+  #film-line { flex: 1 1 auto; }
+  #film-volume { flex: none; width: 64px; }
+  @media (prefers-reduced-motion: reduce) { #film-bar button { transition: none; } }
   /* The trash (S2.7): a chip at the end of the timeline opens it in the same strip, each
      trashed document with a way back; another chip returns. Provisional, Rotem's to restyle. */
   .chip-cell { display: grid; place-items: center; }
@@ -480,6 +518,15 @@
   <div id="mat"></div>
   <canvas id="backdrop"></canvas>
   <canvas id="canvas"></canvas>
+  <video id="film" preload="auto" playsinline disablepictureinpicture></video>
+  <div id="film-bar">
+    <button id="film-play" type="button" aria-label="Play"><svg viewBox="0 0 20 20"><path class="play solid" d="M7 4.5v11l9-5.5z"/><path class="pause" d="M7 5v10M13 5v10"/></svg></button>
+    <span id="film-at">0:00</span>
+    <div id="film-line" class="film-line" role="slider" aria-label="Position"><div></div></div>
+    <span id="film-length">0:00</span>
+    <button id="film-mute" type="button" aria-label="Mute"><svg viewBox="0 0 20 20"><path class="solid" d="M3 8v4h3l4 3.5v-11L6 8z"/><path class="on" d="M13 7.5a3.5 3.5 0 0 1 0 5M15 5a7 7 0 0 1 0 10"/><path class="off" d="M13.5 8l4 4M17.5 8l-4 4"/></svg></button>
+    <div id="film-volume" class="film-line" role="slider" aria-label="Volume"><div></div></div>
+  </div>
   <div id="scene">
     <svg id="arrows"></svg>
     <svg id="handles"></svg>
@@ -521,6 +568,7 @@
   const stage = document.getElementById('stage');
   const canvas = document.getElementById('canvas');
   const mat = document.getElementById('mat');
+  const film = document.getElementById('film');
   const scene = document.getElementById('scene');
   const arrows = document.getElementById('arrows');
   const handles = document.getElementById('handles');
@@ -703,7 +751,7 @@
   const documents = new Map();
 
   const stashCurrent = (save = true) => {
-    if (!model.image.document_id) return;
+    if (!model.image.document_id || model.image.recording) return; // a recording has no notes to keep
     if (model.editing) commitEditing();
     if (model.placing) cancelPlacing(); // an unplaced bubble is not a note; it never reaches the stash or the disk
     if (save) saveNow().catch(() => {});
@@ -1699,11 +1747,22 @@
     // The picture as it is now: the crop's size once one is set, and the frame's while a
     // crop handle is dragged (Rotem, 2026-09-19).
     const pic = model.cropping || pictureRect();
-    const text = model.image.width ? `${pic.w}x${pic.h}` : '';
+    // A recording's own size stands there while one is on screen, so the band and the tabs in
+    // it stay where they are when the timeline is walked onto one.
+    const text = model.image.recording ? `${model.image.recording.width}x${model.image.recording.height}`
+      : model.image.width ? `${pic.w}x${pic.h}` : '';
     if (imageSize.textContent !== text) imageSize.textContent = text;
   };
   const drawHud = () => {
     drawImageSize();
+    if (model.image.recording) {
+      const r = model.image.recording;
+      hud.textContent = `${r.width}x${r.height}  recording  ${lengthText(r.seconds)}${r.recovered ? '  recovered' : ''}` +
+        (model.image.total > 0 ? `  ${model.image.position} of ${model.image.total} in ${model.image.context}` : '') +
+        '\nSpace play  Left/Right 5 s  Up/Down volume  M mute  [ ] one frame  a tool annotates this frame  PgUp/PgDn previous next  Ctrl+Del delete document  Ctrl+Z/Y undo redo' +
+        (currentNotice ? `\n${currentNotice}` : '');
+      return;
+    }
     if (!model.image.width) {
       hud.textContent = emptyText + (currentNotice ? `\n${currentNotice}` : '');
       return;
@@ -1882,7 +1941,7 @@
       el.style.height = `${r.h}px`;
       if (cell.kind === 'doc') {
         const when = new Date(cell.doc.created_ms);
-        el.title = `${cell.doc.file || 'capture'}  ${cell.doc.width}x${cell.doc.height}  ${when.toLocaleString()}`;
+        el.title = `${cell.doc.file || (cell.doc.seconds != null ? 'recording' : 'capture')}  ${cell.doc.width}x${cell.doc.height}  ${when.toLocaleString()}`;
         el.classList.toggle('current', !!cell.doc.current);
         el.classList.toggle('picked', isPicked(cell.doc));
         if (cell.tab) el.classList.toggle('checked', cell.tab.done.includes(cell.doc.id));
@@ -1958,6 +2017,19 @@
     el.className = cell.kind === 'trashed' ? 'thumb trashed' : 'thumb';
     el.dataset.id = String(doc.id);
     el.textContent = `${doc.width}x${doc.height}`;
+    // A recording says how long it runs, and that a later start kept it when one did.
+    if (cell.kind === 'doc' && doc.seconds != null) {
+      const length = document.createElement('span');
+      length.className = 'length';
+      length.textContent = lengthText(doc.seconds);
+      el.appendChild(length);
+      if (doc.recovered) {
+        const recovered = document.createElement('span');
+        recovered.className = 'recovered';
+        recovered.textContent = 'Recovered';
+        el.appendChild(recovered);
+      }
+    }
     if (cell.kind === 'doc') {
       el.addEventListener('click', (event) => {
         if (event.ctrlKey) { togglePick(doc.id); return; }
@@ -2665,6 +2737,10 @@
   };
   const deleteNow = async (ids, again) => {
     const current = model.image.document_id;
+    // A recording on screen is let go of first, playing or not, so Windows can move its file
+    // (S5.10); refused, it is shown again.
+    const filmed = !!model.image.recording && ids.includes(current);
+    if (filmed) dropFilm();
     const order = [...ids.filter((id) => id !== current), ...ids.filter((id) => id === current)];
     const linked = new Set(cells.filter((c) => c.kind === 'doc' && c.doc.linked).map((c) => c.doc.id));
     const done = [];
@@ -2682,6 +2758,7 @@
       }
     }
     if (!done.length) {
+      if (filmed) invoke('editor_image_info').then((shown) => loadImage(shown)).catch(() => {});
       notice(`NOT DELETED: ${refused}`, 0);
       throw refused;
     }
@@ -2713,8 +2790,235 @@
   };
   const deleteDocument = (id, again = false) => deleteDocuments([id], again);
 
-  const showEmpty = async () => {
-    model.image = { width: 0, height: 0, source: '' };
+  // A recording's length as a player writes it: 0:42, 12:05, 1:02:07.
+  const lengthText = (seconds) => {
+    const whole = Math.max(0, Math.round(seconds));
+    const two = (n) => String(n).padStart(2, '0');
+    const [h, m, sec] = [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60];
+    return h ? `${h}:${two(m)}:${two(sec)}` : `${m}:${two(sec)}`;
+  };
+  // ---------------------------------------------------------------- the player
+  //
+  // S5.10 (the recording plan's 3.8). A recording plays in a <video> from an address only the
+  // host hands out, which names its number and its file's version, a slice at a time. The
+  // controls are Recon's own, never the browser's, whose menu would ask for the whole file.
+  // Which picture is on screen is the player's own word, read from its frame callback, and
+  // the host matches it against the file's index: the page never guesses a picture.
+  const filmBar = document.getElementById('film-bar');
+  const filmAt = document.getElementById('film-at');
+  const filmLength = document.getElementById('film-length');
+  const filmLine = document.getElementById('film-line');
+  const filmVolume = document.getElementById('film-volume');
+  const filmPlay = document.getElementById('film-play');
+  const filmMute = document.getElementById('film-mute');
+  let filmAsk = 0; // each recording shown takes a number, so what belongs to an earlier one is let go
+  let filmShown = null; // the picture the player shows now: when it begins, in seconds, by the player
+  let filmWatching = 0;
+  const watchFilm = () => {
+    const watching = (filmWatching += 1);
+    const shown = (now, picture) => {
+      if (watching !== filmWatching) return;
+      filmShown = { time: picture.mediaTime, frames: picture.presentedFrames, ask: filmAsk };
+      drawPlayer();
+      film.requestVideoFrameCallback(shown);
+    };
+    film.requestVideoFrameCallback(shown);
+  };
+  // The moment the picture on screen begins, as the player says it.
+  const filmMoment = () => (filmShown && filmShown.ask === filmAsk ? filmShown.time : film.currentTime);
+  // The same once the player has shown the picture of where it now stands: just after a move
+  // its last word is still of the picture before. `own` says whose number it is: the player's
+  // own word for the picture, which names it exactly, or, when that does not come within a
+  // tenth of a second and a half, the place the player stands at, which lies inside it.
+  const settledMoment = async () => {
+    const until = performance.now() + 150;
+    while (performance.now() < until) {
+      if (!film.seeking && filmShown && filmShown.ask === filmAsk && Math.abs(filmShown.time - film.currentTime) < 0.05) return { seconds: filmShown.time, own: true };
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    return { seconds: film.currentTime, own: false };
+  };
+  const drawPlayer = () => {
+    const length = Number.isFinite(film.duration) && film.duration > 0 ? film.duration : (model.image.recording ? model.image.recording.seconds : 0);
+    const at = Math.min(length, film.currentTime || 0);
+    filmBar.classList.toggle('playing', !film.paused && !film.ended);
+    filmBar.classList.toggle('muted', film.muted || film.volume === 0);
+    // Where it is, in whole seconds gone by, as a player counts; its length rounded, as its label is.
+    if (filmAt.textContent !== lengthText(Math.floor(at))) filmAt.textContent = lengthText(Math.floor(at));
+    if (filmLength.textContent !== lengthText(length)) filmLength.textContent = lengthText(length);
+    filmLine.firstElementChild.style.width = `${length ? (at / length) * 100 : 0}%`;
+    filmVolume.firstElementChild.style.width = `${film.muted ? 0 : film.volume * 100}%`;
+    // What each control is and where it stands, for whoever hears the page and does not see it.
+    const playing = !film.paused && !film.ended;
+    const muted = film.muted || film.volume === 0;
+    filmPlay.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    filmMute.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+    filmLine.setAttribute('aria-valuemin', '0');
+    filmLine.setAttribute('aria-valuemax', String(Math.round(length)));
+    filmLine.setAttribute('aria-valuenow', String(Math.floor(at)));
+    filmLine.setAttribute('aria-valuetext', `${lengthText(Math.floor(at))} of ${lengthText(length)}`);
+    filmVolume.setAttribute('aria-valuemin', '0');
+    filmVolume.setAttribute('aria-valuemax', '100');
+    filmVolume.setAttribute('aria-valuenow', String(muted ? 0 : Math.round(film.volume * 100)));
+  };
+  for (const name of ['play', 'pause', 'ended', 'timeupdate', 'seeked', 'durationchange', 'volumechange', 'loadeddata']) film.addEventListener(name, drawPlayer);
+  film.addEventListener('contextmenu', (event) => event.preventDefault());
+  // A recording that cannot be read says so, and a move that was on its way is let go.
+  film.addEventListener('error', () => {
+    filmSeeking = false;
+    filmWanted = null;
+    if (model.image.recording && film.hasAttribute('src')) notice(`NOT PLAYED: ${film.error && film.error.message ? film.error.message : 'the recording could not be read'}`, 0);
+  });
+  const playPause = () => {
+    if (!model.image.recording) return;
+    if (film.paused || film.ended) film.play().catch((err) => notice(`NOT PLAYED: ${err}`, 0));
+    else film.pause();
+  };
+  // A place asked for while the player is still on its way to the one before waits its turn,
+  // and only the last one asked is gone to: a drag along the line shows what the player can show.
+  let filmSeeking = false;
+  let filmWanted = null;
+  const seekFilm = (seconds) => {
+    const length = Number.isFinite(film.duration) ? film.duration : 0;
+    filmWanted = Math.max(0, Math.min(length, seconds));
+    if (filmSeeking) return;
+    filmSeeking = true;
+    const to = filmWanted;
+    filmWanted = null;
+    film.currentTime = to;
+  };
+  film.addEventListener('seeked', () => {
+    filmSeeking = false;
+    if (filmWanted != null) seekFilm(filmWanted);
+  });
+  // One picture forwards or back: the host says where the neighbour of the picture on screen is.
+  const stepFilm = async (by) => {
+    if (!model.image.recording) return;
+    film.pause();
+    const id = model.image.document_id;
+    const to = await invoke('editor_recording_step', { id, ...(await settledMoment()), by });
+    if (to != null && model.image.document_id === id) seekFilm(to);
+  };
+  // The volume and the mute are the player's own and are remembered with the settings (D6).
+  let soundTimer = null;
+  const keepSound = () => {
+    clearTimeout(soundTimer);
+    soundTimer = setTimeout(() => {
+      invoke('editor_player_sound_set', { volume: film.volume, muted: film.muted }).catch((err) => console.error('the player\'s sound was not kept', err));
+    }, 300);
+  };
+  const setVolume = (volume) => {
+    film.volume = Math.max(0, Math.min(1, Math.round(volume * 100) / 100));
+    if (film.volume > 0) film.muted = false;
+    keepSound();
+  };
+  const toggleMute = () => { film.muted = !film.muted; keepSound(); };
+  filmPlay.addEventListener('click', (event) => { playPause(); event.currentTarget.blur(); });
+  filmMute.addEventListener('click', (event) => { toggleMute(); event.currentTarget.blur(); });
+  // A press on a line goes there, and a drag along it follows the hand.
+  const dragLine = (line, to, done) => {
+    line.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      try { line.setPointerCapture(event.pointerId); } catch { /* a pointer Windows does not know, as a check's is */ }
+      const where = (e) => { const r = line.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width))); };
+      to(where(event), true);
+      const move = (e) => to(where(e), false);
+      const up = (e) => {
+        line.removeEventListener('pointermove', move);
+        line.removeEventListener('pointerup', up);
+        line.removeEventListener('pointercancel', up);
+        if (done) done(e);
+      };
+      line.addEventListener('pointermove', move);
+      line.addEventListener('pointerup', up);
+      line.addEventListener('pointercancel', up);
+      event.preventDefault();
+    });
+  };
+  let filmWasPlaying = false;
+  dragLine(filmLine, (part, first) => {
+    if (first) { filmWasPlaying = !film.paused && !film.ended; film.pause(); }
+    if (Number.isFinite(film.duration)) seekFilm(part * film.duration);
+  }, () => { if (filmWasPlaying) film.play().catch(() => {}); });
+  dragLine(filmVolume, (part) => setVolume(part));
+  // The keys while a recording is shown (C15, as written; Rotem, 2026-12-30). True when taken.
+  const filmKey = (event) => {
+    if (!model.image.recording || event.ctrlKey || event.altKey || event.metaKey) return false;
+    if (event.key === ' ' || event.code === 'Space') { playPause(); return true; }
+    if (event.key === 'ArrowLeft') { seekFilm((filmWanted != null ? filmWanted : film.currentTime) - 5); return true; }
+    if (event.key === 'ArrowRight') { seekFilm((filmWanted != null ? filmWanted : film.currentTime) + 5); return true; }
+    if (event.key === 'ArrowUp') { setVolume(film.volume + 0.1); return true; }
+    if (event.key === 'ArrowDown') { setVolume(film.volume - 0.1); return true; }
+    if (event.code === 'KeyM') { toggleMute(); return true; }
+    if (event.code === 'BracketLeft') { stepFilm(-1).catch((err) => console.error('step', err)); return true; }
+    if (event.code === 'BracketRight') { stepFilm(1).catch((err) => console.error('step', err)); return true; }
+    return false;
+  };
+  // "Annotate this frame" (C27), by picking a tool (Rotem, 2026-12-30): the picture the player
+  // shows becomes an ordinary document, made by the host from the recording itself, and joins
+  // the selected tab as a capture does. The recording is not touched and stays on the timeline.
+  let framing = null;
+  const annotateFrame = () => {
+    framing = framing || (async () => {
+      const id = model.image.document_id;
+      film.pause();
+      const info = await invoke('editor_recording_frame', { id, ...(await settledMoment()) });
+      captureIntoTab(info.document_id);
+      await loadImage(info);
+    })().finally(() => { framing = null; });
+    return framing;
+  };
+  // The recording leaves the stage: the player lets go of the file, so Windows can move it, and
+  // whatever was still on its way for it is not shown.
+  const dropFilm = () => {
+    filmAsk += 1;
+    filmShown = null;
+    filmWanted = null;
+    filmSeeking = false;
+    document.body.classList.remove('filming');
+    if (film.hasAttribute('src')) {
+      film.pause();
+      film.removeAttribute('src');
+      film.load();
+    }
+  };
+  // A recording on screen (S5.9; the recording plan's 3.7): the window's other mode. No picture
+  // is held, here or in the host, so the copy, the save, the zoom and the notes find nothing to
+  // work on, as in the empty editor. Where the picture would be stands the recording itself,
+  // waiting on its first picture (C17), always fitted (C15). The tools stay beside it: picking
+  // one makes the picture on screen a document (C27).
+  const showRecording = async (info) => {
+    stashCurrent();
+    dropFilm();
+    clearScene();
+    // Not "managed" as a picture document is: that word opens the saving of notes, and a
+    // recording has none to save.
+    model.image = { width: 0, height: 0, source: 'recording', kind: 'recording', document_id: info.document_id, managed: false,
+      position: info.position, total: info.total, context: info.context,
+      recording: { width: info.width, height: info.height, seconds: info.seconds, recovered: !!info.recovered } };
+    model.save = { state: 'saved', error: '', dirty: false };
+    canvas.style.display = 'none';
+    mat.style.display = 'none';
+    document.body.classList.add('filming');
+    // Fitted into the stage above its bar, and never larger than the recording's own pixels.
+    film.style.maxWidth = `min(100%, ${info.width / dpr()}px)`;
+    film.style.maxHeight = `min(calc(100% - 64px), ${info.height / dpr()}px)`;
+    const ask = filmAsk;
+    layoutScene();
+    applyMode();
+    refreshStrip().catch(() => {});
+    drawHud();
+    const sound = await invoke('editor_player_sound').catch(() => ({ volume: 1, muted: false }));
+    if (ask !== filmAsk) return;
+    film.volume = sound.volume;
+    film.muted = sound.muted;
+    if (!info.address) { notice('NOT PLAYED: the recording has no address', 0); return; }
+    film.src = info.address;
+    watchFilm();
+    drawPlayer();
+  };
+  // Everything a picture carries on the stage, let go: for the empty editor and for a recording.
+  const clearScene = () => {
     model.callouts = [];
     model.selected = null;
     model.editing = null;
@@ -2730,6 +3034,11 @@
     model.marginFloor = { left: 0, top: 0, right: 0, bottom: 0 };
     // No document, no steps: Ctrl+Z here reaches the deletion that emptied the editor.
     model.history = { steps: [], index: -1, seq: [] };
+  };
+  const showEmpty = async () => {
+    dropFilm();
+    model.image = { width: 0, height: 0, source: '' };
+    clearScene();
     canvas.style.display = 'none';
     mat.style.display = 'none';
     layoutScene();
@@ -2939,10 +3248,10 @@
   // file on screen, or resumed if one exists for that file and frame, never a second one.
   const applyMode = () => {
     document.body.classList.toggle('viewing', model.mode !== 'annotate');
-    controls.hidden = !model.image.width;
+    controls.hidden = !model.image.width && !model.image.recording;
     // The picture's size shows while a picture does, and the stage ends above it, so this comes
     // before any fit is measured (Rotem, 2026-09-16).
-    document.body.classList.toggle('sized', !!model.image.width);
+    document.body.classList.toggle('sized', !!model.image.width || !!model.image.recording);
     drawHud();
   };
   const setMode = async (mode) => {
@@ -2981,6 +3290,11 @@
   const pickTool = async (tool) => {
     // The colour picker changes nothing, so it starts no annotation and makes no document.
     if (tool === 'picker') { if (model.image.width) setTool(tool); return; }
+    // Over a recording the pick makes the picture on screen a document first (C27).
+    if (model.image.recording) {
+      try { await annotateFrame(); } catch (err) { notice(`NOT ANNOTATED: ${err}`, 0); return; }
+      if (!model.image.width) return;
+    }
     if (model.mode !== 'annotate' && model.image.width) {
       annotating = annotating || setMode('annotate').finally(() => { annotating = null; });
       await annotating;
@@ -3117,6 +3431,11 @@
 
   stage.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
+    // A recording on screen is no picture, and the stage takes none of its presses, whatever
+    // mode and tool the picture before it left. Taken, a press on the player's bar began the
+    // stage's own pan, which holds the pointer, and the button under it never heard its click;
+    // with a tool in hand it began a note on a recording (Rotem's trial, 2026-12-30).
+    if (model.image.recording) return;
     const target = event.target;
 
     if (model.tool === 'picker' && !spaceHeld && model.image.width) {
@@ -3495,6 +3814,14 @@
       event.preventDefault();
       return;
     }
+    // Over a recording, copying it as a file, Copy and Return and Save As are S5.12's (C15).
+    // Until then the three keys are taken and do nothing, as Rogers' is: a recording has no
+    // composed picture to copy or save.
+    if (model.image.recording && event.ctrlKey && !event.shiftKey && !event.altKey
+        && (event.key === 'Enter' || event.code === 'KeyS' || event.code === 'KeyC')) {
+      event.preventDefault();
+      return;
+    }
     // Copy and Return, from anywhere, a note being typed included (§3.6).
     if (event.ctrlKey && !event.shiftKey && !event.altKey && event.key === 'Enter') {
       copyAndReturn().catch((err) => console.error('copy and return failed', err && err.stack ? err.stack : String(err)));
@@ -3535,6 +3862,14 @@
     }
     if (model.editing) return; // typing owns every other key, the engine's undo included
 
+    // The keys of a recording on screen (C15), before the page's own Space and the tools'
+    // keys, so Space plays and M mutes here. Not while a tab's name is typed, a menu of the
+    // page's is open or Settings is up; one of Windows' own dialogs holds the keyboard itself.
+    if (!renaming && tabMenuFor == null && !settingsState.open && filmKey(event)) {
+      event.preventDefault();
+      return;
+    }
+
     // Space held: the ordinary pointer and a drag that pans, whatever tool is in hand
     // (Rotem, 2026-09-14); by physical key, and never while a note is typed, above.
     if (event.code === 'Space' && !event.ctrlKey && !event.altKey && !event.metaKey) {
@@ -3571,7 +3906,7 @@
     // Ctrl+Delete deletes the document on screen (S2.5, provisional key); plain Delete
     // stays the selected note's.
     if (event.key === 'Delete' && event.ctrlKey && !event.shiftKey && !event.altKey) {
-      if (model.image.document_id && model.image.managed) deleteDocument(model.image.document_id).catch((err) => console.error('delete', err));
+      if (model.image.document_id && (model.image.managed || model.image.recording)) deleteDocument(model.image.document_id).catch((err) => console.error('delete', err));
       event.preventDefault();
       return;
     }
@@ -3582,7 +3917,7 @@
     }
     // The tools, by physical key (Stage 3); over a file only viewed the pick starts the
     // annotation (Rotem, 2026-09-18).
-    if (model.image.width && !event.ctrlKey && !event.altKey && !event.metaKey) {
+    if ((model.image.width || model.image.recording) && !event.ctrlKey && !event.altKey && !event.metaKey) {
       if (event.code === 'KeyC') { pickTool('callout').catch((err) => console.error('tool', err)); event.preventDefault(); return; }
       if (event.code === 'KeyL') { pickTool('arrow').catch((err) => console.error('tool', err)); event.preventDefault(); return; }
       if (event.code === 'KeyN') { pickTool('line').catch((err) => console.error('tool', err)); event.preventDefault(); return; } // provisional key
@@ -3774,6 +4109,18 @@
     if (bareThumbs.has(model.image.document_id)) refreshThumbnail(model.image.document_id);
   };
   const loadNow = async (info) => {
+    if (info.kind === 'recording') {
+      // The same recording told again, as by a click on its own thumbnail: it stays where it
+      // is, playing or not, as the same picture keeps its view. Another file behind the same
+      // number has another address, and is loaded.
+      if (model.image.recording && model.image.document_id === info.document_id && film.getAttribute('src') === info.address) {
+        model.image.position = info.position;
+        model.image.total = info.total;
+        drawHud();
+        return;
+      }
+      return showRecording(info);
+    }
     // The same document again, another frame of it or the same one told twice: the view
     // and the notes stay. A note placed on frame 2 is meant to stay while frame 3 is looked
     // at, and a capture the host announced and the checks loaded is one document.
@@ -3785,6 +4132,7 @@
       return;
     }
     stashCurrent();
+    dropFilm();
     model.image = info;
     canvas.style.display = '';
     let known = documents.get(info.document_id);
@@ -4446,6 +4794,9 @@
     removeFromTab,
     moveInTab,
     deleteDocuments,
+    film,
+    settledMoment,
+    seekFilm,
     picksOf: () => { const p = currentPicks(); return p ? [...p.ids] : null; },
     setTool,
     rectOfShape,
@@ -4543,6 +4894,22 @@
       ]);
       if (focused) invoke('editor_mark', { name: 'page focused' }).catch(() => {});
     });
+    // A finished recording (S5.9): an event of its own, since the capture's also copies a composed
+    // picture and a recording has none. It joins the selected tab's feed exactly as a capture does.
+    await window.__TAURI__.event.listen('recording-ready', async (event) => {
+      touched = performance.now();
+      captureIntoTab(event.payload.document_id);
+      await loadImage(event.payload);
+      drawHud();
+    });
+    // One that this start kept, the Recon that was making it having ended (C8): it appears on the
+    // timeline, in Main, and nothing else changes on screen.
+    await window.__TAURI__.event.listen('recording-recovered', () => { refreshStrip().catch(() => {}); });
+    // A new recording is being made: one that is playing in the window is paused (S5.10).
+    await window.__TAURI__.event.listen('recording-began', () => { if (model.image.recording) film.pause(); });
+    // A recording that ended by itself, was not kept, or could not start says why (S5.11), in a
+    // line that stays until the next one.
+    await window.__TAURI__.event.listen('recording-said', (event) => notice(event.payload, 0));
     await window.__TAURI__.event.listen('lasso-notes', () => { takeNotes(); });
     await window.__TAURI__.event.listen('dialogs-open', (event) => { dialogsOpen = event.payload; touched = performance.now(); });
     await window.__TAURI__.event.listen('open-failed', takeOpenFailure);

@@ -71,9 +71,10 @@ pub struct Asked {
     minutes: f64,
     broken: Option<String>,
     films: Vec<PathBuf>,
-    /// This program started again by the gate itself, with the content policy as it is in
-    /// `tauri.conf.json` today: the page has to be refused the address.
-    policy_as_is: bool,
+    /// This program started again by the gate itself, with the content policy as it was
+    /// before the player: its one line for the address taken out. The page has to be
+    /// refused the address.
+    policy_before: bool,
 }
 
 impl Asked {
@@ -89,12 +90,12 @@ impl Asked {
             films: value("--films")
                 .map(|list| list.split(';').map(PathBuf::from).collect())
                 .unwrap_or_default(),
-            policy_as_is: std::env::args().any(|arg| arg == "--policy-as-is"),
+            policy_before: std::env::args().any(|arg| arg == "--policy-before"),
         }
     }
 
     fn sections(&self) -> Vec<&'static str> {
-        if self.policy_as_is {
+        if self.policy_before {
             return vec!["policy"];
         }
         SECTIONS
@@ -548,8 +549,8 @@ pub fn run(asked: Asked) -> i32 {
     if let Some(broken) = &asked.broken {
         println!("a fault is put in on purpose: {broken}");
     }
-    if !asked.policy_as_is && sections.contains(&"policy") {
-        as_it_is(&asked, &mut tally);
+    if !asked.policy_before && sections.contains(&"policy") {
+        as_it_was(&asked, &mut tally);
     }
 
     let (jobs, taken) = mpsc::channel::<Job>();
@@ -583,18 +584,23 @@ pub fn run(asked: Asked) -> i32 {
         }
     });
 
-    // The policy with the one address added, in this run only: `tauri.conf.json` is left as
-    // it is until a recording is played in the product (S5.10).
+    // The policy has had its one line for the address since the player (S5.10). The run
+    // that has to be refused takes the line out again, in that run only.
     let mut context = tauri::generate_context!();
-    if !gate().asked.policy_as_is {
-        let Some(Csp::Policy(today)) = context.config().app.security.csp.clone() else {
-            println!("FAIL the content policy is not one line of text any more");
-            return 1;
-        };
+    let Some(Csp::Policy(today)) = context.config().app.security.csp.clone() else {
+        println!("FAIL the content policy is not one line of text any more");
+        return 1;
+    };
+    let line = format!("media-src {ADDRESS}; ");
+    if !today.contains(&line) {
+        println!("FAIL the content policy has no media-src {ADDRESS} in it");
+        return 1;
+    }
+    if gate().asked.policy_before {
+        context.config_mut().app.security.csp = Some(Csp::Policy(today.replace(&line, "")));
+        println!("taken out for this run: media-src {ADDRESS}");
+    } else {
         println!("the policy as it is: {today}");
-        context.config_mut().app.security.csp =
-            Some(Csp::Policy(format!("{today}; media-src {ADDRESS}")));
-        println!("added for this run: media-src {ADDRESS}");
     }
 
     let app = tauri::Builder::default()
@@ -635,16 +641,16 @@ pub fn run(asked: Asked) -> i32 {
     }
 }
 
-/// This program started again with the policy as `tauri.conf.json` has it: the page must be
-/// refused the address, or the one line added to the policy is not what lets it in.
-fn as_it_is(asked: &Asked, tally: &mut Tally) {
+/// This program started again with the policy as it was before the player, its one line
+/// taken out: the page must be refused the address, or that line is not what lets it in.
+fn as_it_was(asked: &Asked, tally: &mut Tally) {
     let said = std::env::current_exe()
         .map_err(|err| err.to_string())
         .and_then(|program| {
             Command::new(program)
                 .arg("--video-play")
                 .arg(&asked.folder)
-                .arg("--policy-as-is")
+                .arg("--policy-before")
                 .stdout(Stdio::piped())
                 .spawn()
                 .map_err(|err| format!("this program started again: {err}"))
@@ -655,7 +661,7 @@ fn as_it_is(asked: &Asked, tally: &mut Tally) {
             let said = lines
                 .lines()
                 .map_while(Result::ok)
-                .filter(|line| line.starts_with("with the policy as it is"))
+                .filter(|line| line.starts_with("with the policy as it was"))
                 .last();
             let _ = child.wait();
             said.ok_or_else(|| "it ended without saying what the page met".to_string())
@@ -665,7 +671,7 @@ fn as_it_is(asked: &Asked, tally: &mut Tally) {
             line.contains("error") && line.contains("media-src"),
             &format!("{line}, so the page is refused the address"),
         ),
-        Err(err) => tally.check(false, &format!("with the policy as it is: {err}")),
+        Err(err) => tally.check(false, &format!("with the policy as it was: {err}")),
     }
 }
 
@@ -971,9 +977,9 @@ fn policy(app: &AppHandle, said: &Value) {
         .as_array()
         .map(|all| all.iter().filter_map(Value::as_str).collect())
         .unwrap_or_default();
-    if gate.asked.policy_as_is {
+    if gate.asked.policy_before {
         println!(
-            "with the policy as it is today the film ends in {outcome}, refused under {}",
+            "with the policy as it was before the player, its line taken out, the film ends in {outcome}, refused under {}",
             if violated.is_empty() {
                 "nothing".to_string()
             } else {
@@ -985,7 +991,7 @@ fn policy(app: &AppHandle, said: &Value) {
     gate.check(
         outcome == "loaded" && violated.is_empty(),
         &format!(
-            "with media-src {ADDRESS} added and nothing else, the film is {outcome} and nothing is refused{}",
+            "with media-src {ADDRESS} in the policy and nothing else added, the film is {outcome} and nothing is refused{}",
             if violated.is_empty() {
                 String::new()
             } else {
@@ -1398,7 +1404,7 @@ fn memory(gate: &'static Gate, said: &Value) {
 fn play_done(app: AppHandle) {
     let gate = gate();
     gate.hear();
-    if gate.asked.policy_as_is {
+    if gate.asked.policy_before {
         return leave(&app, 0);
     }
     let looks = gate

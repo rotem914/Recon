@@ -160,196 +160,14 @@ task touches. A line in _italics_ means part of that entry no longer holds.
 - 2026-12-28 · A recording plays from an address that names its file's version, under one line the content policy gains at S5.10; its still is the host's, for the time the page reads, its colour weighed as a player weighs it.
 - 2026-12-28 · A recording thrown away from the bar is gone for good, and Recon asks once first: the one act of the recorder outside Ctrl+Z, by Rotem's answer to C7.
 - 2026-12-29 · The recorder hears Windows through a window of its own, Stop is answered by whoever asked at a limit of five seconds, and the file is kept on a thread of its own; a lock takes half a second off, and a folder takes one recording.
+- 2026-12-29 · While a recording runs the screen saver is switched off for the sign-in and back on after, by Rotem's answer to C30; a note beside the file puts it back at the next start after a crash.
+- 2026-12-29 · A recording is a document of a kind of its own, in the store's folders and in a list of its own; its index is the file's own, and a Recon from before it skips it. Amends the store of 2026-09-14.
+- 2026-12-30 · With a recording on screen the window holds no picture, its first picture standing in until the player; a finished recording announces itself by an event of its own and joins the selected tab.
+- 2026-12-30 · A recording plays in the editor under Recon's own bar, the content policy has its one line, and a tool picked over it makes the picture on screen a document, by Rotem's answer to C31.
+- 2026-12-30 · Ctrl in the capture overlay records the area, and counts only once it was let go after the shortcut and pressed again; its copy with Recon left down is out of every build. Supersedes the entry of 2026-09-22 on a capture taken with Ctrl held.
+- 2026-12-30 · A recording's outline and bar are the host's own windows, asked once to be kept out of screen copies; the two sound switches are on the bar and thrown while it runs, by Rotem's answer to C9; X asks on the bar itself and pauses meanwhile.
 
 ---
-
-## 2026-09-30 · Everything with the blue line is one batch, the picture on screen included; a batch deleted is one deletion of undo
-
-### Context
-Rotem asked for multi-selection with Ctrl in the timeline, to delete or remove from a tab
-several pictures at once. His calls: a Ctrl+click only marks, the picture on screen stays;
-a marked thumbnail wears the picture on screen's own blue line; and, asked what Delete takes
-with a picture on screen and two marked, all three. Until now the blue line meant only the
-picture on screen, and undo knew one deletion per number.
-
-### Options
-1. The batch is what wears the blue line: the picture on screen from the start, the marked
-   ones with it; a Ctrl+click on the picture on screen takes it out, its line going while it
-   stays on screen.
-2. The batch is the Ctrl+clicked ones alone, the picture on screen never in it though it
-   wears the same line.
-3. For the undo: each picture of a batch a deletion of its own, one Ctrl+Z each; or the batch
-   one act beside the deletions, with its own restore; or the deletions of a batch sharing
-   one number, gathered by undo and put back together.
-
-### Decision
-Option 1, Rotem's, as Windows Explorer does, since option 2 deletes fewer than the screen
-shows. For the undo, the deletions sharing one number, the assistant's call: the restore,
-the notes kept in the stash and the refusal that says NOT RESTORED stay one path for one
-picture or ten, where a separate act would be a second copy of it. The one on screen is
-deleted last, so the neighbour Recon shows in its place is one that stays. The marking lives
-in the page only and ends at a plain click, another picture on screen, another tab or the
-trash, so no mark is ever acted on unseen.
-
-### Consequences
-A single deletion is a batch of one and behaves as before. A delete refused partway keeps
-what went before it as one step of undo and says NOT DELETED for the rest. Remove from tab
-takes a batch as one act, each picture put back at its old place. The blue line moved from
-the picture on screen's class to a class of its own, `picked`, which the picture on screen
-has until it is Ctrl+clicked; `current` still says which picture is on screen. Revisit if
-Shift+click for a range is asked for, or a keyboard way to mark.
-
-## 2026-09-30 · A Ctrl+Z pressed while pictures are on their way is let go, and a thing done again takes a new number
-
-### Context
-A review of the multi-selection found three older faults, and Rotem said fix all. Two are in
-the one list of numbered acts that Ctrl+Z walks (`CLAUDE.md` rule 23). A deletion's undo waits
-on the host, one call per picture, and was marked undone only when every call came back, so
-a second Ctrl+Z meanwhile took the same batch again and said NOT RESTORED. And a deletion done
-again by Ctrl+Shift+Z took a new number while an act or a note step done again kept its old
-one, so after several redos Ctrl+Z could take the older thing first.
-
-### Options
-1. Ignore Ctrl+Z and Ctrl+Shift+Z while a deletion or its undo is on its way.
-2. Claim at once: undo marks the batch undone and puts it on the redo list before the host is
-   asked, and the next press is judged at once.
-3. The keys in the order pressed: a press while a deletion comes back, or is deleted again,
-   waits for it, and is then judged against the picture on screen.
-4. For the order: a redone deletion keeps its old number; or everything done again takes a new
-   one, and undo picks the newest by number rather than by its place in the list.
-
-### Decision
-Option 1, with the claim of option 2 kept, and the new numbers, the assistant's calls under
-Rotem's fix all. Option 2 alone was built first, and its review found the second press judged
-against the neighbour still on screen, taking back that picture's note, which the restore
-then saved without it. Option 3 was built next, and its review found the held press landing
-after the person had started typing, wiping the note being typed, or after another picture
-was opened. Both are the worst class. A press let go loses nothing: the pictures landing are
-the sign to press again. A new number for everything done again keeps the rule the list
-already had for a deletion, the last thing done first. The host's delete with the editor
-empty now answers that nothing is on screen, rather than failing on the missing picture after
-the delete was done.
-
-### Consequences
-Two Ctrl+Z pressed within the moment pictures take to come back take one thing, and the page
-logs the other as let go. A press with nothing on its way runs at once, as before, so holding
-Ctrl+Z still walks back step by step. The delete itself, by the menu or Ctrl+Delete, is not
-yet covered: a Ctrl+Z pressed before the host answers it is judged at once, a fault older than
-this and put to Rotem. Picking by number costs a pass over the list per Ctrl+Z, which holds a
-few hundred things at most. Revisit if the list ever holds thousands.
-
-## 2026-10-01 · A Ctrl+Z pressed while a delete is on its way is let go too
-
-### Context
-The entry of 2026-09-30 left one case open: a Ctrl+Z pressed while a delete by the thumbnail's
-menu or Ctrl+Delete is still on its way was judged at once. It took back a note of the picture
-being deleted, and the delete, landing, dropped that note's redo, so the note was lost. A
-review found it, older than the let-go rule, and Rotem said fix.
-
-### Options
-1. The delete raises the same count the undo and redo of a deletion raise, so the press is
-   let go, as theirs are.
-2. The press waits for the delete and is judged after it, which the review of 2026-09-30
-   found unsafe for a press held back.
-
-### Decision
-Option 1, the assistant's call under Rotem's fix: one rule for every press made while pictures
-are on their way. `undoBusy` became a count, raised by `deleteDocuments` for its whole run.
-
-### Consequences
-A Ctrl+Z pressed in the moment a delete takes does nothing, and the next one brings the picture
-back with its notes. The 2026-09-30 entry's sentence that the delete is not yet covered no
-longer holds; the rest of it stands.
-
-## 2026-10-01 · Each line of a bubble left automatic takes its own direction, by `unicode-bidi: plaintext`; an override still sets the whole bubble
-
-### Context
-§3.5 resolved a bubble's direction once, from its first strong character, and applied it to the
-whole bubble (F36). Rotem's note began in Hebrew and held English lines below it, and every
-English line sat on the right. He asked that each line take the alignment of its own language.
-
-### Options
-1. `unicode-bidi: plaintext` with `text-align: start` on the text box and on the blocks the engine
-   makes while a note is typed, for a bubble left automatic: the engine resolves each line, on
-   screen and in the export, which inlines the computed styles.
-2. Each line made an element of its own with a direction set by the page, so a line with no
-   letter could follow the bubble: a second shape of the text beside the engine's editing one.
-3. Keep one direction per bubble.
-
-### Decision
-Option 1, the assistant's call under Rotem's ask. F36's reason for leaving plaintext still holds
-for the override, which plaintext ignores, so plaintext is applied to automatic only and the
-override keeps setting the whole bubble. The text tool's notes keep one direction until Rotem
-says otherwise, since he asked about the bubble.
-
-### Consequences
-A line is one broken by Ctrl+Enter; a long line that wraps keeps one direction. A line with no
-letter, an empty one or one of numbers only, resolves left to right by the Unicode rule, so in a
-Hebrew bubble it sits on the left, and a new empty line's caret starts there until a Hebrew
-letter is typed; option 2, or a style for an empty block, would change that, and both wait for
-Rotem. The stored resolved value is still the bubble's first strong character. A single-line
-bubble lays out exactly as before: the six S0.6 references are identical.
-
-## 2026-10-06 · The commit waits for Go commit, the kit's new rule 22 adopted
-
-### Context
-The ProjectOS kit update of 2026-10-06 brought a rewritten rule 22: the assistant never
-commits on its own, the report's Next line says the work is uncommitted, and `Go commit`
-commits everything since the last one. This project had run the kit's older rule since
-2026-09-10, where the commit was the assistant's, unasked, after every task, and Rotem had
-corrected a hesitation about it then (`project-os/Mistakes.md`, now Retired). The two could
-not both stand.
-
-### Options
-1. Keep the per-task commit as this project's own wording, against the kit.
-2. Adopt the kit's flow: tasks leave uncommitted work, `Go commit` lands it.
-
-### Decision
-Option 2, Rotem's, on 2026-10-06, in two words. The merge had already brought the kit's
-text in, since the old rule was the kit's own and not this project's wording.
-
-### Consequences
-A task ends with its History row and a Next line saying the work is uncommitted; the
-History row's Commit before carries `(uncommitted)`. The release build of
-`project-os/Workflow.md` step 16, which is made from a commit alone, now follows the commit
-`Go commit` makes, so Rotem's Recon gets a new build at `Go commit` rather than after each
-task; he can call for `Go commit` whenever a build is wanted. Worth revisiting if a task's
-release is wanted sooner than the next commit.
-
-## 2026-10-07 · A capture's timing lines are kept in a file of their own, `%LOCALAPPDATA%\Recon\timing.log`, capped at 4 MB with one older file
-
-### Context
-On 2026-10-07 a capture reached the clipboard about 1.2 s after it was made, in a Recon that
-had run six days, and a restart cleared it. The host prints the copy's split, and the page
-its load, paint and copy, but a product run's standard output goes nowhere, so the slow
-days left no record of which step was slow. The Copy Ninja session asked for a file; Rotem
-said to continue.
-
-### Options
-1. The standard output only, as before: nothing is kept.
-2. The whole host log in a file.
-3. Only the lines that time a capture in a file, always on.
-4. A file only while a setting turns it on.
-
-### Decision
-Option 3, by the assistant, Rotem's to veto. The whole log names the window a capture began
-in and the files opened, which a file would keep for weeks, and the timing needs neither.
-Always on, since a slow day cannot be foreseen. The lines: the S0.7 marks and the startup
-marks, each image's encode, the page's two lines that time a capture, its showing and its
-copy with the layer's export and the host's answer, and the host's copy split, each
-stamped in milliseconds since 1970, the clock a document's number is read on, so a line
-sits beside the document it times. The page's other lines and its errors stay on the
-standard output, since an error can carry an opened file's path. One writer thread of the
-log's own does the writing, so no capture thread and not the main one waits on the disk.
-Past 4 MB the file becomes `timing.old.log`, replacing the one before; a checks build
-writes `s-timing.log` beside its executable.
-
-### Consequences
-A slow day is split by reading one file: created, encoded, shown, exported, answered,
-copied. Two files at most, about 8 MB. A line still waiting for the writer when Recon
-quits is lost, and a line that cannot be written is dropped and counted, the file saying
-how many when writing resumes. Worth revisiting before the public release, whether the
-file stays on by default, and if a line ever carries what the user would not want kept.
 
 ## 2026-10-14 · A scrolling capture calls a page lost only once it rests out of reach; a page drawn between whole pixels is on its way, never placed and never lost
 
@@ -1180,3 +998,313 @@ Held against a real lock, a real sleep and a real change of the display only as 
 plan's S5.7 says. Worth revisiting: the half second, if a real lock shows a lock screen
 further back than that; the five seconds of standing still, if a busy machine is seen to
 hold the recorder that long while it is awake.
+
+## 2026-12-29 · While a recording runs the screen saver is switched off for the sign-in, and a note beside the file puts it back after a crash
+
+### Context
+Rotem's screen saver starts after two minutes without a touch. On 2026-12-29 it came on
+forty seconds into a recording that was asking Windows to keep the display on, and the
+recorder went on and recorded the screen saver. Anyone who talks over a still screen for
+two minutes meets it. What a recording does then was his call, C30, and he chose: held
+off. How it is held off was left to the build.
+
+### Options
+1. **Asking Windows to keep the display on,** which the recorder does from the release:
+   measured not to hold a screen saver back.
+2. **A touch pretended every minute,** a mouse move of nothing. It ends with the program,
+   so nothing is ever left changed; but it puts input into the person's session, and every
+   other program then takes him to be at the computer.
+3. **Windows' own switch for the screen saver, off from the release to the end** and back
+   on after, for the sign-in only. Nothing is written to what the person chose; a program
+   that dies in the middle leaves it off.
+
+### Decision
+Held off: Rotem's, C30, 2026-12-29. The third way: the assistant's, his to veto
+(`host/src/video/saver.rs`).
+
+- **From the release to the end, pauses included,** as the display is kept on.
+- **For the sign-in only.** What the person chose in Windows is never written to. It is
+  read again before the screen saver is switched back on, so one he turned off in the
+  meantime stays off; a rule set for the computer wins over his own choice, as it does in
+  Windows; with nothing written either way it is switched back on, since it was on.
+- **A note beside the working file, `recording.saver`, written before the switch.** A
+  recording that dies between the two leaves a note and nothing switched, never the other
+  way round. `recover` puts the screen saver back at the next start, once it finds nobody
+  holds the working file, and never while a recording is being made there.
+- **Where no screen saver would start anyway, nothing is switched** and no note is
+  written.
+
+### Consequences
+A computer whose Recon died while recording starts no screen saver until Recon is started
+again or the person signs in again: the price of the third way, and what other recorders
+pay. A screen saver that locks the computer is held off with the rest, as the display kept
+on already keeps a session from locking by itself. S5.9 has to run `recover` on every
+recording's folder at the start, or a note is never read. Held by the check's part
+`saver`, three lines; and the switch itself was seen to hold on his computer: with it off,
+1,008 s passed without a touch and no screen saver started, where his starts at 120. Not
+yet seen: a recording under its own hold through more than two minutes without a touch,
+which rides on the long run S5.7 still owes; and a screen saver set by a rule for the
+computer, which Windows may not let a program switch off at all. Worth revisiting if
+Windows gains a request that holds a screen saver back and ends with the program.
+
+## 2026-12-29 · A recording is a document of a kind of its own, in the store's folders and in a list of its own
+
+### Context
+S5.9 (a), the store's side of a recording. It amends "The store: one folder per document in
+local application data, the image once, the record whole, the number its creation time"
+(2026-09-14): until now a document was one still picture with a `source.png`, the store
+refused a folder without it, and every write took the whole file in memory. The plan's 3.7
+fixed the shape, a new kind of source with `recording.mp4` in the folder, and left three
+things to the build: how the host holds a recording beside its picture documents, where the
+index of its pictures lives, and which picture is its thumbnail.
+
+### Options
+1. **How the host holds it:** as one more picture document, with a third kind of source in
+   the list every picture path reads; or in a list of its own, as an opened file's pointer
+   is held.
+2. **The index of its pictures:** a file in the folder, written at Stop, as 3.7 first had
+   it; or the recording's own, read out of the closed file when it is asked for.
+3. **The thumbnail:** the first picture; or one from further in.
+4. **Where a recording is while it is being made:** a folder apart, moved among the
+   documents at Stop; or its own document's folder from the start, with no record yet.
+
+### Decision
+The assistant's, at S5.9 (a), Rotem's to veto:
+
+- **A list of its own** (`host/src/video/recorded.rs`). A recording has no preserved
+  picture and no notes. Kept out of the picture documents, nothing that composes, copies,
+  saves or annotates a picture can reach it by mistake, and the places that ask what kind
+  a picture document is are not touched. The timeline's list, the thumbnail, the
+  delete, the way back from the trash and the startup read each send a recording to its
+  list, the way they already send an opened file's pointer to its own.
+- **The index is the file's own** (S5.5's `Index`), read when asked for. A second copy is a
+  second truth, and the file's is the one a player goes by.
+- **The first picture** is the thumbnail: what a player shows before it plays, so the
+  timeline and the window agree.
+- **Its own document's folder from the start.** The recorder writes its working file
+  there and keeps `recording.mp4` there, so a kept file is never moved; the thumbnail and
+  then the record are written once it is kept, the record beside the file and never into
+  a folder made for it. A folder with a record always has its file. A folder with a
+  recording and no record is one left unfinished: the startup read notes it in passing,
+  and it is proved, kept and listed, marked as recovered (C8), on a thread once the list
+  is whole.
+- **The kind exists only in a build that has the recorder.** Every other build, the
+  product's until S5.12 and every Recon before it, fails to read that one record, says so
+  on its log and leaves the folder alone.
+
+### Consequences
+A recording's bytes are never held whole in memory and never copied by the store. The
+trash moves its folder as it moves a picture's. Held by `node
+host/checks/recording-store.mjs`, in both directions against the release from before
+recordings. Costs: an earlier Recon's thirty-day sweep removes a recording that was already
+in the trash; an earlier Recon counts a skipped recording's bytes in its storage figure;
+and until S5.9 (b) the window cannot show a recording, so stepping onto one in a checks
+build is an error. S5.10 serves `Recorded::file`, and must let go of the file before a
+delete, since Windows will not move a folder with an open file in it. S5.12 takes the gate
+off the kind. Worth revisiting: the list of its own, if a recording ever takes notes, for
+then it is a document in every sense and belongs with them.
+
+## 2026-12-30 · With a recording on screen the window holds no picture, and a finished recording announces itself by an event of its own
+
+### Context
+S5.9 (b), the page's side of a recording. The plan's 3.7 says a recording is shown in a new
+mode of the window, a `<video>` where the canvases are, tools off, always fitted, and that
+walking the timeline has to step onto one and off it; the player itself is S5.10's. So the
+mode had to exist before anything plays in it. The plan also asks for an event of its own
+and for the selected tab.
+
+### Options
+1. **The mode:** the recording's first picture put on screen as a picture is, through the
+   picture's own pipeline, with every tool, key and save switched off one by one; or no
+   picture held at all, in the page or in the host, the page showing the recording itself
+   where the picture would be.
+2. **A finished recording's announcement:** the capture's event with a mark on it; or an
+   event of its own.
+3. **One that a start kept:** shown and added to the selected tab as a new one is; or only
+   listed.
+
+### Decision
+Rotem's, by the question panel on 2026-12-29: the length at the thumbnail's bottom right,
+and the word Recovered at its bottom left. The rest the assistant's, his to veto:
+
+- **No picture is held.** The page's model has no picture while a recording is on screen,
+  and the host's has none either, so everything that asks "is there a picture" answers as
+  it does in the empty editor: no tool, no copy, no save, no zoom, no notes. Nothing had
+  to be switched off, and nothing can be forgotten. A recording is not "managed" in the
+  page's sense, the word that opens the saving of notes.
+- **The first picture stands in until the player.** Decoded by the host and sent as a
+  picture of its own, fitted in the stage and never enlarged. S5.10 puts the `<video>` in
+  its place and changes nothing around it.
+- **An event of its own, `recording-ready`.** The host puts the recording on screen and
+  says so; the page adds it to the selected tab exactly as it adds a capture. The
+  capture's event also copies a composed picture, and a recording has none.
+- **One that a start kept is only listed** (`recording-recovered`): it appears on the
+  timeline, in Main, marked, and nothing on screen changes and no tab takes it (C8: Recon
+  asks nothing).
+- **Ctrl+C, Ctrl+Enter and Ctrl+S are taken and do nothing** over a recording until
+  S5.12, as Rogers' key is, where the picture's own would have said NOT COPIED.
+- **The band under the stage shows the recording's size,** so the tabs in it stay where
+  they are when the timeline is walked onto one.
+
+### Consequences
+S5.10 has a mode to play in and one element to replace. The page's checks for it are
+`editor/recording-checks.js`, run last in the editor's own run, and they take their
+recordings out of the checks' store again, since every other section knows pictures only.
+The labels' own look is provisional until Rotem states it. In the trash's own view a
+recording has no length on it. Worth revisiting: the first picture as the stand-in, if the
+player of S5.10 shows something else before it plays.
+
+## 2026-12-30 · A recording plays in the editor under Recon's own bar, the content policy has its one line, and a tool picked over it makes the picture on screen a document
+
+### Context
+S5.10, the player. S5.5 had proved the way: a `<video>` fed from `http://video.localhost`
+a slice at a time, at an address that names the file's version, and the still for "this
+frame" decoded by the host. It left the policy's line for this step (the entry of
+2026-12-28, which amended "The web view's security posture" of 2026-09-14 and "One native
+decode route, and the original never enters the web view" of 2026-09-10). Four things were
+Rotem's and he answered them on 2026-12-30: the controls built plain and provisional
+(C32), a recording waits at Stop (C17), the keys as the plan wrote them (C15), and
+"annotate this frame" by picking a tool, where the plan had recommended a button (C31).
+
+### Options
+1. **How the page tells the host which picture is on screen:** the player's own word for
+   the picture it shows, always; or the place the player stands at, always; or the first
+   where it has come and the second where it has not, saying which.
+2. **The same recording told again,** as by a click on its own thumbnail: loaded anew; or
+   left where it is.
+3. **What the frame becomes:** a document of a kind of its own that names the recording
+   and the moment; or a picture of Recon's own, as a capture is.
+4. **Which keys hold the player's back:** everything that holds the page's other keys
+   back, Windows' own dialogs among them; or only what is the page's own.
+
+### Decision
+His four as above. The rest the assistant's, his to veto:
+
+- **`media-src http://video.localhost` is in `tauri.conf.json`,** and nothing else was
+  added. Every build has the line; only a build with the recorder answers at the address.
+  S5.5's gate now takes the line out for the run that has to be refused.
+- **The page says whose number it sends.** Just after a move the player's last word is
+  still of the picture before, so the page waits a moment for it. With the player's own
+  word the host takes the nearest picture; with the place the player stands at, which lies
+  inside its picture, the last one begun. Either names the picture on screen, and a step
+  starts from it.
+- **Told again, it stays where it is,** playing or not, as the same picture keeps its
+  view. Another file behind the same number has another address and is loaded.
+- **The frame is a capture.** It is a picture of Recon's own from then on: it joins the
+  selected tab, takes notes, is copied, saved and deleted as one, and is not copied by
+  itself when it is made. Nothing in it says which recording it came from. The recording
+  is not touched.
+- **Over a recording M mutes** (C15), so the ruler has no key there; its button stands.
+  The colour picker makes no document, as over a file.
+- **Only the page's own menus and Settings hold the player's keys back.** One of Windows'
+  dialogs holds the keyboard itself.
+- **The volume and the mute are in the settings file,** as `player_volume` and
+  `player_muted`, written a moment after a change. They are settings, outside undo.
+
+### Consequences
+Nothing here is an act of undo: playing, moving, the volume, and making a frame's
+document, which is deleted like any other. S5.12 gives Ctrl+C, Ctrl+Enter and Ctrl+S over
+a recording their work. S5.11 calls `recorded::prepare`, which pauses a playing recording.
+The bar's look waits for Rotem; its values are not in `project-os/Design.md` until his
+`Go rule`. Worth revisiting: a kind of its own for a frame's document, if he wants to find
+the recording a picture came from; and the first choice of M, if he misses the ruler's
+key there.
+
+## 2026-12-30 · Ctrl in the capture overlay records the area, and counts only once it was let go after the shortcut and pressed again
+
+### Context
+The screen recording plan's D4 gives recording no shortcut of its own: in capture mode a
+click or a drag with Ctrl held records the area. Since 2026-09-22 Ctrl held there meant
+something else, a copy with the editor left where it was, which Rotem took out of Recon on
+2026-12-26 (D8). The capture shortcut is Ctrl+4, so Ctrl is down when the overlay comes up.
+
+### Options
+- **Ctrl as it stands at the release.** One read, as before. A quick click after Ctrl+4
+  would start a recording nobody asked for.
+- **Ctrl counts only once it was let go and pressed again,** his own words. The overlay has
+  to see Ctrl up, and it may not have the keyboard.
+- **A key of its own in the overlay.** Refused by D4.
+
+### Decision
+- **Ctrl counts only once it has been seen up since the overlay came up, and is down
+  again.** The overlay looks at the key itself, whoever has the keyboard, on every tick of
+  its frame's clock and at every move, press and release (`CtrlRule` in
+  `host/src/overlay.rs`). At the release the key is read in step with the message, as it
+  was, and counted only if it was let go first.
+- **The capture says whether Ctrl records at all,** before it opens the overlay. It does in
+  a build made with the checks, until the plan's S5.12 closes, and not while a recording
+  runs. Where it does not, Ctrl means nothing and the overlay says nothing of it.
+- **While it counts, the size above the zoom circle says so:** a red dot and REC before
+  the size. Provisional until Rotem states its look.
+- **With Ctrl counting no picture is made.** The rectangle goes to the recorder, and the
+  application that was in front at the shortcut gets the front back, since the overlay
+  took it and a recording brings no editor up.
+- **The copy with Recon left down is out of every build.** Its path stays for the checkbox
+  Show Recon after a screenshot, unchecked, exactly as it was.
+- **A capture during a recording is a picture** (C13), and takes that same path, so Recon
+  does not come up over what is being recorded, by his answer to C35.
+
+### Consequences
+A product build reads Ctrl at a capture and does nothing with it, until S5.12. The
+selftest's section J holds the overlay to the rule on a real screen. A scrolling capture
+still ignores Ctrl. Supersedes the entry of 2026-09-22, "A capture taken with Ctrl held
+reaches the page as any capture does, with the window left down", for Ctrl; what it says
+of the page's quiet path stands for the checkbox. Worth revisiting: the read at the
+release, if the overlay is ever found without the keyboard and the word on screen and the
+release disagree.
+
+## 2026-12-30 · A recording's outline and bar are the host's own windows, the sound switches are on the bar, and X asks on the bar itself
+
+### Context
+S5.11 builds what a person sees while recording. The plan's 3.10 left one choice open:
+draw the bar as the scrolling capture's is drawn, with its own transparency, which Windows
+before 24H2 does not keep out of screen copies, or as a plain window. Rotem's answers of
+2026-12-30: the sound switches on the bar with a live level (C9), Recon's window stays and
+comes forward at Stop (C10), the outline a solid border in the capture's light blue (C33),
+the bar a pill in the brand's blue with white icons (C34).
+
+### Options
+- **The bar as a plain window.** Kept out on every Windows that has the flag, and square.
+- **The bar as the scrolling capture's kind of window.** A pill with smooth edges; S5.4
+  found such a window absent from the frames and from a screen copy on this build.
+- **The outline as one window with a hole.** One window, and large: a window kept out of
+  the capture still counts as covering what is under it, and a browser stops painting a
+  page it believes covered.
+- **The outline as four thin windows.** Nothing large lies over the area.
+- **The question of X in a dialog of Windows'.** It takes the focus from what is recorded.
+- **The question on the bar itself.** No focus moves.
+
+### Decision
+- **The bar is the scrolling capture's kind of window, the outline four thin ones,** on a
+  thread of their own, on top, taking no focus. Each is asked once to be kept out of
+  screen copies and the answer is read. A bar Windows will not keep out goes to the top
+  middle if it would lie over the area; a side of the outline that has to lie on the
+  area's own edge is shown only where Windows keeps it out.
+- **The bar shows what the session says and nothing of its own,** fifteen times a second:
+  the recording's own pictures as its time, so it stands still through a pause.
+- **The switches are thrown while a recording runs.** The recorder's listening threads are
+  always there; a source switched off opens nothing, so Windows shows nobody listening,
+  and lies in the file as silence; switched on, it is opened and joins from that moment.
+  The file has its sound track either way, as before.
+- **X asks on the bar and pauses the recording while the question stands,** so nothing of
+  the asking is in a recording he keeps. Keep stands where X stood. Throw away ends it and
+  removes its files and its folder, which was never a document (C7).
+- **The microphone gone in the middle is said by a notice of Recon's own** (C36): a third
+  window of the bar's kind at the bottom right, up until the microphone is back or it is
+  pressed away. Rotem asked for a Windows notification first; Windows' own would be in the
+  video where the area covers that corner, and Do Not Disturb, which the plan tells him
+  to switch on while recording, would hide it.
+- **One thread waits for the end, however it comes,** and then lets the bar go, keeps the
+  recording or throws it away, and brings Recon forward. The recorder's own sentence for
+  an end that was not his Stop is said in Recon's line, which stays.
+- **The tray's menu gains Pause and Stop while a recording runs,** changed off the
+  window's thread; Quit there ends and keeps the recording first.
+
+### Consequences
+On a Windows before 24H2 the bar may be in a recording it lies over, and the log says so;
+a plain bar for those is a later step's. The bar's place is not remembered from one
+recording to the next. Its sizes, the outline's width and the REC word are provisional and
+not in `project-os/Design.md` until Rotem's `Go rule`. Nothing here is an act of undo. A
+recording with both switches off now has two idle threads and ends 40 ms later than it
+did. Worth revisiting: the second icon for the tray (C37), and the bar's place if he
+wants it kept.

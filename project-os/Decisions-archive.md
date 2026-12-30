@@ -2659,3 +2659,191 @@ whose place in the library moved keeps its place in the tab. A new capture joins
 first, as before. Main never reorders. The drag is one act of Ctrl+Z. The strip does not
 scroll by itself when a dragged picture reaches its end; the wheel turned during the drag
 scrolls under the hand. Revisit if a far move proves awkward.
+
+## 2026-09-30 · Everything with the blue line is one batch, the picture on screen included; a batch deleted is one deletion of undo
+
+### Context
+Rotem asked for multi-selection with Ctrl in the timeline, to delete or remove from a tab
+several pictures at once. His calls: a Ctrl+click only marks, the picture on screen stays;
+a marked thumbnail wears the picture on screen's own blue line; and, asked what Delete takes
+with a picture on screen and two marked, all three. Until now the blue line meant only the
+picture on screen, and undo knew one deletion per number.
+
+### Options
+1. The batch is what wears the blue line: the picture on screen from the start, the marked
+   ones with it; a Ctrl+click on the picture on screen takes it out, its line going while it
+   stays on screen.
+2. The batch is the Ctrl+clicked ones alone, the picture on screen never in it though it
+   wears the same line.
+3. For the undo: each picture of a batch a deletion of its own, one Ctrl+Z each; or the batch
+   one act beside the deletions, with its own restore; or the deletions of a batch sharing
+   one number, gathered by undo and put back together.
+
+### Decision
+Option 1, Rotem's, as Windows Explorer does, since option 2 deletes fewer than the screen
+shows. For the undo, the deletions sharing one number, the assistant's call: the restore,
+the notes kept in the stash and the refusal that says NOT RESTORED stay one path for one
+picture or ten, where a separate act would be a second copy of it. The one on screen is
+deleted last, so the neighbour Recon shows in its place is one that stays. The marking lives
+in the page only and ends at a plain click, another picture on screen, another tab or the
+trash, so no mark is ever acted on unseen.
+
+### Consequences
+A single deletion is a batch of one and behaves as before. A delete refused partway keeps
+what went before it as one step of undo and says NOT DELETED for the rest. Remove from tab
+takes a batch as one act, each picture put back at its old place. The blue line moved from
+the picture on screen's class to a class of its own, `picked`, which the picture on screen
+has until it is Ctrl+clicked; `current` still says which picture is on screen. Revisit if
+Shift+click for a range is asked for, or a keyboard way to mark.
+
+## 2026-09-30 · A Ctrl+Z pressed while pictures are on their way is let go, and a thing done again takes a new number
+
+### Context
+A review of the multi-selection found three older faults, and Rotem said fix all. Two are in
+the one list of numbered acts that Ctrl+Z walks (`CLAUDE.md` rule 23). A deletion's undo waits
+on the host, one call per picture, and was marked undone only when every call came back, so
+a second Ctrl+Z meanwhile took the same batch again and said NOT RESTORED. And a deletion done
+again by Ctrl+Shift+Z took a new number while an act or a note step done again kept its old
+one, so after several redos Ctrl+Z could take the older thing first.
+
+### Options
+1. Ignore Ctrl+Z and Ctrl+Shift+Z while a deletion or its undo is on its way.
+2. Claim at once: undo marks the batch undone and puts it on the redo list before the host is
+   asked, and the next press is judged at once.
+3. The keys in the order pressed: a press while a deletion comes back, or is deleted again,
+   waits for it, and is then judged against the picture on screen.
+4. For the order: a redone deletion keeps its old number; or everything done again takes a new
+   one, and undo picks the newest by number rather than by its place in the list.
+
+### Decision
+Option 1, with the claim of option 2 kept, and the new numbers, the assistant's calls under
+Rotem's fix all. Option 2 alone was built first, and its review found the second press judged
+against the neighbour still on screen, taking back that picture's note, which the restore
+then saved without it. Option 3 was built next, and its review found the held press landing
+after the person had started typing, wiping the note being typed, or after another picture
+was opened. Both are the worst class. A press let go loses nothing: the pictures landing are
+the sign to press again. A new number for everything done again keeps the rule the list
+already had for a deletion, the last thing done first. The host's delete with the editor
+empty now answers that nothing is on screen, rather than failing on the missing picture after
+the delete was done.
+
+### Consequences
+Two Ctrl+Z pressed within the moment pictures take to come back take one thing, and the page
+logs the other as let go. A press with nothing on its way runs at once, as before, so holding
+Ctrl+Z still walks back step by step. The delete itself, by the menu or Ctrl+Delete, is not
+yet covered: a Ctrl+Z pressed before the host answers it is judged at once, a fault older than
+this and put to Rotem. Picking by number costs a pass over the list per Ctrl+Z, which holds a
+few hundred things at most. Revisit if the list ever holds thousands.
+
+## 2026-10-01 · A Ctrl+Z pressed while a delete is on its way is let go too
+
+### Context
+The entry of 2026-09-30 left one case open: a Ctrl+Z pressed while a delete by the thumbnail's
+menu or Ctrl+Delete is still on its way was judged at once. It took back a note of the picture
+being deleted, and the delete, landing, dropped that note's redo, so the note was lost. A
+review found it, older than the let-go rule, and Rotem said fix.
+
+### Options
+1. The delete raises the same count the undo and redo of a deletion raise, so the press is
+   let go, as theirs are.
+2. The press waits for the delete and is judged after it, which the review of 2026-09-30
+   found unsafe for a press held back.
+
+### Decision
+Option 1, the assistant's call under Rotem's fix: one rule for every press made while pictures
+are on their way. `undoBusy` became a count, raised by `deleteDocuments` for its whole run.
+
+### Consequences
+A Ctrl+Z pressed in the moment a delete takes does nothing, and the next one brings the picture
+back with its notes. The 2026-09-30 entry's sentence that the delete is not yet covered no
+longer holds; the rest of it stands.
+
+## 2026-10-01 · Each line of a bubble left automatic takes its own direction, by `unicode-bidi: plaintext`; an override still sets the whole bubble
+
+### Context
+§3.5 resolved a bubble's direction once, from its first strong character, and applied it to the
+whole bubble (F36). Rotem's note began in Hebrew and held English lines below it, and every
+English line sat on the right. He asked that each line take the alignment of its own language.
+
+### Options
+1. `unicode-bidi: plaintext` with `text-align: start` on the text box and on the blocks the engine
+   makes while a note is typed, for a bubble left automatic: the engine resolves each line, on
+   screen and in the export, which inlines the computed styles.
+2. Each line made an element of its own with a direction set by the page, so a line with no
+   letter could follow the bubble: a second shape of the text beside the engine's editing one.
+3. Keep one direction per bubble.
+
+### Decision
+Option 1, the assistant's call under Rotem's ask. F36's reason for leaving plaintext still holds
+for the override, which plaintext ignores, so plaintext is applied to automatic only and the
+override keeps setting the whole bubble. The text tool's notes keep one direction until Rotem
+says otherwise, since he asked about the bubble.
+
+### Consequences
+A line is one broken by Ctrl+Enter; a long line that wraps keeps one direction. A line with no
+letter, an empty one or one of numbers only, resolves left to right by the Unicode rule, so in a
+Hebrew bubble it sits on the left, and a new empty line's caret starts there until a Hebrew
+letter is typed; option 2, or a style for an empty block, would change that, and both wait for
+Rotem. The stored resolved value is still the bubble's first strong character. A single-line
+bubble lays out exactly as before: the six S0.6 references are identical.
+
+## 2026-10-06 · The commit waits for Go commit, the kit's new rule 22 adopted
+
+### Context
+The ProjectOS kit update of 2026-10-06 brought a rewritten rule 22: the assistant never
+commits on its own, the report's Next line says the work is uncommitted, and `Go commit`
+commits everything since the last one. This project had run the kit's older rule since
+2026-09-10, where the commit was the assistant's, unasked, after every task, and Rotem had
+corrected a hesitation about it then (`project-os/Mistakes.md`, now Retired). The two could
+not both stand.
+
+### Options
+1. Keep the per-task commit as this project's own wording, against the kit.
+2. Adopt the kit's flow: tasks leave uncommitted work, `Go commit` lands it.
+
+### Decision
+Option 2, Rotem's, on 2026-10-06, in two words. The merge had already brought the kit's
+text in, since the old rule was the kit's own and not this project's wording.
+
+### Consequences
+A task ends with its History row and a Next line saying the work is uncommitted; the
+History row's Commit before carries `(uncommitted)`. The release build of
+`project-os/Workflow.md` step 16, which is made from a commit alone, now follows the commit
+`Go commit` makes, so Rotem's Recon gets a new build at `Go commit` rather than after each
+task; he can call for `Go commit` whenever a build is wanted. Worth revisiting if a task's
+release is wanted sooner than the next commit.
+
+## 2026-10-07 · A capture's timing lines are kept in a file of their own, `%LOCALAPPDATA%\Recon\timing.log`, capped at 4 MB with one older file
+
+### Context
+On 2026-10-07 a capture reached the clipboard about 1.2 s after it was made, in a Recon that
+had run six days, and a restart cleared it. The host prints the copy's split, and the page
+its load, paint and copy, but a product run's standard output goes nowhere, so the slow
+days left no record of which step was slow. The Copy Ninja session asked for a file; Rotem
+said to continue.
+
+### Options
+1. The standard output only, as before: nothing is kept.
+2. The whole host log in a file.
+3. Only the lines that time a capture in a file, always on.
+4. A file only while a setting turns it on.
+
+### Decision
+Option 3, by the assistant, Rotem's to veto. The whole log names the window a capture began
+in and the files opened, which a file would keep for weeks, and the timing needs neither.
+Always on, since a slow day cannot be foreseen. The lines: the S0.7 marks and the startup
+marks, each image's encode, the page's two lines that time a capture, its showing and its
+copy with the layer's export and the host's answer, and the host's copy split, each
+stamped in milliseconds since 1970, the clock a document's number is read on, so a line
+sits beside the document it times. The page's other lines and its errors stay on the
+standard output, since an error can carry an opened file's path. One writer thread of the
+log's own does the writing, so no capture thread and not the main one waits on the disk.
+Past 4 MB the file becomes `timing.old.log`, replacing the one before; a checks build
+writes `s-timing.log` beside its executable.
+
+### Consequences
+A slow day is split by reading one file: created, encoded, shown, exported, answered,
+copied. Two files at most, about 8 MB. A line still waiting for the writer when Recon
+quits is lost, and a line that cannot be written is dropped and counted, the file saying
+how many when writing resumes. Worth revisiting before the public release, whether the
+file stays on by default, and if a line ever carries what the user would not want kept.

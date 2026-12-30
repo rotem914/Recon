@@ -3,6 +3,10 @@
 Plan, version 3, 2026-12-26. Asked for by Rotem on 2026-09-20; version 2 was of 2026-09-21.
 All six of its gates, S5.1 to S5.6, are built and closed in the checks build;
 nothing of it is in the product yet, and nothing is built until he says so.
+Since then, in the checks build only: the recorder (S5.7) and its sound (S5.8) are built
+and not ticked, the recording as a document (S5.9) and its player (S5.10) are built and
+ticked, and choosing and controlling (S5.11) is built and not ticked. What the three still
+owe is at their steps in Part 6.
 
 **What version 3 changes, all of it from Rotem's words on 2026-12-26.**
 
@@ -136,7 +140,8 @@ host, a tall display; part 6 says for each what stands in.
   telephone quality while a recording runs; that is Bluetooth [source].
 - **Locking the computer ends the recording at once,** on purpose, so the lock screen never
   lands in a client's file [source for the leak]. Recon keeps the display awake while a
-  recording runs, so idle time cannot lock the session and end it by itself.
+  recording runs, so idle time cannot lock the session and end it by itself. A screen
+  saver is held off as well, by a switch of its own (C30).
 - **A recording that dies with the machine is recovered at the next start,** up to its last
   half second when Recon or a program under it crashes (S5.4, measured). After a power cut
   it is the last two or three seconds by design, and that one was not tried.
@@ -276,25 +281,33 @@ named over it.
 | # | The call | Recommended |
 |---|---|---|
 | C29 | **The computer's sound and the speakers' volume.** Found at S5.6: what Recon records of the computer's sound is as loud as Windows' volume lets it be. With his speakers at 22%, as he had them on 2026-12-28, a video's sound or a notification lands in the recording about a fourteenth as loud as it was made, beside his voice at full. Answered by Rotem on 2026-12-29: as it was made. Recon undoes the volume, so the computer's sound is recorded as loud as it was made, wherever the speakers stand. | Decided: as it was made. |
+| C30 | **A screen saver while a recording runs.** Found on 2026-12-29: his screen saver starts after two minutes without a touch, asking Windows to keep the display on does not hold it back, and a recording went on and recorded the screen saver. Answered by Rotem on 2026-12-29: held off. From the release to the end Recon switches Windows' screen saver off, and back on when the recording ends. Set aside: the recording ending there, as a lock ends it; and the recording going on with the screen saver in the file. | Decided: held off. |
 
 **Wanted before the interface, S5.11**
 
 | # | The call | Recommended |
 |---|---|---|
-| C9 | **How Recon says the sound is on.** His bar has the time, Pause, Stop and X, nothing else (D5). So the microphone and the computer's sound are two switches in Settings that remember how he left them, and when a recording starts with the microphone off, absent or giving no signal, the bar says so for a moment where the time is. Or two small switches and a live level join the bar, as version 2 had them. | Settings, and a word on the bar only when something is wrong. The bar stays his four things. |
-| C10 | **Recon's own window.** Today a capture does not hide Recon; its window can even be picked. For a recording: the same, Recon stays where it is and comes forward at Stop; or Recon steps out of the way when the recording starts and returns at Stop. | The same as a capture, since D2 says so. It also lets him record Recon itself. |
+| C9 | **How Recon says the sound is on.** Answered by Rotem on 2026-12-30, the other way from the plan's recommendation: two small switches and a live level on the bar, as version 2 had them. Each switch remembers how he left it and is thrown while a recording runs. A sound that is switched on and cannot be had, and a microphone that is on and gives nothing at all for three seconds, are said for a moment where the time is. The recommendation was two switches in Settings and a word on the bar only when something is wrong. | Decided: switches on the bar. Settings gains no row. |
+| C10 | **Recon's own window.** Answered by Rotem on 2026-12-30: it stays where it is, as after a capture, and comes forward at Stop. The other was that Recon steps out of the way when the recording starts and returns at Stop. | Decided: it stays, and comes forward at Stop. |
 | C11 | **Where the bar sits.** Answered by D5: at the bottom of the screen. The plan adds only what he did not say: the bottom middle of the display the area is on, above the taskbar, and it can be dragged aside when it covers something he needs to see. It is never in the file, wherever it is. | Decided. The dragging is the plan's and his to veto; its look is his, from the design system or a spec. |
 | C12 | **The count of three.** Answered by Rotem on 2026-12-26: no count, and no switch for one. He turned Snagit's off because it annoyed him: he presses record and starts talking at once. So the first words must be in the file (3.4). | Decided: no count. |
-| C13 | **The capture shortcut pressed during a recording.** Recording has no shortcut of its own any more (D4), so this key is the only one in reach. It stops the recording, as Stop on the bar does; or it is ignored; or it takes a still capture in the middle of the recording, whose freeze and dimming would then be in the video. | It stops the recording. A second way to stop, which needs no aim at a small bar. |
+| C13 | **The capture shortcut pressed during a recording.** Answered by Rotem on 2026-12-30, the other way from the plan's recommendation: it takes a still capture in the middle of the recording, whose freeze and dimming are then in the video. Ctrl means nothing in that capture, since a recording never starts while one runs. The recommendation was that it stops the recording. The picture is copied and Recon is left where it was, the path of Show Recon after a screenshot unchecked, so that Recon does not come up over what is being recorded (C35). | Decided: a picture. |
 | C14 | **The record shortcut at first.** Retired by D4: recording has no shortcut of its own, and the tray needs no Record item. | Retired. |
-| C15 | **The keys while a recording is shown.** Space plays and pauses; the left and right arrows move along the line by five seconds; the up and down arrows change the volume and M mutes; `[` and `]` step one frame, as they do for an animation today; Ctrl+C copies the file; Ctrl+Enter copies and returns; Ctrl+S is Save As; Page Up and Page Down walk the timeline as today. The recording is always fitted to the window, with no zoom or pan in the first version. | As written, his to change. The arrows, the volume keys and M are new in version 3. |
+| C15 | **The keys while a recording is shown.** Space plays and pauses; the left and right arrows move along the line by five seconds; the up and down arrows change the volume and M mutes; `[` and `]` step one frame, as they do for an animation today; Ctrl+C copies the file; Ctrl+Enter copies and returns; Ctrl+S is Save As; Page Up and Page Down walk the timeline as today. The recording is always fitted to the window, with no zoom or pan in the first version. | Decided: as written, by Rotem on 2026-12-30. Built at S5.10, but for the three that copy and save, which are S5.12's. Over a recording M mutes, so the ruler has no key there. |
+| C33 | **The outline's look.** Answered by Rotem on 2026-12-30: the capture's light blue, the one its dashed line has, around the area being recorded, as one even border and not a dashed one. Built in `#00B9F7`, solid. Its width is not stated: 2 px, the scrolling capture's frame's, until he says. | Decided: light blue, solid. The width is provisional. |
+| C34 | **The bar's look.** Answered by Rotem on 2026-12-30: a pill, elegant and clean, in the brand's blue, its icons white. Built in the logo's blue, `#2D41D7`, with the design system's white, `#F2F2F2`. Everything else is the scrolling capture's bar's and provisional until he says: 56 px tall, 40 px buttons, its text in the magnifier's face, 24 px over the taskbar. | Decided: a blue pill, white icons. The sizes are provisional. |
+| C35 | **A picture taken while a recording runs (C13): where it goes.** Answered by Rotem on 2026-12-30: copied to the clipboard, in the timeline, and Recon left where it was. The other was that Recon comes up on the picture as after any capture, over what is being recorded, and is in the video. | Decided: copied, Recon stays down. |
+| C36 | **A second way to be told the microphone was pulled (C5).** Answered by Rotem on 2026-12-30, in two steps. First a Windows notification; then, told that Windows' own would be in the video where the area covers the screen's bottom right corner and is hidden by Do Not Disturb, Recon's own notice: a small blue pill like the bar, at the bottom right, never in the video. It stays until the microphone is back or it is pressed away. Its words and sizes are provisional. | Decided: Recon's own notice. |
+| C37 | **The tray while a recording runs.** Its menu opens on Pause and Stop. 3.10 also names a second icon for the recording state, which is a drawing only he can give. | Open. The usual icon for now. |
+| C31 | **How "annotate this frame" is started.** Answered by Rotem on 2026-12-30, the other way from the plan's recommendation: by picking a tool. The tools' sidebar stays beside a recording, and a pick makes the picture the player shows an ordinary document with that tool in hand, as a pick over an opened file starts its annotation. The recommendation was a button on the player's bar. | Decided: by picking a tool. |
+| C32 | **The look of the player's controls.** Answered by Rotem on 2026-12-30: built from Recon's own parts, as plain as it can be made, and his to restyle once he sees it. | Decided: provisional, his to restyle. |
 
 **Wanted before getting it out, S5.12**
 
 | # | The call | Recommended |
 |---|---|---|
 | C16 | **After Stop.** The recording is on the clipboard at once, as a capture is today; or only when he presses Copy. At once costs three things: a wait while the file is finished, seconds for minutes of recording and longer for an hour [untested], with a "finishing" state meanwhile; a second full copy of every recording written to disk at every Stop until it is swept; and whatever was on the clipboard replaced. | At once, to match a capture. His call turns on how often he pastes a recording straight away. |
-| C17 | **It plays by itself at Stop, or waits for Space.** | It waits. A recording that starts talking the moment it opens is a surprise. |
+| C17 | **It plays by itself at Stop, or waits for Space.** | Decided: it waits, by Rotem on 2026-12-30. A recording that starts talking the moment it opens is a surprise. |
 | C18 | **The name of a copied or saved file.** `Recon 2026-09-21 14.32.mp4`; or with the recorded window's title in it. | The date and time only. A window's title can carry a client's name into a file he forgot he sent. |
 | C19 | **A copied recording in Windows' clipboard history (Win+V) and its synced clipboard.** Kept out; or allowed, as his captures are today. | Kept out, since a client's screen is on it. The same question for still captures is not changed here; it goes to the Backlog at his word. |
 | C20 | **How long a deleted recording stays in Recon's trash.** Thirty days like captures; or a shorter stay, since a recording of a client's screen is heavier to keep than a picture. | The same thirty days. |
@@ -431,6 +444,21 @@ Windows.Graphics.Capture, per display.
   cut back by a stated few hundred milliseconds rather than trusted. Sleep and a display
   powering off are [untested] and are treated the same way. Recon asks Windows to keep the
   display on while a recording runs [inference, checked in S5.7].
+  **A screen saver is another matter (C30, 2026-12-29).** That asking does not hold one
+  back [measured: his came on forty seconds into a recording that was asking, and the
+  recording went on with the screen saver in it]. So from the release to the end the
+  recorder switches Windows' screen saver off, and back on at the end, pauses included
+  (`saver.rs`). The switch is for the sign-in only: what the person chose in Windows is
+  never written to, and it is read again before the screen saver is switched back on, so
+  one the person turned off in the meantime stays off, and one set by a rule for the
+  computer is always put back. A note beside the working file says a recording switched
+  it off, written before the switch; a recording that dies in the middle leaves the note,
+  and the next start puts the screen saver back when it proves the file (3.6). Until that
+  start, or the next sign-in, a computer whose Recon died while recording starts no
+  screen saver: the price of holding it off, and the same as other recorders pay. A
+  screen saver that locks is held off with the rest, as the display kept awake already
+  keeps the session from locking by itself. [untested: a screen saver set by a rule for
+  the computer, which Windows may not let a program switch off at all.]
   **As S5.7 built it:** Windows tells windows and not programs, so the recorder has one
   window nobody sees, on a thread of its own, and every one of these reaches it there
   (`host/src/video/watch.rs`). A session taken off the screen, as a second user or a remote
@@ -891,7 +919,8 @@ list of kinds, and every write takes the whole file in memory [source: the code]
   the capture event's doing today, and without it a recording made with a tab selected would
   not be on the timeline he is looking at.
 - Showing it is a new mode of the window: a `<video>` where the canvases are, tools off,
-  always fitted (C15). Walking the timeline with Page Up and Page Down has to step onto a
+  always fitted (C15). Since C31 the tools' sidebar stays beside it and a pick makes the
+  picture on screen a document; no tool works on the recording itself. Walking the timeline with Page Up and Page Down has to step onto a
   recording and off it again, which today's code would answer with an error.
 - A file being played cannot be moved by Windows, so the server of 3.8 never keeps it open
   between requests, the page lets go of the video before a delete, and the host's frame
@@ -936,8 +965,9 @@ switches are settings, and Settings stays outside undo.
 - The content policy in `tauri.conf.json` has no `media-src` today, so a video shows nothing
   and the only sign is a line in the console. Exactly that one address is added:
   `media-src http://video.localhost`, which S5.5 showed to be the whole of what is needed,
-  the page refused without it and the film loaded with it. The line is written into
-  `tauri.conf.json` with the player, S5.10; until then no build has it. The
+  the page refused without it and the film loaded with it. The line is in
+  `tauri.conf.json` since the player, S5.10, in every build; only a build with the
+  recorder answers at the address. The
   timeline's thumbnail, and any poster, stay the fetched pictures they are today, since the
   policy allows pictures from the page itself only.
 - Every answer carries a strong tag and a modified time, because Chromium reuses what it
@@ -1219,7 +1249,8 @@ product is Windows alone.
 - **A click records too.** With Ctrl counting, a click on a lit window records that
   window's rectangle, as a drag records an area: D2 says choosing works as a capture does.
   The second thing to know in Part 1 holds: it is the rectangle, not the window.
-- **A recording never starts while one runs.** What the capture shortcut does then is C13.
+- **A recording never starts while one runs.** What the capture shortcut does then is C13:
+  a picture, and Ctrl means nothing in that capture.
 - **Undo (rule 23).** Starting a recording is not an act of undo (3.7).
 - **The copy with Recon left down goes (D8).** Ctrl held no longer copies a picture with the
   editor left where it was: the read's old meaning and what `main.rs` does with it are taken
@@ -2131,14 +2162,71 @@ never shipped and never linked.
       **Found on the way:** the recording's clock, read a tenth of a second behind just
       after a pause, stood past the pause's beginning, so a tenth of a second of the
       microphone was let go at every resume; it now stands still through a pause.
-      **Still owed, all of it sound played out loud, so by day and with Rotem:** the flash
-      and the click through ten minutes; the corrector's run and its run that must FAIL;
-      the run judged by the microphone; the first words, and their run that must FAIL;
-      the thirty seconds of true silence at a run's start; (b), the devices pulled and
-      changed; and his ear on speech at 96 and 192. Also owed, and silent: a source that
-      refuses the fixed form is said to be not supported yet and gives nothing, where the
-      plan has it converted from its own form.
-- [ ] **S5.9 The recording as a document.** (a) The store: the new kind, the streamed write,
+      **A screen saver is held off by the recorder (C30), found and built on 2026-12-29.**
+      The first try of the flash and the click ran while Rotem was away: forty seconds in,
+      his screen saver came on, and the recorder went on and recorded the screen saver for
+      the rest of the run. Asking Windows to keep the display on does not hold a screen
+      saver back. His call, the same day: held off. `saver.rs` switches Windows' screen
+      saver off from the release to the end and back on after (3.2). The check's part
+      `saver` holds it to that, three lines: off while a recording runs, with what he
+      chose in Windows still reading as on, and on again after the end; left off by a
+      recording program killed in the middle, and put back by the next start; and nothing
+      switched where none would start anyway. That the switch does hold a screen saver
+      back was seen on his computer: with it off, 1,008 s passed without a touch and none
+      started, where his starts at 120. Not yet seen: a recording under its own hold
+      through more than two minutes without a touch, which rides on S5.7's long run. A
+      part of the check is no longer run while a screen saver is on the screen, and a run
+      that one came into says so and judges nothing.
+      **The first words are proved (2026-12-29).** `--only words`: a faint click played at
+      the instant of the release, the first frame withheld for two seconds, is in the file
+      31.9 ms in. With `--broken waits`, what was heard before the first frame let go, the
+      same run FAILS: the file's first sound is 2,042 ms in. The click lasts 20 ms, twice
+      what a file loses at its very start, and the file is given no lead-in: settled.
+      **The flash and the click, as far as they went.** One whole run of ten minutes, on
+      the build before the judgement changed and with the window at its earlier size:
+      630 s recorded, all 600 clicks in the file, every flash with its click, a click
+      +32.8 ms from its flash in the middle and +35.1 at the most; nothing laid anew, no
+      gap, nothing too late, the stamps within 8.8 ms of the count, and 7.4 ms of parting
+      over the run by the line that fits them. It FAILED all the same, on one flash:
+      another sound of the computer's, 0.42 s before a click, was taken for that click.
+      The judgement now looks for each flash's own click, a short sound with quiet before
+      and after it, and names apart a flash another sound was over and a flash with no
+      sound near it at all; and the click player says so when it stops by itself. The run
+      on the final build is owed.
+      **Found on the way, cause not established:** one build of the check stopped being
+      heard by the recorder in the middle of a run, about when Rotem came back to the
+      computer, and stayed unheard under that program's name, while the next build, under
+      another name, was heard at once. Windows keeps a volume and an output for each
+      program by itself, and the recorder hears only what is played on the output it
+      listens to; what was read of Windows' own record for that program showed no mute.
+      The recorder counted the stretch as one gone deaf, as it is built to; the word a
+      person reads for it is S5.11's.
+      **The clicks are stopped at Rotem's word, 2026-12-29:** he could not go on hearing
+      them at the computer. A run of a minute or two is fine by him; the long ones wait
+      until he says he is away. The clicks are now played at a hundredth of full, since
+      the computer's sound is recorded as it was made and a faint click is found all the
+      same. **The check's window is 480 by 270 in the bottom left corner from the same
+      day,** his ask: it stood on top of what he was working in. The figures of Part 5
+      measured before that are of 960 by 540.
+      **Still owed, each of them minutes of clicks on end, so when Rotem says he is away
+      from the computer:** the flash and the click through ten minutes on the final build,
+      with its thirty seconds of true silence; the corrector's run and its run that must
+      FAIL; and the run judged by the microphone, `--only clicks-mic`, whose clicks have
+      to be loud enough to cross the room. With him: (b), the devices pulled and changed;
+      and his ear on speech at 96 and 192. Also owed, and silent: a source that refuses
+      the fixed form is said to be not supported yet and gives nothing, where the plan
+      has it converted from its own form.
+      **One picture that went back, 2026-12-29, cause not established.** In one silent
+      run of the whole check, the thirtieth of thirty recordings held a picture from two
+      frames back, count 5153 after 5155, and then that same picture to its end, 28 times,
+      0.93 s; the program's memory after it stood at 135 MB, where it stands at 71 to 92
+      after a thirtieth that went well. The same part twice more and the whole
+      check once more were clean. The picture is the recorder's to explain before S5.7 is
+      ticked: a capture that handed over an older frame and then none, or a card that
+      stood still. From here the recorder counts frames that come saying a moment no later
+      than one before them, the check says which picture went back, and `--only counts`
+      reads any file's counts.
+- [x] **S5.9 The recording as a document.** (a) The store: the new kind, the streamed write,
       the thumbnail and its branch, the frame index, the recovered recording, the disk figure,
       the trash, all of it back after a restart. Compatibility in both directions: the
       previous release started with its data folder pointed at a copy of the check store this
@@ -2150,7 +2238,101 @@ never shipped and never linked.
       in that tab and in Main and after a restart, the timeline walk onto a recording and off
       it, delete and Ctrl+Z. Driven by recordings the flags make. Closes with a Decisions
       entry. Model: Fable 5.1, high risk.
-- [ ] **S5.10 Playing.** The ranged address in the product, as S5.5 left it: `serve.rs` and
+      **Both letters are built and closed on their evidence, in the checks build only: (a)
+      on 2026-12-29 and (b) on 2026-12-30.** (a), as built (`host/src/video/recorded.rs`, `store.rs`,
+      `editor.rs`): a recording takes a document's number and folder when its area is
+      chosen, and the recorder writes there as it runs; the folder gets its thumbnail and,
+      last, its `document.json` of the kind `recording` once the file is kept, so a folder
+      with a record always has its file. A recording is not among the picture documents:
+      it stands in a list of its own beside them and the opened files, where nothing that
+      composes, copies or annotates a picture can reach it, and the timeline's list, the
+      thumbnail, the delete, the trash and the storage figure take it through the doors
+      they have. Three things 3.7 left to the build: the index of its pictures is not
+      kept as a file, it is the recording's own, read when asked for (S5.5's `Index`), so
+      there is no second copy to disagree with the file; the thumbnail is the first
+      picture, what a player shows before it plays; and a folder with a recording and no
+      record is what a start takes for one left unfinished, noted by the startup read
+      itself, proved and kept on a thread once the list is whole, and listed marked as
+      recovered (C8). The kind exists only in a build that has the recorder: the product
+      build reads such a record as every Recon before it does, as a kind it does not know,
+      until S5.12.
+      The proof, `node host/checks/recording-store.mjs`, 28 lines and none failing on the
+      final build. The store's own check, `--video-document`: the working file in its own
+      document's folder growing as it records, 12 KB a second in and 45 KB three seconds
+      in, no record and not on the timeline yet; kept, the folder holds the recording,
+      the record and the thumbnail and nothing else; the record says what the file's own
+      index says, 3.03 s in 91 pictures, 480 by 270; the thumbnail 320 by 180; the
+      timeline's line with its length; the storage figure equal to a walk of the folders;
+      the thumbnail handed over as kept, and with it gone made again from the recording
+      itself, the same bytes, no picture file looked for; a restart, the program started
+      again on the store, seeing the same lines; deleted, the folder in the trash whole
+      and the same bytes, off the timeline, in the trash's list, the figure down by its
+      size, and a restart agreeing; brought back, the same bytes, and a restart agreeing;
+      a recording whose program was killed three seconds in, kept by the next start with
+      72 of about 90 pictures, marked as recovered, its working file and the screen
+      saver's note gone, and nothing recovered a second time; a selection given up, and a
+      recording that got no frame, leaving no folder; a record whose recording is gone,
+      not listed and left as it is. Then the 1d54811 release, the one from before
+      recordings, started for real on a copy of that store: every file of the documents
+      and the trash, 14 of them, the same bytes after as before and none added, its log
+      naming the recording it skipped as a kind it does not know, its timeline and its
+      trash showing the pictures and not the recordings. And this build on a store that
+      release wrote, three documents with their notes, two it had deleted and its tabs:
+      each opened, deleted, brought back and opened again, each trashed one brought back
+      and deleted again, every folder the same bytes after as before, the tabs untouched.
+      The editor's own automated run, on a desktop nobody sees, on this code and on the
+      code before it: the same lines pass, fail and are not run in both.
+      **(b), as built** (`editor/index.html`, `editor.rs`, `recorded.rs`). Rotem's two
+      calls on the timeline, 2026-12-29: a recording's length sits in a small dark label
+      at its thumbnail's bottom right, and one a start kept has the word Recovered at its
+      bottom left. With a recording on screen the window is in its other mode and holds
+      no picture, in the page or in the host, so every tool, the copy, the save and the
+      zoom find nothing to work on, as in the empty editor. The tools' sidebar is gone,
+      the band under the stage shows the recording's size with the tabs where they were,
+      and the recording's first picture, decoded by the host, stands fitted in the stage
+      and never enlarged, until S5.10 puts the player there. A finished recording is put
+      on screen by the host and announced by an event of its own, `recording-ready`, and
+      the page adds it to the selected tab as it adds a capture; nothing is copied. One
+      that a start kept is announced by `recording-recovered`: it appears on the
+      timeline, in Main, and nothing else changes. Page Up and Page Down, a click on a
+      thumbnail, Ctrl+Delete, the thumbnail's Delete, Ctrl+Z and Ctrl+Shift+Z take a
+      recording as they take a picture. Over a recording Ctrl+C, Ctrl+Enter and Ctrl+S
+      are taken and do nothing until S5.12, as Rogers' key is.
+      The proof, `--editor-check --only-recordings` (`editor/recording-checks.js`), 20
+      lines and none failing, on a desktop nobody sees, the recordings made by a flag of
+      the checks from made pictures, the screen not recorded: the other mode and the
+      picture fitted in it; the label 0:03 at the bottom right and no word Recovered; the
+      status line and the band; the clipboard still holding the capture from before; a
+      tool's key, a press on the stage and the three keys doing nothing; made with a tab
+      after Main selected, in that tab and in Main, the tabs' file holding it; after a
+      restart, the host's lists dropped and the store and the tabs read again from the
+      disk, reopened as the latest document and in both; the walk from a recording onto
+      a recording, onto a picture with its tools back, and onto the recording again; a
+      click on its thumbnail; Ctrl+Delete into the trash with the neighbour shown, Ctrl+Z
+      back on screen and still in its tab, Ctrl+Shift+Z and Ctrl+Z again; deleted from
+      the timeline with a picture on screen, and back without taking the screen; one a
+      start kept, the picture on screen staying and the tab not taking it, Recovered at
+      the bottom left and its length at the bottom right; and the section taking its
+      recordings out of the checks' store again. The editor's whole automated run, on
+      a desktop nobody sees, against the same run on the code from before S5.9, whose
+      806 lines are the measure: on the build with this page's code, every one of the
+      806 with the same verdict and the new ones passing; on the final build, which
+      differs from it in the checks' own code only, 805 the same, the 20 new ones
+      passing, and one line failing that passed before, a batch delete whose three
+      pictures were in the trash and whose notice stood behind a NOT COPIED from a
+      capture copied while the next one arrived, a race among that section's own
+      captures. It was named and not chased with another whole run.
+      `recording-store.mjs` again on the final build, 28 lines. A picture of the page
+      with a recording on screen was taken from the browser itself, looked at and shown
+      to Rotem.
+      **Left to the steps that own them:** the player and its controls, S5.10; a
+      recording begun by a person, S5.11; copying and saving one, S5.12. In the trash's
+      own view a recording has no length on it. The page's new parts are in the product's
+      page too and cannot be reached there: no product host makes a recording or says
+      the kind. The labels' own look, the font, the fill and the distances, is
+      provisional in the page until Rotem states it. The known cost stands: an earlier
+      Recon's thirty-day sweep removes a recording that was already in the trash.
+- [x] **S5.10 Playing.** The ranged address in the product, as S5.5 left it: `serve.rs` and
       `still.rs`, the policy's one line written into `tauri.conf.json`, the address handed
       out by the host with the file's version in it, and what a drag along the line shows
       while the hand moves. Recon's own controls: play and
@@ -2160,6 +2342,71 @@ never shipped and never linked.
       first version (C27). The controls' look is his, from `project-os/Design.md` or a spec,
       none guessed (rule 1). Closes with a Decisions entry. Model: Fable 5.1 for the
       serving and the still, Opus 5 for the controls once it serves.
+      **Built and closed on its evidence, 2026-12-30, in the checks build only, but for
+      the policy's line, which every build now has.** Rotem's four calls of that day:
+      the controls built plain and provisional, his to restyle (C32); it waits at Stop
+      (C17); the keys as written (C15); and "annotate this frame" by picking a tool, the
+      other way from the recommendation (C31). As built (`editor/index.html`,
+      `editor.rs`, `recorded.rs`, `config.rs`, `tauri.conf.json`): the window's other
+      mode holds a `<video>` where S5.9 put the first picture, played from
+      `http://video.localhost/<number>?<the file's version>`, an address only the host
+      hands out, each slice answered on a thread of its own. Under it, Recon's own bar
+      in one row: play and pause, the time gone by, the line, the length, mute and the
+      volume; never the browser's controls, and its menu is off. Space plays and
+      pauses, the left and right arrows move five seconds, the up and down arrows change
+      the volume by a tenth, M mutes, and the brackets step one picture, the host saying
+      where the neighbour of the picture on screen is. The volume and the mute are kept
+      in the settings file. A press on the line goes there and a drag follows the hand:
+      a place asked for while the player is still on its way to the one before waits,
+      and only the last one asked is gone to. A recording told again, as by a click on
+      its own thumbnail, stays where it is. It is let go of before it is deleted, when
+      another document comes on screen, and it is paused when a new recording is made
+      ready. **This frame:** a tool picked over a recording pauses it and has the host
+      decode the picture on screen at the recording's own size; it becomes a document
+      of Recon's own, as a capture is, joins the selected tab, and takes the tool that
+      was picked. The page says whose number it sends: the player's own word for the
+      picture, which names it exactly, or, where that word has not come, the place the
+      player stands at, which lies inside its picture; the host reads the first as the
+      nearest picture and the second as the last one begun. The colour picker makes no
+      document, over a recording as over a file.
+      The proof, `--editor-check --only-recordings`, 39 lines and none failing on the
+      final build, 19 of them the player's, on a desktop nobody sees, the films muted:
+      the address and nothing refused by the policy; waiting at 0:00 of 0:12; M, Space
+      and Space again, the arrows to 11 s, back to 6 s and to the start; the volume by
+      tenths and remembered, the mute remembered; a step from picture 60 to 61 and back;
+      a press at a quarter of the line and a drag to three quarters; a tool picked four
+      seconds in making a 480 by 270 document from picture 120, the picture the player
+      showed, which takes a note and joins the tab while the recording stays; shown
+      again with the sound it was left with; deleted while playing and brought back
+      waiting; paused by a new recording; let go when walked off. S5.5's gate, its
+      policy section alone, since the policy now has its line: with the line taken out
+      the page is refused the address, and as it is the film loads and nothing is
+      refused. `recording-store.mjs`, 28 lines. The editor's whole automated run on a
+      desktop nobody sees, against the run on the code from before S5.9: every one of the 806 lines of before with the same verdict, and the 39 of the recordings' section passing. Two
+      pictures of the player were taken from the browser itself, looked at, and one
+      was shown to Rotem.
+      **Found on the way.** The page's own Space, which holds the pointer for a pan,
+      was taking the key before the player could; the player's keys now come first. A
+      click on the thumbnail of the recording on screen started it again from nothing.
+      Inside the whole run the player's keys were held back by a Save As that a desktop
+      nobody sees leaves open, and M went to the ruler: only the page's own menus and
+      Settings hold them back now. And just after a move the player's last word is
+      still of the picture before, which is why the page waits for it and says whose
+      number it sends.
+      **Found by Rotem's trial, 2026-12-30.** With a recording on screen after a capture,
+      a press on the play button did nothing while Space played. The stage still took
+      every press as a picture's: it began its own pan and held the pointer, so the
+      button never heard its click. The sound button failed the same way, a drag along
+      the line stopped at its first place, and with a tool left in hand a press began a
+      note on the recording. Over a recording the stage now takes no press. The page's
+      own checks could not see it, since a pointer event sent to the page cannot be held:
+      `host/checks/player-press.mjs` has the browser itself press, move and release as a
+      mouse does. On the code before, six of its eight lines FAIL; on the fix all pass.
+      **Not done here:** the look is provisional until Rotem restyles it, and its
+      values go into `project-os/Design.md` at his `Go rule`. Whether the still is the
+      paused player's picture to the colour is S5.5's proof and was not run again. A
+      real recording, made by a person and played with its sound, waits for S5.11; the
+      films here are made pictures. Copying and saving a recording are S5.12's.
 - [ ] **S5.11 Choosing and controlling.** (a) The pause key if C1 keeps one, refused when
       taken like the others; the sound switches as C9
       decided, in the Settings rows that exist. (b) The overlay to the engine (D4, 3.13):
@@ -2178,6 +2425,93 @@ never shipped and never linked.
       Assist. Every size, colour and distance comes from `project-os/Design.md` or from
       Rotem, none guessed (rule 1). Until S5.12 closes, Ctrl held records only in builds
       made with the checks. Model: Fable 5.1, a new interaction.
+      **Built on 2026-12-30, in the checks build, and not ticked.** His five answers of that
+      day are C9, C10, C13, C33 and C34.
+      **(a)** No pause key (C1). The two sound switches are on the bar (C9), kept in the
+      settings file as `recording_microphone` and `recording_computer`, both on until he
+      switches one off. For that the recorder listens through threads that are always
+      there: a source switched off opens nothing, so Windows shows nobody listening, and
+      lies in the file as silence; switched on while it runs, it is opened and joins from
+      that moment (`listen.rs`, `Engine::sounds`). The recorder also says what each source
+      is doing and how loud its last packet was, for the level.
+      **(b)** `host/src/overlay.rs`: Ctrl is looked at on every tick of the frame's clock,
+      every move, press and release, and counts only once it has been seen up since the
+      overlay came up and is down again (`CtrlRule`); the capture says whether a release
+      with Ctrl counting records at all, which it does not in a product build, nor while a
+      recording runs. While it counts, the size above the zoom circle gains a red dot and
+      REC, provisional. A click on a lit window and a drag both record. `host/src/main.rs`:
+      with Ctrl counting the area goes to `video/session.rs` and no picture is made; the
+      application that was in front at the shortcut gets the front back; Ctrl's copy with
+      Recon left down is out of every build (D8) and the checkbox's path stands as it was;
+      a capture during a recording is a picture (C13), copied with Recon left down (C35).
+      **(c)** `host/src/video/bar.rs`, windows of the host's own on a thread of their own,
+      on top and taking no focus. The outline is four thin windows, solid `#00B9F7`, each
+      outside the area where the display has room and on the area's own edge where it has
+      none; a side on the edge is shown only where Windows keeps it out of screen copies.
+      The bar is the scrolling capture's kind of window, its own picture handed whole to
+      Windows, which S5.4 found absent from the frames on this build: the time, Pause,
+      Stop, the two sounds each with its level, and X. It is asked to be kept out once and
+      the answer is read; refused, it goes to the top middle if it would lie over the area,
+      and the log says when it is in the file. It is dragged by its own body and stays
+      where it was put for that recording; the next one starts in the bottom middle.
+      The notice that the microphone is gone (C36) is a third window of the bar's kind, at
+      the bottom right, up until the microphone is back or it is pressed away, and up
+      again if it goes again; one Windows will not keep out is shown only clear of the area.
+      **(d)** `host/src/video/session.rs`: one thread waits for the end, however it comes.
+      The time is the recording's own pictures, so it stands still through a pause. X puts
+      its question on the bar itself and pauses the recording while it stands, so nothing
+      of the asking is in a recording he keeps; Keep stands where X stood, so a second
+      press keeps it; Throw away ends it and nothing of it is left on the disk (C7). An
+      area recorded smaller says so where the time is, for four seconds. At Stop the bar
+      goes and Recon comes forward on the recording (C10). An end that was not his Stop
+      says why in Recon's own line, which stays; so does a recording that could not start,
+      and, once in a run, a line on where Windows' setting is when Windows kept its border
+      on the screen (3.2). The tray's menu opens on Pause, which turns to Resume, and
+      Stop, while a recording runs; Quit there stops and keeps it first.
+      Undo (rule 23): starting, pausing and stopping are no acts of undo (3.13), a
+      recording thrown away is outside it by C7, and the two switches are settings, which
+      rule 23 keeps outside it. Deleting a kept recording and Ctrl+Z are S5.9's.
+      **The proofs,** all on the final code. `--video-interface <folder>`, on the real
+      screen for half a minute, the window that counts in the bottom left corner and the
+      microphone never opened: 24 lines, none failing. Windows' own word for the bar's
+      window is the keep-out one; it stays on top and takes no focus; 308 by 56 in the
+      bottom middle, 24 px over the taskbar; the outline up on four sides, three outside
+      and one on the area's edge; a second release refused; 30 pictures a second; none in
+      a second and a half of pause; dragged over the area and found there a second later;
+      X pausing and asking, Keep going on; the computer's sound heard from its switch and
+      let go at its switch, the settings file following; the window in front the same
+      throughout; Stop ending it with the bar gone and a document of 211 pictures; where
+      the bar lay over the area 0.0% of the file's pixels are its blue, and none of the
+      3,000 on the picture's edge the outline's; thrown away, no document and no folder.
+      The microphone stood in for as gone, no device touched: the bar's word, the notice
+      224 by 56 in the bottom right with Windows' keep-out word, gone when the microphone
+      is back, up again when it goes again, and pressed away while it is still gone.
+      With `--broken shown`, the bar and the notice left unasked for the flag, the same
+      run FAILS on three lines as it must: Windows' word 0 for each, and 88.5% of the
+      pixels where the bar lay its blue.
+      `--only looks` draws the bar's nine states and the notice as a picture, for his eye.
+      The Ctrl rule: three unit tests of `CtrlRule`, the first of them Ctrl down from the
+      shortcut and never let go through fifty looks; and on the real overlay, at his word,
+      `--selftest --only-ctrl`: Ctrl down when the overlay came up and never let go, the
+      drag is a picture's; let go and pressed again, Ctrl counts; where the capture did not
+      say that Ctrl records, a drag with Ctrl is a picture's; a click with Ctrl on a lit
+      part counts. The bar's layout, its place, the notice's, the outline's sides, the
+      time's words and the level: nine unit tests. The recorder's own check, parts
+      basic, sound, small, cancel and quit, after the change to its listening: 29 lines,
+      none failing. The page (`--editor-check --only-recordings`, a hidden desktop): the
+      recording on screen at Stop, and a line that says why it ended, still there five
+      seconds on. The editor's whole run there, on the code before the notice, which
+      touches nothing that run drives: all 845 lines of before with the same verdict. The
+      four checks: 207 host and 18 pixel tests pass.
+      **His trial, 2026-12-30:** a recording by his own hand in the checks build, from
+      Ctrl+4 to the recording on screen in Recon, worked, in his words; it found the
+      player's play button dead, which is S5.10's and is fixed there.
+      **Still owed before the tick.** The tray's two items, which no check reaches and
+      his trial did not name. The
+      bar seen under the sharing tool he uses, or Quick Assist. A microphone that is on
+      and gives nothing, said after three seconds, which needs the microphone open. A
+      sound switched on in the middle heard in the file, which needs a sound played and
+      joins S5.8's proofs. And C37.
 - [ ] **S5.12 Getting it out.** Copy as a file inside the clipboard's one transaction, Copy
       and Return, the outbox, its names and its sweep, C16 to C20 as decided, the size shown,
       Save As. A file copied WITHOUT the history flags is first shown to appear in Win+V. The

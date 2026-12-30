@@ -11,7 +11,11 @@
 //! Those that are asked for by name: `long` with `--minutes`, which records for that long;
 //! and the ones a person has a hand in, `lock`, `sleep` and `display-off`, which wait
 //! `--wait` seconds for it, and `display`, which changes the display's size for a moment and
-//! puts it back. `--broken held|nocut` puts a fault in, to see the checks notice.
+//! puts it back. The sound's own (S5.8), all of them played out loud: `clicks` and `fast`,
+//! the flash and the click through `--click-minutes`; `clicks-mic`, the same judged by the
+//! microphone, as loud as `--click-loud` says; and `words`, the first words. And `saver`,
+//! the screen saver held off (C30). `--broken held|nocut|nocorrect|waits` puts a fault in,
+//! to see the checks notice.
 //!
 //! The failures are named as what they are. Real: what Windows itself did. Put in on
 //! purpose: a flag stood in for the card, the encoder or the disk. By a message: the
@@ -21,19 +25,24 @@ use std::io::{BufRead, BufReader};
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use windows::core::{GUID, PCWSTR};
-use windows::Win32::Foundation::{LPARAM, POINT, WPARAM};
+use windows::Win32::Foundation::{LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
     ChangeDisplaySettingsExW, EnumDisplaySettingsW, GetMonitorInfoW, CDS_FULLSCREEN, CDS_TYPE,
     DEVMODEW, DISP_CHANGE_SUCCESSFUL, ENUM_CURRENT_SETTINGS, ENUM_DISPLAY_SETTINGS_MODE,
     MONITORINFOEXW,
 };
+use windows::Win32::Media::Audio::{IAudioClient, IAudioRenderClient, AUDCLNT_SHAREMODE_SHARED};
+use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::Power::{CallNtPowerInformation, SystemExecutionState};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetCursorPos, SendMessageTimeoutW, SetCursorPos, PBT_APMSUSPEND, PBT_POWERSETTINGCHANGE,
-    SMTO_NORMAL, WM_DISPLAYCHANGE, WM_POWERBROADCAST, WM_QUERYENDSESSION, WM_WTSSESSION_CHANGE,
+    GetCursorPos, SendMessageTimeoutW, SetCursorPos, SystemParametersInfoW, PBT_APMSUSPEND,
+    PBT_POWERSETTINGCHANGE, SMTO_NORMAL, SPI_GETWORKAREA, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
+    WM_DISPLAYCHANGE, WM_POWERBROADCAST, WM_QUERYENDSESSION, WM_WTSSESSION_CHANGE,
     WTS_SESSION_LOCK,
 };
 
@@ -50,14 +59,46 @@ use super::listen::{Hearing, Sounds};
 use super::media::Media;
 use super::path::{Closing, Shape};
 use super::reader::Reader;
-use super::sound::Source;
+use super::saver;
+use super::sound::{Com, Device, Form, Source};
 use super::synthetic::Synthetic;
 use super::watch;
 use crate::capture::coords::DesktopRect;
 
-/// Where the window stands from its display's corner, on odd places, and how large it is.
-const PLACE: (i32, i32) = (241, 203);
-const SIZE: (u32, u32) = (960, 540);
+/// How large the window is. It stands on top of whatever the person at the computer is
+/// doing, so it is small and out of the way (Rotem's ask of 2026-12-29): until then it was
+/// 960 by 540 in the middle of the screen, and the figures measured before that are of that
+/// size.
+pub(super) const SIZE: (u32, u32) = (480, 270);
+
+/// Where a window of a size stands: in the bottom left corner of what the display leaves
+/// free of the taskbar, on odd places from the display's corner.
+fn place(display: DesktopRect, size: (u32, u32)) -> (i32, i32) {
+    let mut free = RECT::default();
+    let asked = unsafe {
+        SystemParametersInfoW(
+            SPI_GETWORKAREA,
+            0,
+            Some((&mut free as *mut RECT).cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+    };
+    let (left, bottom) = match asked {
+        Ok(()) => (free.left, free.bottom),
+        Err(_) => (display.x, display.y + display.height as i32),
+    };
+    let odd = |place: i32, corner: i32, step: i32| {
+        if (place - corner) % 2 == 0 {
+            place + step
+        } else {
+            place
+        }
+    };
+    (
+        odd(left + 1, display.x, 1),
+        odd(bottom - size.1 as i32, display.y, -1),
+    )
+}
 
 /// A window small enough for Windows' own encoder, which a picture under 256 px on a side
 /// goes through, from memory.
@@ -71,6 +112,10 @@ pub struct Asked {
     pub only: Option<String>,
     pub broken: Option<String>,
     pub minutes: f64,
+    /// How long the flash and the click run.
+    pub click_minutes: f64,
+    /// How loud a click is played, of full; nothing for the part's own.
+    pub loud: f64,
     pub wait: f64,
 }
 
@@ -82,6 +127,8 @@ impl Asked {
             only: value("--only"),
             broken: value("--broken"),
             minutes: number("--minutes", 120.0),
+            click_minutes: number("--click-minutes", 10.0),
+            loud: number("--click-loud", 0.0),
             wait: number("--wait", 180.0),
         }
     }
@@ -94,7 +141,13 @@ impl Asked {
 type Part = fn(&Asked, &Media, &mut Tally) -> Result<(), String>;
 
 /// The parts that run by themselves, and after them those that are asked for by name.
-const PARTS: [(&str, Part, bool); 19] = [
+const PARTS: [(&str, Part, bool); 25] = [
+    ("counts", counts, false),
+    ("clicks", clicks, false),
+    ("fast", fast, false),
+    ("clicks-mic", clicks_mic, false),
+    ("words", words, false),
+    ("saver", saver_held, false),
     ("basic", basic, true),
     ("sound", sound, true),
     ("small", small, true),
@@ -130,6 +183,13 @@ pub fn run(asked: &Asked) -> i32 {
                     continue;
                 }
                 println!("=== {name}");
+                if saver::running() {
+                    tally.check(
+                        false,
+                        "a screen saver is on the screen, so nothing of this part can be judged and it was not run",
+                    );
+                    continue;
+                }
                 if let Err(err) = part(asked, &media, &mut tally) {
                     tally.check(false, &err);
                 }
@@ -140,6 +200,47 @@ pub fn run(asked: &Asked) -> i32 {
         Err(why) => tally.check(false, &why.to_string()),
     }
     tally.code()
+}
+
+/// `--only counts`: what each picture of `<folder>/recording.mp4` shows, for a person to
+/// read when a file was judged wrong. It judges nothing and records nothing.
+fn counts(asked: &Asked, media: &Media, _tally: &mut Tally) -> Result<(), String> {
+    let file = asked.folder.join(KEPT);
+    let shape = Shape::of(SIZE.0, SIZE.1);
+    let truth = Truth::of(SIZE, (shape.width, shape.height)).ok_or("a picture to judge by")?;
+    let reader = Reader::open(media, &file)?;
+    let mut said = Vec::new();
+    let mut before = None;
+    let mut last = None;
+    while let Some(picture) = reader.picture()? {
+        let number = truth.number(&picture.held);
+        said.push(match (number, before) {
+            (None, _) => "?".to_string(),
+            (Some(number), Some(before)) if number < before => {
+                // The picture that went back, and the one before it, for a person to look at.
+                let at = said.len();
+                for (held, at) in [(Some(&picture), at), (last.as_ref(), at - 1)] {
+                    if let Some(held) = held {
+                        let _ = super::record_check::png(
+                            &held.held,
+                            &file.with_extension(format!("picture-{at}.png")),
+                        );
+                    }
+                }
+                format!("{number}!")
+            }
+            (Some(number), _) => number.to_string(),
+        });
+        before = number.or(before);
+        last = Some(picture);
+    }
+    println!(
+        "{}: {} pictures, a mark where one goes back: {}",
+        file.display(),
+        said.len(),
+        said.join(" ")
+    );
+    Ok(())
 }
 
 /// A folder of this check's own, empty.
@@ -165,17 +266,23 @@ fn awake() -> Option<u32> {
 }
 
 /// The window that counts, and the part of the screen it covers.
-struct Scene {
+pub(super) struct Scene {
     window: Marker,
     source: Synthetic,
-    rect: DesktopRect,
+    pub(super) rect: DesktopRect,
     shown: Instant,
     painted: u32,
+    /// With one, a click is played at the instant the window begins each second's flash.
+    clicker: Option<Clicker>,
+    /// The longest nobody touched the computer while the window counted, in seconds, and
+    /// whether a screen saver was seen on the screen.
+    untouched: f64,
+    saver: bool,
     _back: Option<PointerBack>,
 }
 
 impl Scene {
-    fn open() -> Result<Scene, String> {
+    pub(super) fn open() -> Result<Scene, String> {
         Scene::of(SIZE)
     }
 
@@ -187,9 +294,10 @@ impl Scene {
             height: 1,
         })?
         .display_rect;
+        let (x, y) = place(corner, size);
         let rect = DesktopRect {
-            x: corner.x + PLACE.0,
-            y: corner.y + PLACE.1,
+            x,
+            y,
             width: size.0,
             height: size.1,
         };
@@ -201,7 +309,7 @@ impl Scene {
             && (rect.y..rect.y + size.1 as i32 + 1).contains(&at.y);
         let back = on_the_window.then(|| {
             let back = PointerBack::now();
-            let _ = unsafe { SetCursorPos(rect.x - 60, rect.y - 60) };
+            let _ = unsafe { SetCursorPos(rect.x + size.0 as i32 + 60, rect.y - 60) };
             back
         });
         let window = Marker::show(rect, (48, 48, 48), false, false)?;
@@ -212,6 +320,9 @@ impl Scene {
             rect,
             shown: Instant::now(),
             painted: 0,
+            clicker: None,
+            untouched: 0.0,
+            saver: false,
             _back: back,
         };
         scene.play(0.3);
@@ -224,7 +335,7 @@ impl Scene {
     }
 
     /// Keeps the window counting for so long.
-    fn play(&mut self, seconds: f64) {
+    pub(super) fn play(&mut self, seconds: f64) {
         self.play_until(seconds, || false);
     }
 
@@ -235,8 +346,16 @@ impl Scene {
         while Instant::now() < until {
             let number = self.number();
             if number != self.painted {
+                let second = number / 30 != self.painted / 30;
                 self.painted = number;
                 self.window.paint(self.source.frame(number));
+                if let (true, Some(clicker)) = (second, &self.clicker) {
+                    clicker.click();
+                }
+                if second {
+                    self.untouched = self.untouched.max(saver::untouched());
+                    self.saver |= saver::running();
+                }
             }
             pump();
             if done() {
@@ -303,8 +422,17 @@ fn whole_of(
     let truth = Truth::of(size, (shape.width, shape.height)).ok_or("a picture to judge by")?;
     let reader = Reader::open(media, file)?;
     let mut read = Vec::new();
+    let mut shown = false;
     while let Some(picture) = reader.picture()? {
-        read.push(truth.number(&picture.held));
+        let number = truth.number(&picture.held);
+        // What was there in the window's place, the first time it was not the window: for a
+        // person to look at.
+        if number.is_none() && !shown {
+            shown = true;
+            let _ =
+                super::record_check::png(&picture.held, &file.with_extension("not-the-window.png"));
+        }
+        read.push(number);
     }
     let blank = read.iter().filter(|number| number.is_none()).count();
     tally.check(
@@ -321,7 +449,13 @@ fn whole_of(
         },
     );
     let numbers: Vec<u32> = read.into_iter().flatten().collect();
-    let back = numbers.windows(2).filter(|pair| pair[1] < pair[0]).count();
+    let went_back: Vec<String> = numbers
+        .windows(2)
+        .enumerate()
+        .filter(|(_, pair)| pair[1] < pair[0])
+        .map(|(n, pair)| format!("picture {} shows {} after {}", n + 1, pair[1], pair[0]))
+        .collect();
+    let back = went_back.len();
     let walk = Walk::of(file)?;
     let track = walk.track(Kind::Pictures).ok_or("a track of pictures")?;
     let each = u64::from(track.ticks) / u64::from(shape.rate);
@@ -333,7 +467,12 @@ fn whole_of(
     tally.check(
         back == 0 && uneven == 0,
         &format!(
-            "{what}: no picture goes back ({back}), and each begins where the one before ended, a thirtieth of a second on ({uneven} do not)"
+            "{what}: no picture goes back ({back}), and each begins where the one before ended, a thirtieth of a second on ({uneven} do not){}",
+            if went_back.is_empty() {
+                String::new()
+            } else {
+                format!(": {}", went_back.join("; "))
+            }
         ),
     );
     let pictures = track.seconds(track.end());
@@ -368,9 +507,10 @@ fn kept_file(ended: &Ended) -> Result<(&Path, usize, u64), String> {
 fn measured(ended: &Ended) -> String {
     let report = &ended.report;
     format!(
-        "{} pictures drawn anew and {} handed over again; the latest {:.1} ms after its tick; a picture took {:.1} ms at the most to convert and hand over; the writer was {} pictures and {} bytes behind at the most; the file put on the disk {} times, {:.1} ms at the longest{}; closed in {:.0} ms and kept in {:.0} ms",
+        "{} pictures drawn anew and {} handed over again, {} frames having come that said a moment no later than one before them; the latest {:.1} ms after its tick; a picture took {:.1} ms at the most to convert and hand over; the writer was {} pictures and {} bytes behind at the most; the file put on the disk {} times, {:.1} ms at the longest{}; closed in {:.0} ms and kept in {:.0} ms",
         report.converted,
         report.again,
+        report.back,
         report.latest,
         report.longest,
         report.behind.0,
@@ -1384,7 +1524,10 @@ fn thirty(asked: &Asked, media: &Media, tally: &mut Tally) -> Result<(), String>
             short += usize::from(pictures.abs_diff(150) > 3);
             if n == 1 || n == 30 {
                 last = Some(file.to_path_buf());
-                whole(file, media, tally, &format!("recording {n} of thirty"))?;
+                let counts = whole(file, media, tally, &format!("recording {n} of thirty"))?;
+                if counts.windows(2).any(|pair| pair[1] < pair[0]) {
+                    println!("recording {n}, of itself: {}", measured(&ended));
+                }
             }
         }
         after.push(memory());
@@ -1610,6 +1753,708 @@ fn display(asked: &Asked, media: &Media, tally: &mut Tally) -> Result<(), String
         Why::DisplayChanged,
         Some(&change_display),
     )
+}
+
+/// How loud a click is played, of full, and how long it lasts: longer than the ten
+/// milliseconds a file's sound loses at its very start (S5.1). It is faint, so that a
+/// person at the computer is not made to listen to it for ten minutes: the computer's sound
+/// is recorded as it was made, and a faint click is found in it all the same.
+const CLICK: f32 = 0.01;
+const CLICK_MS: u32 = 20;
+
+/// How loud it is played when the microphone has to hear it across the room.
+const CLICK_FOR_THE_MICROPHONE: f32 = 0.9;
+
+/// Plays silence through the default output, and a short click whenever it is asked for.
+struct Clicker {
+    stop: Arc<AtomicBool>,
+    asked: Arc<AtomicU32>,
+    thread: Option<std::thread::JoinHandle<Result<(), String>>>,
+}
+
+impl Clicker {
+    fn start(loud: f32) -> Result<Clicker, String> {
+        let (stop, asked) = (
+            Arc::new(AtomicBool::new(false)),
+            Arc::new(AtomicU32::new(0)),
+        );
+        let (started, wait) = std::sync::mpsc::channel();
+        let (told, wanted) = (stop.clone(), asked.clone());
+        let thread = std::thread::spawn(move || {
+            let played = Clicker::play(loud, &told, &wanted, &started);
+            if let Err(why) = &played {
+                let _ = started.send(Err(why.clone()));
+            }
+            played
+        });
+        match wait.recv_timeout(Duration::from_secs(5)) {
+            Ok(Ok(())) => Ok(Clicker {
+                stop,
+                asked,
+                thread: Some(thread),
+            }),
+            Ok(Err(why)) => Err(why),
+            Err(_) => Err("the output did not start playing in five seconds".to_string()),
+        }
+    }
+
+    fn click(&self) {
+        self.asked.fetch_add(1, Ordering::SeqCst);
+    }
+
+    /// Stops playing, and says what stopped it earlier where something did: a click that
+    /// was never played must not be taken for one the recorder lost.
+    fn end(mut self) -> Result<(), String> {
+        self.stop.store(true, Ordering::SeqCst);
+        match self.thread.take().map(std::thread::JoinHandle::join) {
+            Some(Ok(Err(why))) => Err(format!("the clicks stopped being played: {why}")),
+            Some(Err(_)) => Err("the thread that plays the clicks fell over".to_string()),
+            _ => Ok(()),
+        }
+    }
+
+    fn play(
+        loud: f32,
+        stop: &AtomicBool,
+        asked: &AtomicU32,
+        started: &std::sync::mpsc::Sender<Result<(), String>>,
+    ) -> Result<(), String> {
+        let step = |what: &'static str| move |err: windows::core::Error| format!("{what}: {err}");
+        let com = Com::start()?;
+        let device = Device::usual(&com, Source::Computer).map_err(|err| err.to_string())?;
+        let client: IAudioClient = device.activate().map_err(|err| err.to_string())?;
+        unsafe {
+            let own = client.GetMixFormat().map_err(step("the output's form"))?;
+            let form = Form::of(own);
+            let opened = client.Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 1_000_000, 0, own, None);
+            CoTaskMemFree(Some(own as *const _));
+            opened.map_err(step("the output opened"))?;
+            if !matches!((form.float, form.bits), (true, 32) | (false, 16)) {
+                return Err(format!(
+                    "the output runs at {form}, which the click is not made in"
+                ));
+            }
+            let render: IAudioRenderClient = client.GetService().map_err(step("the way in"))?;
+            let room = client.GetBufferSize().map_err(step("the output's room"))?;
+            client.Start().map_err(step("the output started"))?;
+            let _ = started.send(Ok(()));
+            // Never more than a fiftieth of a second ahead, so a click asked for is heard soon.
+            let ahead = (form.rate / 50).min(room);
+            let long = form.rate * CLICK_MS / 1000;
+            let (mut done, mut left) = (0u32, 0u32);
+            while !stop.load(Ordering::SeqCst) {
+                let waiting = client.GetCurrentPadding().map_err(step("the room left"))?;
+                if waiting < ahead {
+                    let free = ahead - waiting;
+                    let into = render.GetBuffer(free).map_err(step("room to play into"))?;
+                    let bytes = std::slice::from_raw_parts_mut(into, free as usize * form.frame());
+                    bytes.fill(0);
+                    for one in bytes.chunks_exact_mut(form.frame()) {
+                        if left == 0 && done != asked.load(Ordering::SeqCst) {
+                            done = asked.load(Ordering::SeqCst);
+                            left = long;
+                        }
+                        if left == 0 {
+                            continue;
+                        }
+                        let turn = (long - left) as f32 * 1_000.0 / form.rate as f32;
+                        let sample = (turn * std::f32::consts::TAU).cos() * loud;
+                        left -= 1;
+                        for channel in one.chunks_exact_mut(usize::from(form.bits / 8)) {
+                            if form.float {
+                                channel.copy_from_slice(&sample.to_le_bytes());
+                            } else {
+                                let short = (sample * f32::from(i16::MAX)) as i16;
+                                channel.copy_from_slice(&short.to_le_bytes());
+                            }
+                        }
+                    }
+                    render
+                        .ReleaseBuffer(free, 0)
+                        .map_err(step("what was played"))?;
+                }
+                std::thread::sleep(Duration::from_millis(3));
+            }
+            let _ = client.Stop();
+        }
+        Ok(())
+    }
+}
+
+impl Drop for Clicker {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+/// Where each run of something begins: the places where `is` turns true after having been
+/// false for at least `apart` places.
+fn onsets(count: usize, apart: usize, is: impl Fn(usize) -> bool) -> Vec<usize> {
+    let mut found = Vec::new();
+    let mut since = apart;
+    for n in 0..count {
+        if is(n) {
+            if since >= apart {
+                found.push(n);
+            }
+            since = 0;
+        } else {
+            since += 1;
+        }
+    }
+    found
+}
+
+/// A sound cut into steps of half a millisecond.
+const STEP: usize = 24;
+const STEPS_A_SECOND: f64 = 48_000.0 / STEP as f64;
+
+/// What counts as loud in the computer's sound, of 32767, for a click played so loud: a
+/// quarter of the click, which is recorded as it was made.
+fn loud_from(click: f32) -> u16 {
+    (click * 32_767.0 / 4.0).max(20.0) as u16
+}
+
+/// Where the computer's sound is loud.
+fn loud_steps(sound: &[i16], from: u16) -> Vec<bool> {
+    sound
+        .chunks(STEP)
+        .map(|step| step.iter().any(|sample| sample.unsigned_abs() > from))
+        .collect()
+}
+
+/// Where a tone of a thousand a second stands out of a sound that holds a room as well: its
+/// strength over five milliseconds, well above what is usual in this sound. None when the
+/// tone does not stand out at all.
+fn tone_steps(sound: &[i16]) -> Option<Vec<bool>> {
+    const WINDOW: usize = 240;
+    let turn = 2.0 * (std::f64::consts::TAU * 1_000.0 / 48_000.0).cos();
+    let strengths: Vec<f64> = sound
+        .windows(WINDOW)
+        .step_by(STEP)
+        .map(|window| {
+            let (mut one, mut two) = (0.0f64, 0.0f64);
+            for sample in window {
+                let next = f64::from(*sample) + turn * one - two;
+                two = one;
+                one = next;
+            }
+            (one * one + two * two - turn * one * two).max(0.0).sqrt() / (WINDOW as f64 / 2.0)
+        })
+        .collect();
+    if strengths.len() < 2_000 {
+        return None;
+    }
+    let mut sorted = strengths.clone();
+    sorted.sort_by(f64::total_cmp);
+    // A click fills a fortieth of each second: the two-hundredth part from the top is a
+    // click's strength, and the middle is the room's.
+    let (usual, click) = (sorted[sorted.len() / 2], sorted[sorted.len() * 995 / 1000]);
+    println!(
+        "the tone in what the microphone heard: {usual:.1} of 32767 as a rule, {click:.1} in a click"
+    );
+    if click < 4.0 * usual || click < 20.0 {
+        return None;
+    }
+    let over = usual + (click - usual) * 0.3;
+    // A window is over the line once a third of it is in the click: seven steps in.
+    Some(
+        std::iter::repeat_n(false, WINDOW * 7 / 10 / STEP)
+            .chain(strengths.iter().map(|strength| *strength > over))
+            .collect(),
+    )
+}
+
+/// What was found of one flash's click.
+enum Heard {
+    /// So many milliseconds from its flash: more than nothing is a click after its flash.
+    Click(f64),
+    /// Another sound was over it, so it cannot be told.
+    Covered,
+    /// Nothing sounded near the flash at all.
+    Missing,
+}
+
+/// Looks for a flash's click within 450 ms of it: a short sound with fifty milliseconds of
+/// quiet before it, and quiet again in the stretch `after` it, in steps. A sound that is
+/// not so short is another sound of the computer's or the room's, and not a click.
+fn click_near(loud: &[bool], flash: f64, after: (isize, isize)) -> Heard {
+    let centre = flash * STEPS_A_SECOND;
+    let reach = (0.45 * STEPS_A_SECOND) as isize;
+    let before = (0.05 * STEPS_A_SECOND) as isize;
+    let is = |step: isize| step >= 0 && loud.get(step as usize) == Some(&true);
+    let mut any = false;
+    for step in centre as isize - reach..centre as isize + reach {
+        if !is(step) {
+            continue;
+        }
+        any = true;
+        if (step - before..step).all(|at| !is(at))
+            && (step + after.0..step + after.1).all(|at| !is(at))
+        {
+            return Heard::Click((step as f64 - centre) * 1000.0 / STEPS_A_SECOND);
+        }
+    }
+    if any {
+        Heard::Covered
+    } else {
+        Heard::Missing
+    }
+}
+
+/// The flash and the click (S5.8): the window flashes white at every second and a click is
+/// played at the same instant; one sound is recorded with the picture, and in the file
+/// every click is held against its flash. The first thirty seconds nothing is played. With
+/// the computer's sound the click is recorded as it was made; with the microphone it comes
+/// through the air, so the clock that is judged is the microphone's.
+fn flash_and_click(
+    asked: &Asked,
+    media: &Media,
+    tally: &mut Tally,
+    name: &str,
+    by: Source,
+    faults: Faults,
+    correcting: bool,
+) -> Result<(), String> {
+    let folder = asked.folder.join(name);
+    let fast = faults.fast_card.is_some();
+    let loud = match (asked.loud > 0.0, by) {
+        (true, _) => asked.loud as f32,
+        (false, Source::Microphone) => CLICK_FOR_THE_MICROPHONE,
+        (false, Source::Computer) => CLICK,
+    };
+    let mut scene = Scene::open()?;
+    fresh(&folder)?;
+    engine()
+        .prepare(Wanted {
+            rect: scene.rect,
+            folder: folder.clone(),
+            pointer: false,
+            sounds: Sounds {
+                microphone: by == Source::Microphone,
+                computer: by == Source::Computer,
+            },
+            faults,
+        })
+        .map_err(|refused| refused.to_string())?;
+    scene.play(0.5);
+    engine().begin()?;
+    let began = Instant::now();
+    // Thirty seconds with nothing played by this check.
+    scene.play(30.0);
+    scene.clicker = Some(Clicker::start(loud)?);
+    let total = asked.click_minutes * 60.0;
+    if let Some(ended) = scene.until_end(total) {
+        if let Ok((file, _, _)) = kept_file(&ended) {
+            let _ = std::fs::remove_file(file);
+        }
+        return Err(format!("the recording ended by itself: {}", ended.why));
+    }
+    let played = scene.clicker.take().map_or(Ok(()), Clicker::end);
+    let clock = began.elapsed().as_secs_f64();
+    let stopped = engine().stop();
+    let ended = engine()
+        .next_end(Duration::from_secs(120))
+        .ok_or("the recording never ended")?;
+    let (untouched, covered) = (scene.untouched, scene.saver);
+    drop(scene);
+    let (file, pictures, bytes) = kept_file(&ended)?;
+    println!(
+        "recorded {clock:.1} s, {pictures} pictures, {:.1} MB; Stop answered in {:.0} ms; the clicks played at {loud} of full",
+        bytes as f64 / 1e6,
+        stopped.inside.as_secs_f64() * 1000.0
+    );
+    println!(
+        "nobody touched the computer for {untouched:.0} s at the longest; Windows starts a screen saver after {} s without a touch, where one is switched on; one was {} on the screen",
+        saver::wait().map_or("?".to_string(), |wait| wait.to_string()),
+        if covered { "seen" } else { "never seen" }
+    );
+    said_of_the_sound(&ended);
+    let anew = ended
+        .report
+        .sound
+        .iter()
+        .find(|heard| heard.source == by)
+        .map_or(0, |heard| heard.laid.anchored.len());
+    let judged = if let Err(why) = played {
+        Err(why)
+    } else if covered {
+        Err("a screen saver came on the screen during the run: the file shows it, and nothing is judged".to_string())
+    } else {
+        clicks_with_flashes(file, media, tally, by, loud, correcting)
+    };
+    if judged.is_ok() && fast && correcting {
+        tally.check(
+            anew >= 1,
+            &format!(
+                "and a card that runs 500 parts in a million fast was laid anew as it parted from its stamps: {anew} times"
+            ),
+        );
+    }
+    // The file holds what was played and, with the microphone, the room: it is let go once
+    // judged, whatever the judgement.
+    let _ = std::fs::remove_file(file);
+    judged
+}
+
+/// What each source did through a recording, in a line.
+fn said_of_the_sound(ended: &Ended) {
+    for heard in &ended.report.sound {
+        println!(
+            "{}: {} at the end; {} packets, opened {} times, {} stamped anew, deaf {} times, the volume undone {:?}{}; laid {:.2} s; laid anew {} times: {:?}; {} gaps; {} samples too late; its stamps at the furthest {:.1} ms from its count",
+            heard.source,
+            heard.state,
+            heard.listened.packets,
+            heard.listened.opened,
+            heard.listened.restamped,
+            heard.listened.deaf,
+            heard.listened.undone,
+            match &heard.listened.said {
+                Some(said) => format!("; it said: {said}"),
+                None => String::new(),
+            },
+            heard.laid.samples as f64 / 48_000.0,
+            heard.laid.anchored.len(),
+            heard.laid.anchored,
+            heard.laid.gaps,
+            heard.laid.late,
+            heard.laid.furthest as f64 / 48.0
+        );
+    }
+}
+
+/// Every click in a file held against its flash.
+fn clicks_with_flashes(
+    file: &Path,
+    media: &Media,
+    tally: &mut Tally,
+    by: Source,
+    played: f32,
+    correcting: bool,
+) -> Result<(), String> {
+    // The flashes, by the file's pictures.
+    let shape = Shape::of(SIZE.0, SIZE.1);
+    let truth = Truth::of(SIZE, (shape.width, shape.height)).ok_or("a picture to judge by")?;
+    let reader = Reader::open(media, file)?;
+    let mut white = Vec::new();
+    while let Some(picture) = reader.picture()? {
+        white.push(truth.flash(&picture.held));
+    }
+    drop(reader);
+    let flashes: Vec<f64> = onsets(white.len(), 5, |n| white[n])
+        .into_iter()
+        .map(|n| n as f64 / COUNTS)
+        .collect();
+    // The clicks, by the file's sound: each flash's own, looked for near it. A click lasts a
+    // fiftieth of a second, and in a room it rings on a little.
+    let (_, left) = Reader::open(media, file)?.sound()?;
+    let (loud, after) = match by {
+        Source::Computer => (loud_steps(&left, loud_from(played)), (60, 160)),
+        Source::Microphone => (
+            tone_steps(&left).ok_or(
+                "the clicks do not stand out of what the microphone heard: the speakers are too quiet for it, or the sound goes to headphones",
+            )?,
+            (300, 400),
+        ),
+    };
+    let owed: Vec<f64> = flashes
+        .iter()
+        .copied()
+        .filter(|flash| *flash > 31.5)
+        .collect();
+    let (mut offsets, mut covered, mut missing) = (Vec::new(), Vec::new(), Vec::new());
+    for flash in &owed {
+        match click_near(&loud, *flash, after) {
+            Heard::Click(off) => offsets.push(off),
+            Heard::Covered => covered.push(format!("{flash:.1}")),
+            Heard::Missing => missing.push(format!("{flash:.1}")),
+        }
+    }
+    let quiet = loud[..loud.len().min((30.0 * STEPS_A_SECOND) as usize)]
+        .iter()
+        .filter(|loud| **loud)
+        .count();
+    println!(
+        "in the file: {} flashes, {} of them after the thirty seconds in which this check played nothing; in those thirty seconds the sound is loud for {:.0} ms",
+        flashes.len(),
+        owed.len(),
+        quiet as f64 * 1000.0 / STEPS_A_SECOND
+    );
+    if !covered.is_empty() {
+        println!(
+            "another sound was over the click of {} flashes, which are not judged: at {} s",
+            covered.len(),
+            covered.join(", ")
+        );
+    }
+    if !missing.is_empty() {
+        println!(
+            "no sound at all near {} flashes: at {} s",
+            missing.len(),
+            missing.join(", ")
+        );
+    }
+    if offsets.len() < 10 {
+        return Err(format!(
+            "of {} flashes only {} have a click that can be told",
+            owed.len(),
+            offsets.len()
+        ));
+    }
+    let (least, most) = offsets
+        .iter()
+        .fold((f64::MAX, f64::MIN), |(least, most), off| {
+            (least.min(*off), most.max(*off))
+        });
+    let mean = offsets.iter().sum::<f64>() / offsets.len() as f64;
+    let over_the_run = slope(&offsets) * offsets.len() as f64;
+    // One picture of the file, the corrector's threshold, and the player's own unevenness.
+    let allowed = 1000.0 / COUNTS + 30.0 + 25.0;
+    tally.check(
+        missing.is_empty()
+            && covered.len() * 100 <= owed.len() * 3
+            && most - least <= allowed
+            && over_the_run.abs() <= 40.0,
+        &format!(
+            "by {by}, every click is with its flash from the first to the last: of {} flashes {} have their click, {} had another sound over it and {} have none; a click comes {mean:+.1} ms from its flash in the middle, {least:+.1} at the least and {most:+.1} at the most, {:.1} ms between them where {allowed:.0} are allowed; by the line that fits them the two part by {over_the_run:+.1} ms over the run{}",
+            owed.len(),
+            offsets.len(),
+            covered.len(),
+            missing.len(),
+            most - least,
+            if correcting { "" } else { ", with nothing laid anew" }
+        ),
+    );
+    Ok(())
+}
+
+fn clicks(asked: &Asked, media: &Media, tally: &mut Tally) -> Result<(), String> {
+    flash_and_click(
+        asked,
+        media,
+        tally,
+        "clicks",
+        Source::Computer,
+        Faults::default(),
+        true,
+    )
+}
+
+/// The same run judged by the microphone: the computer's sound is not recorded, and the
+/// clicks reach the file through the air.
+fn clicks_mic(asked: &Asked, media: &Media, tally: &mut Tally) -> Result<(), String> {
+    flash_and_click(
+        asked,
+        media,
+        tally,
+        "clicks-mic",
+        Source::Microphone,
+        Faults::default(),
+        true,
+    )
+}
+
+/// The corrector's proof: the computer's sound hands over one sample in two thousand too
+/// many, as a card 500 parts in a million fast would. With `--broken nocorrect` nothing is
+/// laid anew, and the same run has to fail.
+fn fast(asked: &Asked, media: &Media, tally: &mut Tally) -> Result<(), String> {
+    let correcting = !asked.broken("nocorrect");
+    flash_and_click(
+        asked,
+        media,
+        tally,
+        "fast",
+        Source::Computer,
+        Faults {
+            fast_card: Some((Source::Computer, 2_000)),
+            not_correcting: !correcting,
+            ..Faults::default()
+        },
+        correcting,
+    )
+}
+
+/// The first words (S5.8): a click is played at the instant of the release while the first
+/// frame is withheld for two seconds, and it has to be in the file at its start. With
+/// `--broken waits` what was heard before the first frame is let go, and the same run has
+/// to fail.
+fn words(asked: &Asked, media: &Media, tally: &mut Tally) -> Result<(), String> {
+    let folder = asked.folder.join("words");
+    let loud = if asked.loud > 0.0 {
+        asked.loud as f32
+    } else {
+        CLICK
+    };
+    let mut scene = Scene::open()?;
+    // The output is already playing, silence, so the click is not kept waiting for it.
+    let clicker = Clicker::start(loud)?;
+    fresh(&folder)?;
+    engine()
+        .prepare(Wanted {
+            rect: scene.rect,
+            folder: folder.clone(),
+            pointer: false,
+            sounds: Sounds {
+                microphone: false,
+                computer: true,
+            },
+            faults: Faults {
+                withhold: Some(2.0),
+                sound_waits_for_the_picture: asked.broken("waits"),
+                ..Faults::default()
+            },
+        })
+        .map_err(|refused| refused.to_string())?;
+    scene.play(1.0);
+    engine().begin()?;
+    clicker.click();
+    scene.play(4.0);
+    engine().stop();
+    let ended = engine()
+        .next_end(Duration::from_secs(30))
+        .ok_or("the recording never ended")?;
+    let played = clicker.end();
+    drop(scene);
+    said_of_the_sound(&ended);
+    let (file, pictures, _) = kept_file(&ended)?;
+    let (_, left) = Reader::open(media, file)?.sound()?;
+    let loudest = left
+        .iter()
+        .enumerate()
+        .max_by_key(|(_, sample)| sample.unsigned_abs())
+        .map_or((0, 0), |(n, sample)| (n, sample.unsigned_abs()));
+    println!(
+        "the file's sound is loudest {:.1} ms in: {} of 32767",
+        loudest.0 as f64 / 48.0,
+        loudest.1
+    );
+    let found: Vec<f64> = onsets(left.len(), 4_800, |n| {
+        left[n].unsigned_abs() > loud_from(loud)
+    })
+    .into_iter()
+    .map(|n| n as f64 / 48.0)
+    .collect();
+    let _ = std::fs::remove_file(file);
+    played?;
+    tally.check(
+        found.first().is_some_and(|at| *at < 150.0),
+        &format!(
+            "a click played at the instant of the release, two seconds before the first frame came, is in the file at its start: {} in {:.2} s of sound and {pictures} pictures{}",
+            match found.first() {
+                Some(at) => format!(
+                    "the file's first sound begins {at:.1} ms in, one of {} found",
+                    found.len()
+                ),
+                None => "no sound is in the file".to_string(),
+            },
+            left.len() as f64 / 48_000.0,
+            if asked.broken("waits") {
+                ", with what was heard before the first frame let go"
+            } else {
+                ""
+            }
+        ),
+    );
+    Ok(())
+}
+
+/// Puts the screen saver back if a part of this check leaves by a way that did not.
+struct SaverBack;
+
+impl Drop for SaverBack {
+    fn drop(&mut self) {
+        if saver::chosen() && !saver::on() {
+            saver::switch(true);
+        }
+    }
+}
+
+/// The screen saver (C30): from the release to the end Windows would start none, and after
+/// the end it would again; a recording program killed in the middle leaves it off, and the
+/// next start puts it back; and where none would start anyway, the recorder switches
+/// nothing.
+fn saver_held(asked: &Asked, _media: &Media, tally: &mut Tally) -> Result<(), String> {
+    if !saver::on() {
+        return Err(
+            "Windows would start no screen saver as it stands: none is chosen on this computer, or something else holds it off, so there is nothing to judge"
+                .to_string(),
+        );
+    }
+    let _back = SaverBack;
+    let wait = saver::wait().map_or("?".to_string(), |wait| wait.to_string());
+    // One recording, from the release to the end.
+    let folder = asked.folder.join("saver");
+    let mut scene = Scene::open()?;
+    start(&mut scene, &folder, Faults::default())?;
+    scene.play(1.0);
+    let (during, note) = (saver::on(), folder.join(saver::NOTE).exists());
+    // What the person chose in Windows is not written to: it still reads as chosen.
+    let chosen = saver::chosen();
+    engine().stop();
+    let ended = engine()
+        .next_end(Duration::from_secs(30))
+        .ok_or("the recording never ended")?;
+    drop(scene);
+    let (after, left) = (saver::on(), folder.join(saver::NOTE).exists());
+    tally.check(
+        !during && note && chosen && ended.report.saver && after && !left,
+        &format!(
+            "from the release to the end Windows would start no screen saver, and after the end it would again: while recording it was switched on: {during}, the recording's note was there: {note}, and what was chosen in Windows still read as on: {chosen}; after the end it was switched on: {after}, and the note was there: {left}; Windows waits {wait} s without a touch"
+        ),
+    );
+    // A recording program ended in the middle, as a crash would end it.
+    let folder = asked.folder.join("saver-killed");
+    fresh(&folder)?;
+    let name = folder.display().to_string();
+    let mut child = again(&["--video-engine-child", &name])?;
+    let mut said = BufReader::new(child.stdout.take().ok_or("its output")?);
+    let mut line = String::new();
+    while line.trim() != "recording" {
+        line.clear();
+        if said.read_line(&mut line).map_err(|err| err.to_string())? == 0 {
+            return Err("the recording program ended before it began".to_string());
+        }
+    }
+    std::thread::sleep(Duration::from_secs(2));
+    let during = saver::on();
+    child.kill().map_err(|err| format!("ending it: {err}"))?;
+    let _ = child.wait();
+    let (dead, note) = (saver::on(), folder.join(saver::NOTE).exists());
+    let found = recover(&folder)?;
+    let (back, left) = (saver::on(), folder.join(saver::NOTE).exists());
+    tally.check(
+        !during && !dead && note && matches!(found, Recovered::Kept { .. }) && back && !left,
+        &format!(
+            "a recording program ended in the middle (real: the program was killed) leaves the screen saver off, and the next start puts it back: while recording it was switched on: {during}; after the program was gone: {dead}, with its note there: {note}; after the next start: {back}, with the note there: {left}"
+        ),
+    );
+    // Where none would start anyway, nothing is switched: this check switches it off itself.
+    if !saver::switch(false) {
+        return Err("the screen saver could not be switched off by this check".to_string());
+    }
+    let folder = asked.folder.join("saver-none");
+    let mut scene = Scene::open()?;
+    start(&mut scene, &folder, Faults::default())?;
+    scene.play(1.0);
+    let note = folder.join(saver::NOTE).exists();
+    engine().stop();
+    let ended = engine()
+        .next_end(Duration::from_secs(30))
+        .ok_or("the recording never ended")?;
+    drop(scene);
+    let after = saver::on();
+    saver::switch(true);
+    tally.check(
+        !note && !ended.report.saver && !after,
+        &format!(
+            "where no screen saver would start anyway, the recorder switches nothing and leaves it so: its note was there: {note}; after the end the screen saver was switched on: {after}; this check then put it back: {}",
+            saver::on()
+        ),
+    );
+    Ok(())
 }
 
 #[cfg(test)]

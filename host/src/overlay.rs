@@ -45,7 +45,7 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyState, ReleaseCapture, SetCapture, VK_CONTROL, VK_ESCAPE,
+    GetAsyncKeyState, GetKeyState, ReleaseCapture, SetCapture, VK_CONTROL, VK_ESCAPE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, EnumChildWindows,
@@ -141,14 +141,68 @@ pub fn take_selected_at() -> Option<(i32, i32)> {
     SELECTED_AT.lock().ok()?.take()
 }
 
-/// Whether Ctrl was held at the selection: the capture is copied and the editor is not
-/// brought up (Rotem, 2026-09-22). Beside the outcome, as the mouse's spot is.
+/// Whether Ctrl counted at the selection: the selected rectangle is recorded and no picture
+/// is made (the screen recording plan's D4 and 3.13; Rotem, 2026-12-26). Beside the outcome,
+/// as the mouse's spot is. Until 2026-12-30 Ctrl held meant a copy with the editor left where
+/// it was (Rotem, 2026-09-22), which he took out the day recording took the key (D8).
 static SELECTED_WITH_CTRL: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
 /// Taken once, by the capture the selection belongs to.
 pub fn take_selected_with_ctrl() -> bool {
     SELECTED_WITH_CTRL.swap(false, std::sync::atomic::Ordering::SeqCst)
+}
+
+/// Whether a release with Ctrl counting records at all in the next selection: said by the
+/// capture that opens the overlay, and off until it is. Off, Ctrl means nothing here and
+/// the overlay says nothing of it.
+static RECORDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(feature = "stage0-checks")]
+pub fn set_records(records: bool) {
+    RECORDS.store(records, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// When Ctrl counts (3.13, in Rotem's own words): only once it has been let go after the
+/// shortcut and pressed again. The shortcut is Ctrl+4, so Ctrl is down when the overlay
+/// appears; counted as it stands, a quick click would start a recording nobody asked for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct CtrlRule {
+    /// Ctrl has been seen up since the overlay came up.
+    let_go: bool,
+    /// Ctrl is down now, having been let go: a release now records.
+    counting: bool,
+}
+
+impl CtrlRule {
+    /// Ctrl as it stands, seen whenever the overlay looks: every tick of its clock, every
+    /// move, press and release. Says whether what a release would make has changed.
+    fn see(&mut self, down: bool) -> bool {
+        if !down {
+            self.let_go = true;
+        }
+        let counting = self.let_go && down;
+        let changed = counting != self.counting;
+        self.counting = counting;
+        changed
+    }
+}
+
+/// What the size above the zoom circle gains while Ctrl counts (3.13). Not stated, so
+/// provisional (`project-os/Design.md`): a dot in the arrow's red, 8 px across, 6 px before
+/// the word REC, which stands before the size in the size's own face and colour.
+const REC_RGB: (u8, u8, u8) = (0xFF, 0x52, 0x52);
+const REC_DOT_PX: i32 = 8;
+const REC_GAP_PX: i32 = 6;
+const REC_WORD: &str = "REC";
+
+/// The size's text with the word before it, and room for the dot before that: spaces of
+/// the face's own, as many as the dot and its gap need.
+fn rec_text(face: HFONT, scale: u32, size: &str) -> String {
+    let space = crate::scrolling::draw::measure(face, " ").0.max(1);
+    let room = scaled(REC_DOT_PX, scale) + scaled(REC_GAP_PX, scale);
+    let spaces = (room + space - 1) / space;
+    format!("{}{REC_WORD} {size}", " ".repeat(spaces as usize))
 }
 
 /// One display's overlay window and the pixels it shows.
@@ -255,6 +309,9 @@ struct State {
     /// Whether the pointer is on the round button, and whether it was pressed there.
     button_hot: bool,
     button_down: bool,
+    /// Whether a release with Ctrl counting records in this selection, and how Ctrl stands.
+    records: bool,
+    ctrl: CtrlRule,
 }
 
 thread_local! {
@@ -381,6 +438,8 @@ unsafe fn build_state(
     list: &[MonitorInfo],
     windows: Vec<WindowBounds>,
 ) -> Option<State> {
+    // Taken before anything can fail, so that what one capture said never reaches the next.
+    let records = RECORDS.swap(false, std::sync::atomic::Ordering::SeqCst);
     let screen_dc = unsafe { GetDC(None) };
     if screen_dc.is_invalid() {
         return None;
@@ -478,6 +537,8 @@ unsafe fn build_state(
         answers: channel(),
         button_hot: false,
         button_down: false,
+        records,
+        ctrl: CtrlRule::default(),
     })
 }
 
@@ -649,6 +710,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             LRESULT(0)
         }
         WM_LBUTTONDOWN => {
+            unsafe { see_ctrl() };
             let point = point_of(lparam);
             STATE.with(|cell| {
                 if let Some(state) = cell.borrow_mut().as_mut() {
@@ -677,6 +739,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             LRESULT(0)
         }
         WM_MOUSEMOVE => {
+            unsafe { see_ctrl() };
             let point = point_of(lparam);
             // The magnifier follows every move, so where it was and where it goes are both
             // repainted; it is laid out on this window's DC with the display's face.
@@ -721,6 +784,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         }
         WM_LBUTTONUP => {
             let _ = unsafe { ReleaseCapture() };
+            unsafe { see_ctrl() };
             let point = point_of(lparam);
             let finished = STATE.with(|cell| {
                 let mut borrowed = cell.borrow_mut();
@@ -756,8 +820,11 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
                 let released_at = state
                     .monitor_of(hwnd)
                     .map(|m| (m.rect.x + point.x, m.rect.y + point.y));
-                // Ctrl as it stood at this release, read in step with the message.
-                let ctrl = unsafe { GetKeyState(VK_CONTROL.0 as i32) } < 0;
+                // Ctrl as it stood at this release, read in step with the message, and
+                // counted only if it was let go after the shortcut and pressed again.
+                let ctrl = state.records
+                    && state.ctrl.let_go
+                    && unsafe { GetKeyState(VK_CONTROL.0 as i32) } < 0;
                 let selected = |at: Option<(i32, i32)>, with_ctrl: bool| {
                     if let Ok(mut slot) = SELECTED_AT.lock() {
                         *slot = at;
@@ -857,6 +924,9 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             LRESULT(0)
         }
         WM_TIMER if wparam.0 == ANTS_TIMER => {
+            // Ctrl, on the frame's own clock: let go and pressed again with the mouse at
+            // rest, no other message would say so.
+            unsafe { see_ctrl() };
             // The glide first, while the lit area is on its way from one window to the
             // next: where it was and where it is now are repainted whole, since the dim
             // moves with it. It is read off the clock too, so a late frame skips ahead.
@@ -964,6 +1034,48 @@ unsafe fn invalidate_cross() {
         for (strip, _) in strips {
             let _ = unsafe { InvalidateRect(Some(HWND(surface as *mut _)), Some(&strip), false) };
         }
+    }
+}
+
+/// Looks at Ctrl, where a release with it counting records. When what a release would make
+/// changes, the magnifier is repainted where it was and where it is: its size's text gains
+/// or loses the word, and its panel its width with it.
+unsafe fn see_ctrl() {
+    // As it is this moment, whoever has the keyboard: the overlay may not have it.
+    let down = unsafe { GetAsyncKeyState(VK_CONTROL.0 as i32) } < 0;
+    let changes = STATE.with(|cell| {
+        let borrowed = cell.borrow();
+        let state = borrowed.as_ref()?;
+        let mut rule = state.ctrl;
+        Some(state.records && rule.see(down))
+    });
+    let Some(changes) = changes else {
+        return;
+    };
+    let see = || {
+        STATE.with(|cell| {
+            if let Some(state) = cell.borrow_mut().as_mut() {
+                if state.records {
+                    state.ctrl.see(down);
+                }
+            }
+        })
+    };
+    if !changes {
+        see();
+        return;
+    }
+    let surfaces: Vec<isize> = STATE.with(|cell| {
+        cell.borrow().as_ref().map_or_else(Vec::new, |state| {
+            state.surfaces.iter().map(|s| s.hwnd.0 as isize).collect()
+        })
+    });
+    for surface in &surfaces {
+        unsafe { invalidate_magnifier(HWND(*surface as *mut _)) };
+    }
+    see();
+    for surface in &surfaces {
+        unsafe { invalidate_magnifier(HWND(*surface as *mut _)) };
     }
 }
 
@@ -1246,10 +1358,22 @@ impl State {
             None => self.pointer.filter(|(s, _)| *s == hwnd.0 as isize)?.1,
         };
         let source = (desktop.0 - display.x, desktop.1 - display.y);
-        let text = self
+        let size = self
             .selection_size(hwnd)
             .map(|(width, height)| crate::magnifier::size_text(width, height));
+        // While Ctrl counts, the size says that a release records (3.13).
+        let rec = self.records && self.ctrl.counting && size.is_some();
+        let text = size.map(|size| {
+            if rec {
+                rec_text(surface.font, scale, &size)
+            } else {
+                size
+            }
+        });
         let layout = crate::magnifier::layout(hdc, surface.font, scale, text.as_deref());
+        let rec = text
+            .filter(|_| rec)
+            .map(|text| crate::scrolling::draw::measure(surface.font, &text).0);
         let (left, top) = place_panel(
             source,
             (layout.width, layout.height),
@@ -1265,6 +1389,7 @@ impl State {
             },
             layout,
             source,
+            rec,
         })
     }
 
@@ -1957,6 +2082,9 @@ struct Panel {
     layout: crate::magnifier::Layout,
     /// The source pixel at the circle's centre: the pointer, in client coordinates.
     source: (i32, i32),
+    /// While Ctrl counts: how wide the text above the circle is, the room for the dot at its
+    /// start included.
+    rec: Option<i32>,
 }
 
 /// The frozen pixels around the pointer, one per cell, cut to the display: past its edge
@@ -2051,6 +2179,33 @@ unsafe fn draw_panel(hdc: HDC, surface: &Surface, panel: &Panel) {
             0,
             drawn.width,
             drawn.height,
+            blend,
+        )
+    };
+    // The dot before the word, while Ctrl counts: at the text's start, in the middle of
+    // the row above the circle, where the text's own letters stand.
+    let Some(text_width) = panel.rec else {
+        return;
+    };
+    let scale = surface.monitor.scale_percent;
+    let side = scaled(REC_DOT_PX, scale);
+    let Some(mut dot) = crate::scrolling::draw::Canvas::new(side, side) else {
+        return;
+    };
+    dot.round_rect(0, 0, side, side, side / 2, REC_RGB);
+    let (_, centre_y, radius) = panel.layout.circle;
+    let _ = unsafe {
+        AlphaBlend(
+            hdc,
+            panel.rect.left + (panel.layout.width - text_width) / 2,
+            panel.rect.top + (centre_y - radius - side) / 2,
+            side,
+            side,
+            dot.dc,
+            0,
+            0,
+            side,
+            side,
             blend,
         )
     };
@@ -2256,6 +2411,45 @@ mod tests {
             right: r,
             bottom: b,
         }
+    }
+
+    #[test]
+    fn ctrl_still_down_from_the_shortcut_never_counts() {
+        let mut rule = CtrlRule::default();
+        for _ in 0..50 {
+            assert!(!rule.see(true), "nothing a release would make has changed");
+            assert!(!rule.counting, "Ctrl never let go counted");
+        }
+    }
+
+    #[test]
+    fn ctrl_let_go_and_pressed_again_counts_and_stops_counting_when_let_go() {
+        let mut rule = CtrlRule::default();
+        rule.see(true);
+        assert!(
+            !rule.see(false),
+            "letting go changes nothing a release would make"
+        );
+        assert!(!rule.counting);
+        assert!(rule.see(true), "pressed again: a release now records");
+        assert!(rule.counting);
+        assert!(!rule.see(true));
+        assert!(
+            rule.see(false),
+            "let go in the middle of a drag: a picture after all"
+        );
+        assert!(!rule.counting);
+        assert!(rule.see(true));
+        assert!(rule.counting);
+    }
+
+    #[test]
+    fn ctrl_up_when_the_overlay_appears_counts_at_its_first_press() {
+        // The shortcut changed to one without Ctrl, or the tray began it.
+        let mut rule = CtrlRule::default();
+        assert!(!rule.see(false));
+        assert!(rule.see(true));
+        assert!(rule.counting);
     }
 
     #[test]

@@ -27,6 +27,8 @@ pub struct Index {
     ticks: u32,
     pub width: u32,
     pub height: u32,
+    /// How long the pictures run, in seconds: to the end of the last one.
+    pub length: f64,
 }
 
 impl Index {
@@ -66,6 +68,7 @@ impl Index {
             ticks: track.ticks,
             width: u32::from(pictures.width),
             height: u32::from(pictures.height),
+            length: track.seconds(track.end()),
         })
     }
 
@@ -183,6 +186,7 @@ mod tests {
             ticks: 30_000,
             width: 64,
             height: 64,
+            length: pictures as f64 / 30.0,
         }
     }
 
