@@ -334,6 +334,10 @@ named over it.
 | C43 | **Where the smaller copy is asked for.** Answered by Rotem on 2026-12-31: in the Export menu, a line under Export to Google Drive. The other was a key, Ctrl+Shift+C, with the size picked once in Settings. | Decided: the Export menu. |
 | C44 | **Which sizes.** Answered by Rotem on 2026-12-31: one, 25 MB, the limit of a mail in Gmail. Offered beside it and not taken: 10 MB (GitHub), 100 MB (Teams), 5 MB (Notion's free plan). | Decided: 25 MB alone. |
 | C45 | **A recording too long to fit the size and stay readable.** Answered by Rotem on 2026-12-31: Recon says so. Nothing is copied, and a line says the smallest the recording can be made. The other was a picture made smaller and blurrier until the file fits. | Decided: it is refused, with the smallest it can be made. |
+| C46 | **The trim's frame, always there or switched on.** Asked by Rotem on 2026-12-31, after his first days with it: the sides that trim are not to be lit all the time. A trim button stands at the bar's right end, after the sound button, and the frame is there only while it is switched on. | Decided: a button at the bar's right end. Its icon is provisional. |
+| C47 | **A trimmed recording's line with trim switched off.** Answered by Rotem on 2026-12-31: the line is the kept part alone, as if the recording were that long; the cut ends show again when trim is switched on. The other was the whole line with its ends dimmed and no frame. | Decided: the kept part alone. |
+| C48 | **When a trim is kept.** Answered by Rotem on 2026-12-31, in his own words in place of the options: a small button named Save comes in at the right of the player's line. Asked then what becomes of a change he did not save, when he presses the trim button again or goes to another recording: it is dropped. So a side carried is nobody's until Save, where S5.13 kept every drag at once. | Decided: Save keeps, leaving drops. |
+| C49 | **The volume.** Asked by Rotem on 2026-12-31, with C46: the volume's line is not to stand open on the bar. It opens upward from the sound button, as a tooltip does, while the pointer is over the button or the line; a press on the button still mutes. The other was to open it by a press, with muting left to the M key. | Decided: it opens upward, on hover. |
 
 **Wanted with C9 to C15, before the interface, S5.11**
 
@@ -2779,6 +2783,32 @@ never shipped and never linked.
       pasted somewhere. His eye on the frame, which is his to restyle. His word on C41,
       what the clipboard holds after a trim. The trim has no keys of its own: its two
       sides are dragged.
+      **Changed at his word, 2026-12-31** (C46 to C49), after he had used it. The frame is
+      no longer there all the time: a trim button at the bar's right end switches trim on,
+      lit like a tool in hand, and only then are the frame and its two sides there, on a
+      line that is the whole recording. A side carried is nobody's yet. A small Save at
+      the line's right end keeps it, as the two numbers S5.13 describes, and switches trim
+      off; the trim button pressed again, or another document, drops it. Switched off,
+      the line is the kept part alone: a press on its middle is the middle of the kept
+      part. **Undo** (rule 23): a Save is one act, where every drag was one; the switch
+      itself is no act, as picking a tool is none. Undone or done again while trim is on,
+      what the hands have starts from it.
+      **The volume** left the bar the same day: its line opens upward from the sound
+      button while the pointer is over the button or the line, upright, in the tooltip's
+      look, and stays open while it is held. A press on the button still mutes.
+      **Proved:** the page's section, reworked, 22 lines, each passing on a desktop
+      nobody sees: no frame and no Save until the button; a side carried is not in the
+      document; the button again drops it; Save keeps it at pictures' own edges and
+      switches off; the line the kept part alone; one act of undo. `player-press.mjs`,
+      20 lines by a real mouse: the switch, the sides, Save, the dropped change, a hover
+      that moves nothing after a press, on the line and on the volume, and the volume
+      opening above its button. `recording-product.mjs`, 21 lines on the product build.
+      **Not asked, and left as it was:** Escape with trim on hides Recon as it always
+      does, and trim is still on when it is back.
+      **The volume's keys,** at his `Show it` the same day: the up and down arrows open the
+      volume's line as the pointer does, standing where the volume now is, and it closes a
+      second after the last press. The second is provisional. One line more in the page's
+      section, which reads the line shut before the key, open at it and shut again.
 - [ ] **S5.14 By use, each only at Rotem's word,** in Part 1's order: a smaller copy; a
       microphone picker; the key frames as stills for Claude, at most twenty, cropped to the
       area; click rings (C21) and the pointer's switch; the 16:9 lock and sizes, the same

@@ -279,7 +279,31 @@
   #film-trim i { position: absolute; top: -4px; bottom: -4px; width: 12px; cursor: ew-resize; pointer-events: auto; touch-action: none; }
   #film-trim i[data-end="from"] { left: -12px; }
   #film-trim i[data-end="to"] { right: -12px; }
-  #film-volume { flex: none; width: 64px; }
+  /* The trim's switch (Rotem, 2026-12-31): the frame and its sides are there only while trim is
+     switched on, by a button at the bar's right end, lit as a tool in hand is; a small Save at
+     the line's right end keeps the change, and leaving without it drops it. Switched off, the
+     line is the kept part alone. Provisional, his to restyle: the button's icon, two brackets
+     around a line; Save 24 px tall with 8 px corners, in the frame's blue, its word in the
+     design system's white, in the two times' face at 13 px. */
+  body:not(.trimming) #film-trim { display: none; }
+  #film-bar #film-trim-button.on { background: #26303c; color: #E7E8E9; }
+  #film-bar #film-save { display: none; width: auto; height: 24px; padding: 0 10px; border-radius: 8px; background: #2D41D7; color: #F2F2F2;
+                         font: 500 13px/24px "Google Sans", ui-sans-serif, "Segoe UI", system-ui, sans-serif; }
+  body.trimming #film-bar #film-save { display: block; }
+  /* The volume (Rotem, 2026-12-31): not on the bar. Its line opens upward from the sound button
+     while the pointer is over the button or the line, upright, and a press on the button still
+     mutes. Provisional: the tooltip's look, its fill, 4 px corners, 8 px from the button, fading
+     in by A1; the line as it was, 64 px long, its track in the thumbnail hover border's colour
+     so that it shows on the fill. */
+  #film-sound { position: relative; flex: none; display: flex; }
+  #film-volume-pop { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); padding-bottom: 8px; opacity: 0; visibility: hidden;
+                     transition: opacity 144ms ease-out; /* A1 */ }
+  #film-sound:hover #film-volume-pop, #film-sound.holding #film-volume-pop, #film-sound.keyed #film-volume-pop { opacity: 1; visibility: visible; }
+  #film-volume-pop .panel { display: block; padding: 12px 8px; border-radius: 4px; background: #21222C; }
+  #film-volume { width: 16px; height: 64px; }
+  #film-volume::before { left: 6px; right: auto; top: 0; bottom: 0; width: 4px; height: auto; background: #323A43; }
+  #film-volume > div { left: 6px; top: auto; bottom: 0; width: 4px; height: 0; }
+  @media (prefers-reduced-motion: reduce) { #film-volume-pop { transition: none; } }
   @media (prefers-reduced-motion: reduce) { #film-bar button { transition: none; } }
   /* The trash (S2.7): a chip at the end of the timeline opens it in the same strip, each
      trashed document with a way back; another chip returns. Provisional, Rotem's to restyle. */
@@ -571,9 +595,13 @@
     <button id="film-play" type="button" aria-label="Play"><svg viewBox="0 0 20 20"><path class="play solid" d="M7 4.5v11l9-5.5z"/><path class="pause" d="M7 5v10M13 5v10"/></svg></button>
     <span id="film-at">0:00</span>
     <div id="film-line" class="film-line" role="slider" aria-label="Position"><div></div><span id="film-trim"><i data-end="from" role="slider" aria-label="Trim start"></i><i data-end="to" role="slider" aria-label="Trim end"></i></span></div>
+    <button id="film-save" type="button">Save</button>
     <span id="film-length">0:00</span>
-    <button id="film-mute" type="button" aria-label="Mute"><svg viewBox="0 0 20 20"><path class="solid" d="M3 8v4h3l4 3.5v-11L6 8z"/><path class="on" d="M13 7.5a3.5 3.5 0 0 1 0 5M15 5a7 7 0 0 1 0 10"/><path class="off" d="M13.5 8l4 4M17.5 8l-4 4"/></svg></button>
-    <div id="film-volume" class="film-line" role="slider" aria-label="Volume"><div></div></div>
+    <span id="film-sound">
+      <button id="film-mute" type="button" aria-label="Mute"><svg viewBox="0 0 20 20"><path class="solid" d="M3 8v4h3l4 3.5v-11L6 8z"/><path class="on" d="M13 7.5a3.5 3.5 0 0 1 0 5M15 5a7 7 0 0 1 0 10"/><path class="off" d="M13.5 8l4 4M17.5 8l-4 4"/></svg></button>
+      <span id="film-volume-pop"><span class="panel"><div id="film-volume" class="film-line" role="slider" aria-label="Volume" aria-orientation="vertical"><div></div></div></span></span>
+    </span>
+    <button id="film-trim-button" type="button" aria-label="Trim" aria-pressed="false" title="Trim"><svg viewBox="0 0 20 20"><path d="M7 4H4v12h3M13 4h3v12h-3M8 10h4"/></svg></button>
   </div>
   <div id="scene">
     <svg id="arrows"></svg>
@@ -1808,7 +1836,7 @@
       const r = model.image.recording;
       hud.textContent = `${r.width}x${r.height}  recording  ${lengthText(r.trim ? r.trim[1] - r.trim[0] : r.seconds)}${r.recovered ? '  recovered' : ''}` +
         (model.image.total > 0 ? `  ${model.image.position} of ${model.image.total} in ${model.image.context}` : '') +
-        '\nSpace play  Left/Right 5 s  Up/Down volume  M mute  [ ] one frame  drag the frame\'s sides to trim  a tool annotates this frame  PgUp/PgDn previous next  Ctrl+Del delete document  Ctrl+Z/Y undo redo' +
+        '\nSpace play  Left/Right 5 s  Up/Down volume  M mute  [ ] one frame  the bar\'s trim button trims  a tool annotates this frame  PgUp/PgDn previous next  Ctrl+Del delete document  Ctrl+Z/Y undo redo' +
         (currentNotice ? `\n${currentNotice}` : '');
       return;
     }
@@ -2864,10 +2892,17 @@
   const filmPlay = document.getElementById('film-play');
   const filmMute = document.getElementById('film-mute');
   const filmTrim = document.getElementById('film-trim');
+  const filmTrimButton = document.getElementById('film-trim-button');
+  const filmSave = document.getElementById('film-save');
+  const filmSound = document.getElementById('film-sound');
   let filmAsk = 0; // each recording shown takes a number, so what belongs to an earlier one is let go
   let filmShown = null; // the picture the player shows now: when it begins, in seconds, by the player
   let filmGap = 1 / 30; // how long a picture lasts, by the last two the player showed one after the other
   let filmDrag = null; // a handle of the trim in the hand: which end, and the kept part as the drag has it
+  // Trim switched on (Rotem, 2026-12-31): the recording it is on for, the kept part as it stood
+  // when it was switched on, and as the hands have left it since, none while the whole is kept.
+  // Nothing of it is the recording's until Save.
+  let trimming = null;
   let filmWatching = 0;
   const watchFilm = () => {
     const watching = (filmWatching += 1);
@@ -2889,7 +2924,7 @@
   const filmWhole = () => (Number.isFinite(film.duration) && film.duration > 0 ? film.duration : (model.image.recording ? model.image.recording.seconds : 0));
   const filmSpan = () => {
     const whole = filmWhole();
-    const trim = filmDrag ? filmDrag.span : (model.image.recording && model.image.recording.trim);
+    const trim = filmDrag ? filmDrag.span : trimming ? trimming.span : (model.image.recording && model.image.recording.trim);
     return trim ? { from: Math.max(0, Math.min(whole, trim[0])), to: Math.max(0, Math.min(whole, trim[1])), whole, trimmed: true }
       : { from: 0, to: whole, whole, trimmed: false };
   };
@@ -2901,10 +2936,16 @@
   };
   // Playing stops on the last kept picture: the one after it is never shown.
   const holdAtTrimEnd = () => {
-    const trim = model.image.recording && model.image.recording.trim;
-    if (!trim || filmDrag || film.paused || film.seeking || !atTrimEnd(trim[1])) return;
+    const span = filmSpan();
+    if (!model.image.recording || !span.trimmed || filmDrag || film.paused || film.seeking || !atTrimEnd(span.to)) return;
     film.pause();
-    if (film.currentTime > trim[1] - 0.001) seekFilm(trim[1]);
+    if (film.currentTime > span.to - 0.001) seekFilm(span.to);
+  };
+  // What the line is: the kept part alone, and the whole recording while trim is switched on,
+  // where the frame stands around the kept part and a side can be carried back out.
+  const filmOnLine = () => {
+    const span = filmSpan();
+    return trimming ? { from: 0, to: span.whole } : { from: span.from, to: span.to };
   };
   // The moment the picture on screen begins, as the player says it.
   const filmMoment = () => (filmShown && filmShown.ask === filmAsk ? filmShown.time : film.currentTime);
@@ -2922,27 +2963,32 @@
   };
   const drawPlayer = () => {
     // The kept part is what the two times count (Rotem, 2026-12-31): how far into it the player
-    // is, and how long it runs. The line is the whole recording, with the frame around the kept part.
+    // is, and how long it runs. So is the line; with trim switched on it is the whole recording,
+    // with the frame around the kept part.
     const span = filmSpan();
     const length = span.to - span.from;
     const at = Math.max(0, Math.min(length, (film.currentTime || 0) - span.from));
-    const part = (seconds) => `${span.whole ? (seconds / span.whole) * 100 : 0}%`;
+    const line = filmOnLine();
+    const part = (seconds) => `${line.to > line.from ? (seconds / (line.to - line.from)) * 100 : 0}%`;
+    document.body.classList.toggle('trimming', !!trimming);
+    filmTrimButton.classList.toggle('on', !!trimming);
+    filmTrimButton.setAttribute('aria-pressed', trimming ? 'true' : 'false');
     filmBar.classList.toggle('playing', !film.paused && !film.ended);
     filmBar.classList.toggle('muted', film.muted || film.volume === 0);
     // Where it is, in whole seconds gone by, as a player counts; its length rounded, as its label is.
     if (filmAt.textContent !== lengthText(Math.floor(at))) filmAt.textContent = lengthText(Math.floor(at));
     if (filmLength.textContent !== lengthText(length)) filmLength.textContent = lengthText(length);
-    filmLine.firstElementChild.style.left = part(span.from);
+    filmLine.firstElementChild.style.left = part(span.from - line.from);
     filmLine.firstElementChild.style.width = part(at);
-    filmLine.style.setProperty('--from', part(span.from));
-    filmLine.style.setProperty('--to', span.whole ? part(span.to) : '100%');
+    filmLine.style.setProperty('--from', part(span.from - line.from));
+    filmLine.style.setProperty('--to', span.whole ? part(span.to - line.from) : '100%');
     for (const [side, seconds] of [[filmTrim.firstElementChild, span.from], [filmTrim.lastElementChild, span.to]]) {
       side.setAttribute('aria-valuemin', '0');
       side.setAttribute('aria-valuemax', String(Math.round(span.whole)));
       side.setAttribute('aria-valuenow', String(Math.floor(seconds)));
       side.setAttribute('aria-valuetext', lengthText(Math.floor(seconds)));
     }
-    filmVolume.firstElementChild.style.width = `${film.muted ? 0 : film.volume * 100}%`;
+    filmVolume.firstElementChild.style.height = `${film.muted ? 0 : film.volume * 100}%`;
     // What each control is and where it stands, for whoever hears the page and does not see it.
     const playing = !film.paused && !film.ended;
     const muted = film.muted || film.volume === 0;
@@ -3017,14 +3063,27 @@
     keepSound();
   };
   const toggleMute = () => { film.muted = !film.muted; keepSound(); };
+  // The volume changed by its keys shows where it now stands (Rotem, 2026-12-31): its line
+  // opens as under the pointer and closes a second after the last press. The second is
+  // provisional, his to say.
+  let volumeShown = null;
+  const showVolume = () => {
+    filmSound.classList.add('keyed');
+    clearTimeout(volumeShown);
+    volumeShown = setTimeout(() => filmSound.classList.remove('keyed'), 1000);
+  };
   filmPlay.addEventListener('click', (event) => { playPause(); event.currentTarget.blur(); });
   filmMute.addEventListener('click', (event) => { toggleMute(); event.currentTarget.blur(); });
-  // A press on a line goes there, and a drag along it follows the hand.
-  const dragLine = (line, to, done) => {
+  // A press on a line goes there, and a drag along it follows the hand. An upright line is
+  // read from its foot.
+  const dragLine = (line, to, done, upright) => {
     line.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
       try { line.setPointerCapture(event.pointerId); } catch { /* a pointer Windows does not know, as a check's is */ }
-      const where = (e) => { const r = line.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width))); };
+      const where = (e) => {
+        const r = line.getBoundingClientRect();
+        return Math.max(0, Math.min(1, upright ? (r.bottom - e.clientY) / Math.max(1, r.height) : (e.clientX - r.left) / Math.max(1, r.width)));
+      };
       to(where(event), true);
       const move = (e) => to(where(e), false);
       const up = (e) => {
@@ -3042,9 +3101,12 @@
   let filmWasPlaying = false;
   dragLine(filmLine, (part, first) => {
     if (first) { filmWasPlaying = !film.paused && !film.ended; film.pause(); }
-    if (Number.isFinite(film.duration)) seekFilm(part * film.duration);
+    const line = filmOnLine();
+    if (Number.isFinite(film.duration)) seekFilm(line.from + part * (line.to - line.from));
   }, () => { if (filmWasPlaying) film.play().catch(() => {}); });
-  dragLine(filmVolume, (part) => setVolume(part));
+  // The volume's line stays open while it is held, wherever the hand goes meanwhile.
+  dragLine(filmVolume, (part, first) => { if (first) filmSound.classList.add('holding'); setVolume(part); },
+    () => filmSound.classList.remove('holding'), true);
   // A trim is kept by the host, which puts each handle at a picture's own edge and answers with
   // where they stand. One at a time, in the order asked, so Ctrl+Z and Ctrl+Shift+Z pressed
   // quickly land in their order.
@@ -3056,6 +3118,8 @@
       const now = said.trim || null;
       if (model.image.recording && model.image.document_id === id) {
         model.image.recording.trim = now;
+        // Undone or done again while trim is switched on: what the hands have starts from it.
+        if (trimming && trimming.id === id) { trimming.was = now; trimming.span = now ? [...now] : null; }
         // The player stands inside the kept part.
         if (now && Number.isFinite(film.duration) && (film.currentTime < now[0] || film.currentTime >= now[1])) { film.pause(); seekFilm(film.currentTime); }
         drawPlayer();
@@ -3074,19 +3138,56 @@
     if (!sameTrim(was, now)) recordAct(() => { setTrim(id, was).catch(() => {}); }, () => { setTrim(id, now).catch(() => {}); });
     return now;
   };
+  // The trim's switch: on, the frame and its sides are there and the line is the whole
+  // recording; pressed again, or the recording left, what the hands did is dropped.
+  const dropTrim = () => {
+    if (!trimming) return;
+    trimming = null;
+    filmDrag = null;
+    // The player stands inside the kept part the recording has.
+    const span = filmSpan();
+    if (model.image.recording && span.trimmed && Number.isFinite(film.duration) && (film.currentTime < span.from || film.currentTime >= span.to)) { film.pause(); seekFilm(film.currentTime); }
+    drawPlayer();
+  };
+  const toggleTrim = () => {
+    if (!model.image.recording) return;
+    if (trimming) { dropTrim(); return; }
+    const kept = model.image.recording.trim;
+    trimming = { id: model.image.document_id, was: kept, span: kept ? [...kept] : null };
+    drawPlayer();
+  };
+  // Save keeps what the hands did as the recording's trim, one act of undo (CLAUDE.md rule
+  // 23), and switches trim off. A trim the host could not keep is not shown as one.
+  const saveTrim = async () => {
+    if (!trimming) return null;
+    const { id, was, span } = trimming;
+    trimming = null;
+    if (!model.image.recording || model.image.document_id !== id) { drawPlayer(); return null; }
+    // Where the hands left it, until the host says where the pictures' edges put it.
+    model.image.recording.trim = span;
+    drawPlayer();
+    try {
+      return await trimRecording(id, span, was);
+    } catch (err) {
+      if (model.image.recording && model.image.document_id === id) { model.image.recording.trim = was; drawPlayer(); }
+      return was;
+    }
+  };
+  filmTrimButton.addEventListener('click', (event) => { toggleTrim(); event.currentTarget.blur(); });
+  filmSave.addEventListener('click', (event) => { saveTrim(); event.currentTarget.blur(); });
   // A side of the frame in the hand: the kept part follows it, never shorter than a tenth of a
-  // second, and the picture it stands on shows, so the cut is made by eye. Let go, it is kept.
+  // second, and the picture it stands on shows, so the cut is made by eye. Let go, it stays
+  // where the hand left it, the recording's only at Save.
   for (const handle of filmTrim.children) {
     handle.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 || !model.image.recording || filmDrag) return;
+      if (event.button !== 0 || !model.image.recording || !trimming || filmDrag) return;
       const whole = filmWhole();
       if (!whole) return;
       event.preventDefault();
       event.stopPropagation();
       try { handle.setPointerCapture(event.pointerId); } catch { /* a pointer Windows does not know, as a check's is */ }
       const end = handle.dataset.end;
-      const id = model.image.document_id;
-      const was = model.image.recording.trim;
+      const mode = trimming;
       const { from, to } = filmSpan();
       const drag = (filmDrag = { end, span: [from, to] });
       const least = Math.min(0.1, whole);
@@ -3107,16 +3208,10 @@
         handle.removeEventListener('pointercancel', up);
         if (filmDrag !== drag) return;
         filmDrag = null;
-        if (!model.image.recording || model.image.document_id !== id) return;
-        // Where the hand left it, until the host says where the pictures' edges put it.
-        model.image.recording.trim = drag.span;
+        if (trimming !== mode) return;
+        // Both sides at the ends again is the whole recording, and no trim.
+        mode.span = drag.span[0] <= 0.001 && drag.span[1] >= whole - 0.001 ? null : drag.span;
         drawPlayer();
-        // A trim the host could not keep is not shown as one.
-        trimRecording(id, drag.span, was).catch(() => {
-          if (!model.image.recording || model.image.document_id !== id) return;
-          model.image.recording.trim = was;
-          drawPlayer();
-        });
       };
       handle.addEventListener('pointermove', move);
       handle.addEventListener('pointerup', up);
@@ -3129,8 +3224,8 @@
     if (event.key === ' ' || event.code === 'Space') { playPause(); return true; }
     if (event.key === 'ArrowLeft') { seekFilm((filmWanted != null ? filmWanted : film.currentTime) - 5); return true; }
     if (event.key === 'ArrowRight') { seekFilm((filmWanted != null ? filmWanted : film.currentTime) + 5); return true; }
-    if (event.key === 'ArrowUp') { setVolume(film.volume + 0.1); return true; }
-    if (event.key === 'ArrowDown') { setVolume(film.volume - 0.1); return true; }
+    if (event.key === 'ArrowUp') { setVolume(film.volume + 0.1); showVolume(); return true; }
+    if (event.key === 'ArrowDown') { setVolume(film.volume - 0.1); showVolume(); return true; }
     if (event.code === 'KeyM') { toggleMute(); return true; }
     if (event.code === 'BracketLeft') { stepFilm(-1).catch((err) => console.error('step', err)); return true; }
     if (event.code === 'BracketRight') { stepFilm(1).catch((err) => console.error('step', err)); return true; }
@@ -3158,7 +3253,11 @@
     filmWanted = null;
     filmSeeking = false;
     filmDrag = null;
+    trimming = null;
+    clearTimeout(volumeShown);
+    filmSound.classList.remove('keyed');
     document.body.classList.remove('filming');
+    document.body.classList.remove('trimming');
     if (film.hasAttribute('src')) {
       film.pause();
       film.removeAttribute('src');
@@ -5157,6 +5256,9 @@
     copyRecordingSmaller,
     exportRecording,
     filmSpan,
+    toggleTrim,
+    saveTrim,
+    trimming: () => (trimming ? { id: trimming.id, was: trimming.was, span: trimming.span } : null),
     filmGap: () => filmGap,
     trimSettled: () => trimChain,
     fitMargin,

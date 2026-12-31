@@ -117,11 +117,22 @@ try {
   const after = await state();
   check(after.notes === 0 && !after.placing && after.recording, `none of it made a note or moved a picture: ${JSON.stringify(after)}`);
 
-  console.log('=== the two sides of the trim\'s frame, dragged (S5.13)');
+  // After a press on the line, the pointer moved along it with no button down moves nothing
+  // (Rotem, 2026-12-31: a hover moved the player in a copy from before the fix).
+  const restsAt = await film('currentTime');
+  await mouse('mouseMoved', from, { button: 'none', buttons: 0 });
+  await mouse('mouseMoved', mid, { button: 'none', buttons: 0 });
+  await sleep(500);
+  check(Math.abs((await film('currentTime')) - restsAt) < 0.001 && !(await film('seeking')),
+    `a hover along the line after that moves nothing: it stood at ${restsAt.toFixed(2)} s and stands at ${(await film('currentTime')).toFixed(2)}`);
+
+  console.log('=== the trim\'s switch, the two sides of its frame, and Save (S5.13; Rotem, 2026-12-31)');
   // A side as a person sees it: the frame's own edge, half way up the line.
   const side = (which) => ask(`(() => { const r = document.querySelector('#film-trim').getBoundingClientRect();
     return { x: ${which === 'from' ? 'r.left + 2' : 'r.right - 2'}, y: r.top + r.height / 2 }; })()`);
   const trim = () => ask('reconEditor.model.image.recording && reconEditor.model.image.recording.trim');
+  const hands = () => ask('reconEditor.trimming() && (reconEditor.trimming().span || "whole")');
+  const framed = () => ask('getComputedStyle(document.getElementById("film-trim")).display !== "none" && getComputedStyle(document.getElementById("film-save")).display !== "none"');
   const carry = async (which, along) => {
     const [at, on, end] = [await side(which), await placeOf('#film-line', which === 'from' ? along / 2 : (1 + along) / 2), await placeOf('#film-line', along)];
     await mouse('mouseMoved', at, { button: 'none' });
@@ -129,32 +140,58 @@ try {
     await mouse('mouseMoved', on, { buttons: 1 });
     await mouse('mouseMoved', end, { buttons: 1 });
     await mouse('mouseReleased', end, { buttons: 0, clickCount: 1 });
-    await ask('reconEditor.trimSettled().then(() => true)');
+    await sleep(150);
   };
-  const untrimmed = await trim();
+  const near = (span, a, b) => !!span && span !== 'whole' && Math.abs(span[0] - length * a) < 0.1 && Math.abs(span[1] - length * b) < 0.1;
+  const offAtFirst = !(await framed());
+  await press('#film-trim-button');
+  const on = await until(() => framed(), 3000);
+  check(offAtFirst && !!on && (await hands()) === 'whole', `no frame until the trim button is pressed, and then the frame around the whole line, with Save: before ${!offAtFirst}, after ${!!on}`);
   await carry('from', 0.25);
-  const front = await until(async () => { const t = await trim(); return t && Math.abs(t[0] - length * 0.25) < 0.1 ? t : null; }, 5000);
-  check(untrimmed == null && !!front, `the left side, pressed and carried to a quarter of the line, cuts the start: ${JSON.stringify(untrimmed)}, then ${JSON.stringify(await trim())}`);
   await carry('to', 0.6);
-  const both = await until(async () => { const t = await trim(); return t && Math.abs(t[0] - length * 0.25) < 0.1 && Math.abs(t[1] - length * 0.6) < 0.1 ? t : null; }, 5000);
-  await until(async () => { const t = await trim(); return t && (await film('currentTime')) < t[1] && !(await film('seeking')); }, 3000);
+  const carried = await hands();
+  await until(async () => { const t = await hands(); return near(t, 0.25, 0.6) && (await film('currentTime')) < t[1] && !(await film('seeking')); }, 3000);
   const stands = await film('currentTime');
-  check(!!both && stands >= both[0] && stands < both[1],
-    `the right side, carried to six tenths, cuts the end, and the player stands inside the kept part: ${JSON.stringify(await trim())}, at ${stands.toFixed(2)} s`);
+  check(near(carried, 0.25, 0.6) && (await trim()) == null && stands >= carried[0] && stands < carried[1],
+    `the two sides, pressed and carried to a quarter and to six tenths, stay there, the player inside, and the recording is not trimmed yet: the hands have ${JSON.stringify(carried)}, the recording ${JSON.stringify(await trim())}, at ${stands.toFixed(2)} s`);
   // Inside the frame the line is the line still: a press there moves the player, not a side.
   const inside = await placeOf('#film-line', 0.4);
   await mouse('mouseMoved', inside, { button: 'none' });
   await mouse('mousePressed', inside, { buttons: 1, clickCount: 1 });
   await mouse('mouseReleased', inside, { buttons: 0, clickCount: 1 });
   const moved = await until(() => ask(`Math.abs(reconEditor.film.currentTime - ${length * 0.4}) < 0.4 && !reconEditor.film.seeking`), 5000);
-  const kept = await trim();
-  check(!!moved && !!both && !!kept && kept[0] === both[0] && kept[1] === both[1],
-    `a press inside the frame moves the player and leaves the trim: at ${(await film('currentTime')).toFixed(2)} s, ${JSON.stringify(kept)}`);
+  check(!!moved && near(await hands(), 0.25, 0.6), `a press inside the frame moves the player and leaves the sides: at ${(await film('currentTime')).toFixed(2)} s, ${JSON.stringify(await hands())}`);
+  await press('#film-save');
+  const closedAtSave = await until(async () => near(await trim(), 0.25, 0.6) && !(await framed()), 5000);
+  await ask('reconEditor.trimSettled().then(() => true)');
+  // As the host kept it, each side at a picture's own edge.
+  const saved = closedAtSave ? await trim() : null;
+  check(!!saved && (await hands()) == null, `a press on Save keeps it and switches trim off: the recording has ${JSON.stringify(await trim())}, the frame ${(await framed()) ? 'shown' : 'not shown'}`);
+  // Switched off, the line is the kept part: its middle is the kept part's middle.
+  const middle = await placeOf('#film-line', 0.5);
+  await mouse('mouseMoved', middle, { button: 'none' });
+  await mouse('mousePressed', middle, { buttons: 1, clickCount: 1 });
+  await mouse('mouseReleased', middle, { buttons: 0, clickCount: 1 });
+  const wanted = saved ? (saved[0] + saved[1]) / 2 : 0;
+  const atMiddle = await until(() => ask(`Math.abs(reconEditor.film.currentTime - ${wanted}) < 0.2 && !reconEditor.film.seeking`), 5000);
+  check(!!atMiddle, `switched off, a press on the middle of the line goes to the middle of the kept part: at ${(await film('currentTime')).toFixed(2)} s for ${wanted.toFixed(2)}`);
+  await press('#film-trim-button');
+  await until(() => framed(), 3000);
+  await carry('from', 0.5);
+  await press('#film-trim-button');
+  const dropped = await until(async () => !(await framed()) && (await hands()) == null, 3000);
+  const afterDrop = await trim();
+  check(!!dropped && !!saved && !!afterDrop && afterDrop[0] === saved[0] && afterDrop[1] === saved[1],
+    `a side carried and the trim button pressed again: the change is dropped, the recording as it was: ${JSON.stringify(afterDrop)}`);
+  await press('#film-trim-button');
+  await until(() => framed(), 3000);
   await carry('from', 0);
   await carry('to', 1);
-  const whole = await until(async () => (await trim()) == null, 5000);
+  await press('#film-save');
+  const whole = await until(async () => (await trim()) == null && !(await framed()), 5000);
+  await ask('reconEditor.trimSettled().then(() => true)');
   const quiet = await state();
-  check(!!whole && quiet.notes === 0 && !quiet.placing && quiet.recording, `both sides carried back to the ends keep the whole again, and no note was made: ${JSON.stringify(await trim())}, ${JSON.stringify(quiet)}`);
+  check(!!whole && quiet.notes === 0 && !quiet.placing && quiet.recording, `both sides carried back to the ends and saved keep the whole again, and no note was made: ${JSON.stringify(await trim())}, ${JSON.stringify(quiet)}`);
 
   console.log('=== and after a capture with a tool in hand');
   await ask(`reconEditor.strip.querySelector('.thumb[data-id="${shot}"]').click() || true`);
@@ -175,6 +212,37 @@ try {
   await press('#film-play');
   const pausedToo = await until(() => film('paused'), 4000);
   check(!!playingToo && !!pausedToo, `and the play button plays and pauses all the same: played ${!!playingToo}, paused ${!!pausedToo}`);
+
+  console.log('=== the volume, which opens upward from the sound button (Rotem, 2026-12-31)');
+  // The film stands paused, so the volume set here is heard by nobody; it is muted again after.
+  const pop = () => ask('getComputedStyle(document.getElementById("film-volume-pop")).visibility === "visible" && getComputedStyle(document.getElementById("film-volume-pop")).opacity');
+  const shut = await pop();
+  const sound = await placeOf('#film-mute');
+  await mouse('mouseMoved', sound, { button: 'none' });
+  const open = await until(async () => (await pop()) === '1', 3000);
+  const where = await ask(`(() => { const b = document.getElementById('film-mute').getBoundingClientRect(), v = document.getElementById('film-volume').getBoundingClientRect(), bar = document.getElementById('film-bar');
+    return { above: v.bottom <= b.top, over: Math.abs((v.left + v.right) / 2 - (b.left + b.right) / 2) < 1, upright: v.height > v.width, last: bar.lastElementChild.id, onBar: !!bar.querySelector(':scope > #film-volume') }; })()`);
+  check(shut === false && !!open && where.above && where.over && where.upright && !where.onBar && where.last === 'film-trim-button',
+    `the volume is not on the bar: the pointer over the sound button opens it above the button, upright, and the trim button is the bar's last: ${JSON.stringify(where)}`);
+  // Up from the button onto the line, and a press a quarter of the way up it.
+  const quarterUp = await ask(`(() => { const r = document.getElementById('film-volume').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - r.height * 0.25 }; })()`);
+  await mouse('mouseMoved', { x: sound.x, y: (sound.y + quarterUp.y) / 2 }, { button: 'none' });
+  await mouse('mouseMoved', quarterUp, { button: 'none' });
+  const stillOpen = (await pop()) === '1';
+  await mouse('mousePressed', quarterUp, { buttons: 1, clickCount: 1 });
+  await mouse('mouseReleased', quarterUp, { buttons: 0, clickCount: 1 });
+  const set = await until(() => ask('Math.abs(reconEditor.film.volume - 0.25) < 0.03'), 3000);
+  check(stillOpen && !!set, `it stays open on the way up to it, and a press a quarter of the way up sets the volume to a quarter: open ${stillOpen}, volume ${await film('volume')}`);
+  const volume = await film('volume');
+  const half = await ask(`(() => { const r = document.getElementById('film-volume').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - r.height * 0.5 }; })()`);
+  await mouse('mouseMoved', half, { button: 'none', buttons: 0 });
+  await sleep(300);
+  check(Math.abs((await film('volume')) - volume) < 0.001, `a hover along it after that changes nothing: ${volume}, then ${await film('volume')}`);
+  await mouse('mouseMoved', await placeOf('#film-play'), { button: 'none' });
+  const closed = await until(async () => (await pop()) === false, 3000);
+  await press('#film-mute');
+  const mutedAgain = await until(() => film('muted'), 3000);
+  check(!!closed && !!mutedAgain, `the pointer gone, it closes; and a press on the sound button still mutes: closed ${!!closed}, muted ${!!mutedAgain}`);
 
   await invoke('editor_check_recordings_clear');
   ws.close();

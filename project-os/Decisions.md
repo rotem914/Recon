@@ -171,57 +171,9 @@ task touches. A line in _italics_ means part of that entry no longer holds.
 - 2026-12-31 · A trim is two numbers in a recording's document and never a cut of its file. What leaves by Copy, Save As and the export is the exact cut, decoded and written fresh the way a recording goes, on a thread of its own.
 - 2026-12-31 · Recording is in every build, the Drive export with it, its button showing before Google is connected; only the checks' commands, plants and stand-ins stay behind their feature.
 - 2026-12-31 · A smaller copy is drawn with coarser steps and never by a rate, never coarser than a floor looked at by eye, and found in two passes at the most; one that does not fit at the floor is refused, by Rotem's answer.
+- 2026-12-31 · Trim is switched on by a button and kept by Save, by Rotem's word; a Save is one act of undo, and a side carried is nobody's until then. (Supersedes "one drag of a side is one act" and the frame around every recording in the entry of the same day on the trim.)
 
 ---
-
-## 2026-10-26 · The second instance raises the editor window itself, with the right the click gave it, and the hand-off message is Recon's own
-
-### Context
-The first open of the day still came up behind every window after the 2026-10-15 fix (Rotem,
-2026-10-26). That fix handed the launching Recon's right to the foreground to the Recon in the
-tray, which then asked for a second and a half; it was measured with the Start menu held open
-and with a stand-in launcher, never with the real click, whose proof it left to Rotem's hand.
-The product keeps no record of those lines: they go to the standard output, which a launch
-from the pin has none of, so which half failed, the right revoked as the shell finished the
-launch or never granted, is unknown. The only Recon shortcut on this computer is the taskbar
-pin, where no Start menu is in front at all, so the refusal measured on 2026-10-15 does not
-even cover it. A window hidden since logon sits under everything opened since, which is why a
-refused show puts it beneath all the windows, not behind one.
-
-### Options
-1. Option 4 of the 2026-10-15 decision: the launching Recon, which holds the right Windows
-   gives the program a click starts, raises the window itself and quits only then. Recon then
-   sends the hand-off message in the plugin's place, since the plugin quits the moment the
-   message is delivered.
-2. Log first: write the two outcomes into the timing log, read the next first open, then
-   choose a route on evidence.
-3. Force, through `AttachThreadInput`: rejected on 2026-10-15, and still rejected.
-
-### Decision
-Option 1 with the two log lines of option 2 riding along, Rotem's `Fix` on 2026-10-26.
-`handoff.rs` finds the running Recon by the plugin's own window, sends the plugin's message
-(the format of version 2.4.4, tested against its receiver's reading), waits up to three
-seconds for the editor window to be on screen, since a file is decoded on a thread before its
-show, then asks for the front from the launching process every 100 ms up to fifteen times,
-and quits. The grant through `AllowSetForegroundWindow` is gone: a launcher that can grant can
-raise, and one that cannot raise could not grant. The running Recon's own asks in
-`editor::show` stay. Both outcomes go into the timing log as counts, never a window's name
-(the 2026-10-07 rule); the second instance writes its line straight into the file, having no
-writer thread. A second instance started with `--startup` is left to the plugin: no click is
-behind it.
-
-### Consequences
-Every start while Recon sits in the tray, the pin, the Start menu and a file from Explorer
-alike, is raised by the process the click started. That process lives up to a second and a
-half longer, without a window, and up to three seconds more while a file decodes; a file slower
-than that comes up behind as before, and the log says so. The plugin's wire format is now read
-in two places, its receiver and `handoff::payload`, so a plugin update is checked against the
-test that pins it. The 2026-10-15 probe measurements describe the old code. NOT measured here:
-the real click, the probe having run while the screen saver held the input desktop; Rotem's
-first open after the release is the proof, and the two lines in the timing log say which half
-failed if it fails again. Revisit then: it would mean the launching process's own right does
-not survive the shell finishing the launch either, and the routes left are the shell's own
-activation of the window, or force.
 
 ## 2026-11-29 · A line's end is taken by a press near it and by an unpainted hold under its handle, ten screen pixels at any zoom; the drawn handles stay a mark
 
@@ -1377,3 +1329,37 @@ the Export menu does not open, so no smaller copy then. Worth revisiting: more s
 are one constant and one menu line each; a lighter sound, 96 kbit/s being 0.7 MB of every
 minute; and a recording made before 2026-12-27, whose key frames stand closer, which comes
 out lighter than the rule expects and so a little coarser than it had to be.
+
+## 2026-12-31 · Trim is switched on by a button and kept by Save; a Save is one act of undo
+
+### Context
+S5.13 put the trim's frame around every recording's line and kept each drag of a side at
+once, as an act of its own. After using it Rotem asked for three things: the sides are not
+to be lit all the time, so a trim button at the bar's right end switches them on; a small
+Save at the line's right end keeps the change, and leaving without it drops it; and the
+volume's line opens upward from the sound button, on hover, in place of standing on the bar.
+With trim off he chose the line as the kept part alone.
+
+### Options
+Rotem's, each put to him as what he would see (the recording plan's C46 to C49). The
+assistant's, inside them:
+- **What a carried side is before Save.** Sent to the host and taken back on a drop; or
+  held by the page alone, nothing sent until Save.
+- **Undo while trim is on.** Refused; or done, with what the hands have starting from it.
+- **Escape while trim is on.** A new meaning, dropping the change; or left as it is.
+
+### Decision
+The page alone holds what the hands did: nothing reaches the recording's document before
+Save, so a drop has nothing to take back and a crash in the middle leaves the recording as
+it was. The host still puts each side at a picture's own edge, at Save. An undo or redo
+while trim is on is done, and what the hands have starts from the result, since refusing
+Ctrl+Z is never what the rest of Recon does. Escape is left as it is: he did not ask, and a
+new meaning for it is his to give.
+
+### Consequences
+A Save is one act of undo however many times the sides were carried before it. While trim
+is on the player keeps to what the hands have, so a cut is still made by eye. Escape with
+trim on hides Recon and trim is still on when it comes back. With the volume off the bar,
+the up and down arrows changed it with nothing on screen to show it; told so, he had its
+line open for a second at those keys, the same day. The looks, the trim button's icon, Save
+and the volume's panel, are provisional and his to restyle.

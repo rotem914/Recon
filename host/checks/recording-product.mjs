@@ -146,11 +146,16 @@ try {
 
   console.log('A trim, and what leaves');
   const before = hash(join(documents, String(whole), 'recording.mp4'));
+  await press('#film-trim-button');
   const side = await ask('(() => { const r = document.querySelector("#film-trim").getBoundingClientRect(); return { x: r.left + 2, y: r.top + r.height / 2 }; })()');
   await drag(side, await placeOf('#film-line', 0.25), await placeOf('#film-line', 0.5));
+  await sleep(300);
+  const unsaved = record(whole).source.trim;
+  await press('#film-save');
   await ask('reconEditor.trimSettled().then(() => true)');
   const trim = await until(() => record(whole).source.trim, 5000);
-  check('the frame\'s left side carried to the middle keeps the second half, in the document', !!trim && Math.abs(trim[0] - 6) < 0.15 && Math.abs(trim[1] - 12) < 0.05, JSON.stringify(trim));
+  check('nothing is kept before Save', unsaved === undefined, JSON.stringify(unsaved));
+  check('trim switched on, the frame\'s left side carried to the middle, and Save: the second half is kept, in the document', !!trim && Math.abs(trim[0] - 6) < 0.15 && Math.abs(trim[1] - 12) < 0.05, JSON.stringify(trim));
   await key('c', 'KeyC', 67, CTRL);
   const copied = await says('copied Recon ', 30000);
   const waiting = existsSync(outbox) ? readdirSync(outbox) : [];

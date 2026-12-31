@@ -3035,3 +3035,52 @@ them. The kit's mods plugin reads the wrap-up rule by its words, not its number,
 renumber costs it nothing (`mods/hooks/Reply-check.ts` at `748f930`). Recon's two rules
 numbered 18 stay as they are; nothing points at the second by number. Revisit if the kit ever
 numbers its rules in a way that cannot be mapped, or if Rotem renumbers his own two.
+
+## 2026-10-26 · The second instance raises the editor window itself, with the right the click gave it, and the hand-off message is Recon's own
+
+### Context
+The first open of the day still came up behind every window after the 2026-10-15 fix (Rotem,
+2026-10-26). That fix handed the launching Recon's right to the foreground to the Recon in the
+tray, which then asked for a second and a half; it was measured with the Start menu held open
+and with a stand-in launcher, never with the real click, whose proof it left to Rotem's hand.
+The product keeps no record of those lines: they go to the standard output, which a launch
+from the pin has none of, so which half failed, the right revoked as the shell finished the
+launch or never granted, is unknown. The only Recon shortcut on this computer is the taskbar
+pin, where no Start menu is in front at all, so the refusal measured on 2026-10-15 does not
+even cover it. A window hidden since logon sits under everything opened since, which is why a
+refused show puts it beneath all the windows, not behind one.
+
+### Options
+1. Option 4 of the 2026-10-15 decision: the launching Recon, which holds the right Windows
+   gives the program a click starts, raises the window itself and quits only then. Recon then
+   sends the hand-off message in the plugin's place, since the plugin quits the moment the
+   message is delivered.
+2. Log first: write the two outcomes into the timing log, read the next first open, then
+   choose a route on evidence.
+3. Force, through `AttachThreadInput`: rejected on 2026-10-15, and still rejected.
+
+### Decision
+Option 1 with the two log lines of option 2 riding along, Rotem's `Fix` on 2026-10-26.
+`handoff.rs` finds the running Recon by the plugin's own window, sends the plugin's message
+(the format of version 2.4.4, tested against its receiver's reading), waits up to three
+seconds for the editor window to be on screen, since a file is decoded on a thread before its
+show, then asks for the front from the launching process every 100 ms up to fifteen times,
+and quits. The grant through `AllowSetForegroundWindow` is gone: a launcher that can grant can
+raise, and one that cannot raise could not grant. The running Recon's own asks in
+`editor::show` stay. Both outcomes go into the timing log as counts, never a window's name
+(the 2026-10-07 rule); the second instance writes its line straight into the file, having no
+writer thread. A second instance started with `--startup` is left to the plugin: no click is
+behind it.
+
+### Consequences
+Every start while Recon sits in the tray, the pin, the Start menu and a file from Explorer
+alike, is raised by the process the click started. That process lives up to a second and a
+half longer, without a window, and up to three seconds more while a file decodes; a file slower
+than that comes up behind as before, and the log says so. The plugin's wire format is now read
+in two places, its receiver and `handoff::payload`, so a plugin update is checked against the
+test that pins it. The 2026-10-15 probe measurements describe the old code. NOT measured here:
+the real click, the probe having run while the screen saver held the input desktop; Rotem's
+first open after the release is the proof, and the two lines in the timing log say which half
+failed if it fails again. Revisit then: it would mean the launching process's own right does
+not survive the shell finishing the launch either, and the routes left are the shell's own
+activation of the window, or force.

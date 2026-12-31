@@ -241,13 +241,24 @@ export async function recordingChecks({ editor, invoke, say, check }) {
   check('the right and left arrows move five seconds along the line, and stop at its start',
     !!forward && !!backward && !!atStart && at.textContent === '0:00', `to 11 s ${!!forward}, back to 6 s ${!!backward}, at the start ${!!atStart}`);
   const loud = film.volume;
+  // The volume's line is off the bar, and its keys open it for a moment (Rotem, 2026-12-31).
+  const volumePop = document.getElementById('film-volume-pop');
+  const volumeOpen = () => getComputedStyle(volumePop).visibility === 'visible';
+  const shutBefore = !volumeOpen();
   key('ArrowDown');
   key('ArrowDown');
   const lower = film.volume;
+  const openedByKey = volumeOpen();
   key('ArrowUp');
   const raised = film.volume;
   await sleep(600);
+  const stillOpenAtKey = volumeOpen();
+  const fillAtKey = parseFloat(document.getElementById('film-volume').firstElementChild.style.height);
   const kept = await invoke('editor_player_sound');
+  await sleep(700);
+  check('the volume\'s keys open its line for a moment, standing where the volume now does, and it closes a second after the last press',
+    shutBefore && openedByKey && Math.abs(fillAtKey - raised * 100) < 0.01 && stillOpenAtKey && !volumeOpen(),
+    `shut before ${shutBefore}, open at the key ${openedByKey}, its fill at ${fillAtKey}% for a volume of ${raised}, still open 0.6 s on ${stillOpenAtKey}, open 1.3 s on ${volumeOpen()}`);
   check('the down and up arrows change the volume by a tenth, a change unmutes, and it is remembered',
     Math.abs(lower - (loud - 0.2)) < 0.001 && Math.abs(raised - (loud - 0.1)) < 0.001 && !film.muted && Math.abs(kept.volume - raised) < 0.001 && kept.muted === false,
     `${loud} then ${lower} then ${raised}; kept as ${kept.volume}, muted ${kept.muted}`);
@@ -530,16 +541,37 @@ export async function recordingChecks({ editor, invoke, say, check }) {
     const [FROM, TO] = [97 / 30, 283 / 30];
     const same = (trim, from, to) => !!trim && Math.abs(trim[0] - from) < 1e-6 && Math.abs(trim[1] - to) < 1e-6;
 
+    // The trim's switch (Rotem, 2026-12-31): the frame is there only while trim is switched on.
+    const trimButton = document.getElementById('film-trim-button');
+    const save = document.getElementById('film-save');
+    const shown = (el) => getComputedStyle(el).display !== 'none';
+    const lit = () => trimButton.classList.contains('on') && trimButton.getAttribute('aria-pressed') === 'true';
+    const lastOnBar = bar.lastElementChild === trimButton;
+    check('with trim switched off there is no frame and no Save: the trim button stands at the bar\'s right end, not lit',
+      !shown(frame) && !shown(save) && shown(trimButton) && lastOnBar && !lit() && editor.trimming() == null && (await kept()) == null,
+      `the frame ${shown(frame) ? 'shown' : 'not shown'}, Save ${shown(save) ? 'shown' : 'not shown'}, the button the bar's last ${lastOnBar}, lit ${lit()}`);
+    trimButton.click();
     const edge = getComputedStyle(frame);
-    check('the frame stands around the whole line until it is trimmed, in the brand\'s blue, and its two sides are the handles',
-      Math.abs(box().left - rail().left) < 1 && Math.abs(box().right - rail().right) < 1 && edge.borderLeftColor === 'rgb(45, 65, 215)' && edge.borderTopColor === 'rgb(45, 65, 215)'
-        && getComputedStyle(left).cursor === 'ew-resize' && getComputedStyle(right).cursor === 'ew-resize' && model.image.recording.trim == null && (await kept()) == null,
-      `the frame ${box().left.toFixed(1)} to ${box().right.toFixed(1)} on a line ${rail().left.toFixed(1)} to ${rail().right.toFixed(1)}, ${edge.borderLeftColor}; the document says ${JSON.stringify(await kept())}`);
+    const saveAt = save.getBoundingClientRect();
+    check('switched on, the frame stands around the whole line in the brand\'s blue, its two sides the handles, the button lit, and Save at the line\'s right end',
+      shown(frame) && Math.abs(box().left - rail().left) < 1 && Math.abs(box().right - rail().right) < 1 && edge.borderLeftColor === 'rgb(45, 65, 215)' && edge.borderTopColor === 'rgb(45, 65, 215)'
+        && getComputedStyle(left).cursor === 'ew-resize' && getComputedStyle(right).cursor === 'ew-resize' && lit() && shown(save) && save.textContent === 'Save'
+        && saveAt.left >= rail().right && saveAt.left - rail().right <= 13 && model.image.recording.trim == null && (await kept()) == null,
+      `the frame ${box().left.toFixed(1)} to ${box().right.toFixed(1)} on a line ${rail().left.toFixed(1)} to ${rail().right.toFixed(1)}, ${edge.borderLeftColor}; Save ${(saveAt.left - rail().right).toFixed(0)} px after the line; the document says ${JSON.stringify(await kept())}`);
 
     say('a side of the frame dragged');
     // The line is as long as the player says the recording is, a hair over its pictures' twelve seconds.
     const D = film.duration;
     const before13 = Math.max(0, ...editor.actsOf().map((a) => a.seq));
+    // Both sides carried, by the hands: the left to 3.24 s and the right to 9.42 s.
+    const carry = async () => {
+      grab(left, 'pointerdown', (box().left - rail().left) / rail().width);
+      grab(left, 'pointermove', 3.24 / D);
+      grab(left, 'pointerup', 3.24 / D);
+      grab(right, 'pointerdown', (box().right - rail().left) / rail().width);
+      grab(right, 'pointermove', 9.42 / D);
+      grab(right, 'pointerup', 9.42 / D);
+    };
     grab(left, 'pointerdown', 0);
     grab(left, 'pointermove', 0.2);
     grab(left, 'pointermove', 3.24 / D);
@@ -548,18 +580,41 @@ export async function recordingChecks({ editor, invoke, say, check }) {
     check('the kept part follows the hand, and the picture the side stands on shows while it is dragged',
       !!follows && Math.abs(during - 3.24 / D) < 0.005 && film.paused, `the side at ${(during * 100).toFixed(1)}% of the line, the player at ${film.currentTime.toFixed(3)} s`);
     grab(left, 'pointerup', 3.24 / D);
-    await editor.trimSettled();
     grab(right, 'pointerdown', 1);
     grab(right, 'pointermove', 9.42 / D);
     grab(right, 'pointerup', 9.42 / D);
+    await sleep(200);
+    const inHand = editor.trimming();
+    check('let go, the sides stay where the hands left them, and nothing is the recording\'s yet: its document has no trim before Save',
+      !!inHand && !!inHand.span && Math.abs(inHand.span[0] - 3.24) < 0.02 && Math.abs(inHand.span[1] - 9.42) < 0.02 && model.image.recording.trim == null && (await kept()) == null
+        && Math.abs((box().left - rail().left) / rail().width - 3.24 / D) < 0.005 && Math.abs((box().right - rail().left) / rail().width - 9.42 / D) < 0.005,
+      `the hands have ${JSON.stringify(inHand && inHand.span)}, the page ${JSON.stringify(model.image.recording.trim)}, the document ${JSON.stringify(await kept())}`);
+    trimButton.click();
+    await sleep(200);
+    check('the button pressed again drops it: no frame, no Save, the button not lit, the document as it was, and the two times the whole recording\'s',
+      !shown(frame) && !shown(save) && !lit() && editor.trimming() == null && model.image.recording.trim == null && (await kept()) == null && runs.textContent === '0:12'
+        && editor.actsOf().filter((a) => a.seq > before13).length === 0,
+      `the frame ${shown(frame) ? 'shown' : 'not shown'}, the document ${JSON.stringify(await kept())}, the length ${runs.textContent}`);
+    trimButton.click();
+    await carry();
+    save.click();
+    await until(async () => same(await kept(), FROM, TO), 5000);
     await editor.trimSettled();
     const onDisk = await kept();
-    check('let go, each side stands at a picture\'s own edge, and the two numbers are in the recording\'s document',
-      same(model.image.recording.trim, FROM, TO) && same(onDisk, FROM, TO),
-      `the page has ${JSON.stringify(model.image.recording.trim)}, the document ${JSON.stringify(onDisk)}, for ${FROM.toFixed(6)} and ${TO.toFixed(6)}`);
-    check('the frame is around the kept part alone',
-      Math.abs((box().left - rail().left) / rail().width - FROM / D) < 0.005 && Math.abs((box().right - rail().left) / rail().width - TO / D) < 0.005,
+    check('Save keeps it: each side at a picture\'s own edge, the two numbers in the recording\'s document, and trim switched off',
+      same(model.image.recording.trim, FROM, TO) && same(onDisk, FROM, TO) && editor.trimming() == null && !shown(frame) && !shown(save) && !lit(),
+      `the page has ${JSON.stringify(model.image.recording.trim)}, the document ${JSON.stringify(onDisk)}, for ${FROM.toFixed(6)} and ${TO.toFixed(6)}; the frame ${shown(frame) ? 'shown' : 'not shown'}`);
+    editor.seekFilm(TO);
+    await until(() => near(TO - 0.001, 0.01));
+    const fill = line.firstElementChild.getBoundingClientRect();
+    check('switched off, the line is the kept part alone: at the kept part\'s last picture its fill runs the line\'s whole width',
+      Math.abs(fill.left - rail().left) < 1 && Math.abs(fill.right - rail().right) < 2,
+      `the fill ${fill.left.toFixed(1)} to ${fill.right.toFixed(1)} on a line ${rail().left.toFixed(1)} to ${rail().right.toFixed(1)}`);
+    trimButton.click();
+    check('switched on again, the frame is around the kept part of the whole line',
+      shown(frame) && Math.abs((box().left - rail().left) / rail().width - FROM / D) < 0.005 && Math.abs((box().right - rail().left) / rail().width - TO / D) < 0.005,
       `${(((box().left - rail().left) / rail().width) * 100).toFixed(1)}% to ${(((box().right - rail().left) / rail().width) * 100).toFixed(1)}% of the line`);
+    trimButton.click();
     editor.seekFilm(0);
     await until(() => near(FROM + 0.001, 0.01));
     await editor.refreshStrip();
@@ -586,12 +641,18 @@ export async function recordingChecks({ editor, invoke, say, check }) {
     await sleep(300);
     const back = await picture();
     const hand = (type, part) => line.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, button: 0, clientX: rail().left + rail().width * part, clientY: rail().top + rail().height / 2 }));
-    hand('pointerdown', 0.9);
-    hand('pointerup', 0.9);
+    hand('pointerdown', 1);
+    hand('pointerup', 1);
     await until(() => near(TO - 0.001, 0.01));
     const pressed = await picture();
-    check('a step, the arrows and a press on a cut end of the line all stop at the frame\'s sides',
-      stays === 282 && back === 97 && pressed === 282, `] at the end shows ${stays}, [ at the start ${back}, a press past the frame ${pressed}`);
+    check('a step, the arrows and a press at the line\'s end all stop at the kept part\'s ends',
+      stays === 282 && back === 97 && pressed === 282, `] at the end shows ${stays}, [ at the start ${back}, a press at the line's end ${pressed}`);
+    // A quarter of the way along the line is a quarter of the way into the kept part: picture 143.
+    hand('pointerdown', 0.25);
+    hand('pointerup', 0.25);
+    await until(() => near(FROM + 0.25 * (TO - FROM), 0.02));
+    const quarter = await picture();
+    check('a press on the line goes to that share of the kept part, not of the whole recording', quarter === 143, `picture ${quarter}, for 143`);
     // Played to its end: no picture past the last kept one is ever shown.
     let furthest = 0;
     let watching = true;
@@ -619,22 +680,16 @@ export async function recordingChecks({ editor, invoke, say, check }) {
     const made2 = editor.actsOf().filter((a) => a.seq > before13).length;
     editor.undo();
     await editor.trimSettled();
-    const one = [model.image.recording.trim, await kept()];
-    editor.undo();
-    await editor.trimSettled();
     const none = [model.image.recording.trim, await kept()];
     await editor.refreshStrip();
     const wholeLabel = label();
     editor.redo();
     await editor.trimSettled();
-    editor.redo();
-    await editor.trimSettled();
     const both = [model.image.recording.trim, await kept()];
     await editor.refreshStrip();
-    check('each drag is one act: Ctrl+Z takes the last one back and then the first, and Ctrl+Shift+Z applies both again, in the document too',
-      made2 === 2 && same(one[0], FROM, 12) && same(one[1], FROM, 12) && none[0] == null && none[1] == null && wholeLabel === '0:12'
-        && same(both[0], FROM, TO) && same(both[1], FROM, TO) && label() === '0:06',
-      `${made2} acts; after one undo ${JSON.stringify(one[1])}, after two ${JSON.stringify(none[1])} and the label ${wholeLabel}, after two redos ${JSON.stringify(both[1])} and the label ${label()}`);
+    check('a Save is one act, whatever the hands did before it: Ctrl+Z takes the trim back and Ctrl+Shift+Z applies it again, in the document too',
+      made2 === 1 && none[0] == null && none[1] == null && wholeLabel === '0:12' && same(both[0], FROM, TO) && same(both[1], FROM, TO) && label() === '0:06',
+      `${made2} acts; after the undo ${JSON.stringify(none[1])} and the label ${wholeLabel}, after the redo ${JSON.stringify(both[1])} and the label ${label()}`);
 
     say('what leaves is the exact cut');
     const NAME = /^Recon \d{4}-\d\d-\d\d \d\d\.\d\d( \(\d+\))?\.mp4$/;
@@ -677,20 +732,23 @@ export async function recordingChecks({ editor, invoke, say, check }) {
     check('started again, the trim is still there, and the recording waits on its first kept picture',
       same(model.image.recording.trim, FROM, TO) && waits === 97 && film.paused && runs.textContent === '0:06' && label() === '0:06',
       `${JSON.stringify(model.image.recording.trim)}, waiting on picture ${waits}, ${gone.textContent} of ${runs.textContent}`);
+    check('it opens with trim switched off', !shown(frame) && !shown(save) && !lit() && editor.trimming() == null, `the frame ${shown(frame) ? 'shown' : 'not shown'}`);
+    trimButton.click();
     grab(left, 'pointerdown', FROM / D);
     grab(left, 'pointermove', 0);
     grab(left, 'pointerup', 0);
-    await editor.trimSettled();
     grab(right, 'pointerdown', TO / D);
     grab(right, 'pointermove', 1);
     grab(right, 'pointerup', 1);
+    save.click();
+    await until(async () => (await kept()) == null, 5000);
     await editor.trimSettled();
     const wholeAgain = [model.image.recording.trim, await kept()];
     const text = await invoke('editor_store_read', { id: cut });
     key('c', { code: 'KeyC', ctrlKey: true });
     const wholeCopy = await fileOf([...before, copy]);
     const wholeHolds = wholeCopy ? await invoke('editor_check_film', { path: wholeCopy }) : null;
-    check('both sides dragged back to the ends, no trim is left in the document, and a copy holds all 360 pictures: the recording itself was never cut',
+    check('both sides dragged back to the ends and saved, no trim is left in the document, and a copy holds all 360 pictures: the recording itself was never cut',
       wholeAgain[0] == null && wholeAgain[1] == null && !text.includes('trim') && !!wholeHolds && wholeHolds[0] === 360 && wholeHolds[2] === 0 && wholeHolds[3] === 359
         && !!holds && wholeHolds[4] > holds[4] && runs.textContent === '0:12',
       `the document says ${JSON.stringify(wholeAgain[1])}; the copy holds ${JSON.stringify(wholeHolds)}, the cut was ${holds && holds[4]} bytes`);
