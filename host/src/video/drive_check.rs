@@ -913,5 +913,63 @@ fn whole(folder: &Path, tally: &mut Tally) -> Result<(), String> {
         super::net::send("GET", "https://example.com/", &[], &[]).is_err(),
         &format!("{} calls were made, all to the stand-in on this machine, and a call to any other host is refused before it is made", hosts[0]),
     );
+    println!("=== the history of exports");
+    let history_file = root.parent().ok_or("no folder")?.join("drive-exports.json");
+    let before = drive::history().len();
+    drive::remember(&first)?;
+    drive::remember(&drive::Exported {
+        link: "https://drive.google.com/file/d/file-9/view?usp=sharing".into(),
+        shared: false,
+        bytes: 7,
+        name: "a second one.mp4".into(),
+    })?;
+    let list = drive::history();
+    let on_disk = std::fs::read(&history_file).unwrap_or_default();
+    let holds = |what: &[u8]| on_disk.windows(what.len()).any(|w| w == what);
+    tally.check(
+        before == 0
+            && list.len() == 2
+            && list[0].link == first.link
+            && list[0].name == first.name
+            && list[0].shared
+            && list[1].name == "a second one.mp4"
+            && !list[1].shared
+            && list[1].exported_ms > list[0].exported_ms
+            && drive::past(list[0].exported_ms).map(|past| past.link) == Some(first.link.clone())
+            && drive::past(1).is_none()
+            && !on_disk.is_empty()
+            && !holds(b"drive.google.com")
+            && !holds(b"file-1")
+            && !holds(first.name.as_bytes()),
+        &format!(
+            "two exports remembered are read back from the disk in their order, each asked for by its moment and with its own link, from a file of {} bytes that holds no link and no name as itself",
+            on_disk.len()
+        ),
+    );
+    std::fs::write(&history_file, b"not a history").map_err(|err| err.to_string())?;
+    let unread = drive::history().len();
+    let aside = || {
+        std::fs::read_dir(root.parent().expect("a folder"))
+            .map(|all| {
+                all.flatten()
+                    .filter(|entry| {
+                        entry
+                            .file_name()
+                            .to_string_lossy()
+                            .starts_with("drive-exports.broken-")
+                    })
+                    .count()
+            })
+            .unwrap_or(0)
+    };
+    let set_aside = aside();
+    drive::remember(&first)?;
+    tally.check(
+        unread == 0 && set_aside == 1 && aside() == 1 && drive::history().len() == 1,
+        &format!(
+            "a history that cannot be read is set aside under another name, never written over, and the list starts anew: {set_aside} set aside, {} remembered after it",
+            drive::history().len()
+        ),
+    );
     Ok(())
 }

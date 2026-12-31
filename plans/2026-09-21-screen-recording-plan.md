@@ -328,7 +328,7 @@ named over it.
 |---|---|---|
 | C24 | **Who can open a Drive link.** Answered by Rotem on 2026-12-30: anyone who has the link can watch, with no sign-in, and Recon says "anyone with the link" at every export. On an account that forbids such links the recording still goes up, and Recon says its link opens only for people he adds. The other was a link that opens for nobody until he adds people in Drive. | Decided: anyone with the link. |
 | C25 | **Whose registration at Google.** Google lets an app into Drive only under a registration in its console. For now it can only be his: his Google account, a project, the Drive switch on, a client of the kind "Desktop app", about ten minutes, once; the steps come with S5.16. At the public release, every user brings their own the same way; or Recon ships his, which puts his quota and Google's review of the app behind every stranger's upload. | His own now; at the release, everyone their own, with the steps in the README. The largest open tool of this kind is retiring its shared registration during 2026 [source]. |
-| C28 | **Where Export shows.** Answered by Rotem on 2026-12-26: only while a video is on screen. He does not share pictures through Drive, and for now Recon is built around his own needs. For a picture the button is not there. | Decided. |
+| C28 | **Where Export shows.** Answered by Rotem on 2026-12-26: only while a video is on screen. He does not share pictures through Drive, and for now Recon is built around his own needs. For a picture the button is not there. **Changed by Rotem on 2026-12-31** (C50): the button is there always, over a picture too, since its menu now holds the history of exports. A picture still cannot be exported. | Changed: always there (C50). |
 | C38 | **The Export button's look.** Answered by Rotem on 2026-12-30: built from Recon's own parts for now, a window button like Settings and beside it, with a plain dropdown; he restyles it later. The other was to wait for his spec before drawing it. | Decided: Recon's own button, provisional. |
 | C42 | **The Export button before Google is connected.** Asked on 2026-12-31, when recording went into his everyday Recon: nothing can be sent until he makes the registration (C25). Answered by Rotem the same day, the other way from the recommendation: he sees the button already, and a press says that Recon is not registered with Google yet. The other was no button until the day it is connected. | Decided: the button, already. |
 | C43 | **Where the smaller copy is asked for.** Answered by Rotem on 2026-12-31: in the Export menu, a line under Export to Google Drive. The other was a key, Ctrl+Shift+C, with the size picked once in Settings. | Decided: the Export menu. |
@@ -338,6 +338,10 @@ named over it.
 | C47 | **A trimmed recording's line with trim switched off.** Answered by Rotem on 2026-12-31: the line is the kept part alone, as if the recording were that long; the cut ends show again when trim is switched on. The other was the whole line with its ends dimmed and no frame. | Decided: the kept part alone. |
 | C48 | **When a trim is kept.** Answered by Rotem on 2026-12-31, in his own words in place of the options: a small button named Save comes in at the right of the player's line. Asked then what becomes of a change he did not save, when he presses the trim button again or goes to another recording: it is dropped. So a side carried is nobody's until Save, where S5.13 kept every drag at once. | Decided: Save keeps, leaving drops. |
 | C49 | **The volume.** Asked by Rotem on 2026-12-31, with C46: the volume's line is not to stand open on the bar. It opens upward from the sound button, as a tooltip does, while the pointer is over the button or the line; a press on the button still mutes. The other was to open it by a press, with muting left to the M key. | Decided: it opens upward, on hover. |
+| C50 | **A history of exports.** Asked by Rotem on 2026-12-31, the evening of his first export: a press on the Export button also shows the exports made, and their links can be copied again. Asked where it is reached: always. So the button stays over a picture too, where its menu is the history alone (C28 changed). The other was only over a video. | Decided: always. |
+| C51 | **How many it lists.** Answered by Rotem on 2026-12-31: all of them, twenty showing and the rest scrolling inside the menu. The other was the last ten. | Decided: all, twenty showing. |
+| C52 | **The Export button's icon.** Asked by Rotem on 2026-12-31: a cloud. Built as a cloud with an arrow going up into it, 16 px where the window's own icons are 10, so that it reads as a cloud. | Decided: a cloud. |
+| C53 | **Sign out and the history.** Answered by Rotem on 2026-12-31: after Sign out the history is still in the menu and its links still copy, since the files stay in his Drive. The other was to empty it. | Decided: it stays. |
 
 **Wanted with C9 to C15, before the interface, S5.11**
 
@@ -2694,6 +2698,68 @@ never shipped and never linked.
       look. The README's lines on what leaves the machine were written at S5.15, and not
       in the words first put here, "at one moment only": the code has two moments more
       (3.14). The README's steps for a registration (C25) wait until his have been walked.
+      **Connected and exported, 2026-12-31.** Rotem walked the short way below with his own
+      account: Personal mode, a Desktop app client named Recon, Drive's API enabled, and the
+      registration written by his own hand. "It works, amazing", in his words, of an export
+      to his own Drive: the first bytes Recon sent to Google. So that mode takes `drive.file`
+      after all. Read on his computer after it: the sign-in is kept in the file Windows
+      encrypts, unreadable as itself, and neither the settings file nor either log holds any
+      of it; no upload was left behind.
+      **Still owed before the tick:** the link opened in a browser signed in to nothing; a
+      recording of 50 MB and one of 1 GB; the network cut and Recon quit in the middle, one
+      file in Drive after each; a sign-in used again after eight days, from 2027-01-08; the
+      refusal on a work account, if he has one; the look.
+      **The cloud, and the history of exports, 2026-12-31** (C50 to C53), asked for by
+      Rotem the evening of his first export. The button's icon is a cloud with an arrow
+      going up into it, and the button is there over a picture too. Every export that
+      reaches Drive is remembered: its name, its link, who can open it, its size and when.
+      The menu lists them under its two lines and a rule, the newest on top, each a line
+      with its name and when it went; twenty show and the rest scroll inside the menu. A
+      press on a line copies that export's link again and says who can open it. Over a
+      picture the two lines are away and the history is the whole menu; with none made
+      yet it says so.
+      *Where it is kept.* On this computer alone, beside the sign-in, in a file Windows
+      encrypts for his user (`drive-exports.json`): the links open for anyone who has
+      them. The page is handed names and moments only; a link never reaches it, the host
+      copies it. Nothing is asked of Google to list it, so no call was added: a line says
+      what was sent, not what Drive holds today, and a file he deleted in Drive keeps its
+      line here, with a link that no longer opens. A history that cannot be read is set
+      aside under another name, never written over. Sign out leaves it, by his word (C53).
+      Nothing removes a line yet.
+      *What it does not hold.* His export of 2026-12-31, made before it was built: only
+      Google could say, and asking is a call Recon does not make.
+      *The proofs,* on a desktop nobody sees. `--video-drive`, 23 lines, none failing, two
+      of them new: two exports read back from the disk in their order, each with its own
+      link, from a file that holds no link and no name as itself; and a history that
+      cannot be read set aside, the list starting anew. The page, seven lines new or
+      reworded: the cloud at 16 px and the button over a picture; an export listed from
+      then on; a second on top of it, and a press on the older one putting the first link
+      back on the clipboard; over a picture the history alone; twenty-seven exports with
+      twenty showing and the rest scrolling down to the first; the file not readable as a
+      link; and no export made yet. Built broken on purpose, the newest at the bottom and
+      the file unencrypted, five of those lines and one of the host's fail. The product
+      build's own check has a line more: over a picture the button is there and its menu
+      says no export was made yet. Not tried: anything on his own screen.
+      **His steps at Google, the short way, found on 2026-12-31** when he asked how to
+      connect: Google's Personal mode, for a program only its owner signs in to. Read on
+      Google's own pages that day, and walked by him the same evening. One page makes the project and the
+      client together; no warning of an unverified app, nothing to publish or verify, and
+      the seven days of a Testing sign-in do not apply [source:
+      support.google.com/cloud/answer/15544987 and 15549945]. Drive's one permission,
+      `drive.file`, is a non-sensitive one [source: Google's page on Drive's scopes]; that
+      Personal mode takes it is not said there, and his first export shows it.
+      1. Open `console.cloud.google.com/auth/overview/personal` with the Google account whose
+         Drive the recordings should go to. Desktop app, accept the terms, Continue. A box
+         shows a Client ID and a Client secret; the secret is shown this once.
+      2. Open `console.cloud.google.com/apis/library/drive.googleapis.com` with that project,
+         `personal-mode-app` unless he names it, chosen at the top, and press Enable.
+      3. Run the command he is given, which asks for the two values and hands them to
+         `--drive-register`, so neither is written into a command's history nor sent to the
+         assistant. Then Export over a recording: the browser opens once, on Google's page.
+      The command was tried on 2026-12-31 on a settings file of the test's own, with the
+      copy in `app\`: the two values land in it, every other setting stands, and an id of
+      another shape is refused. The longer way below stays as the fallback, and is the one
+      for a program other people sign in to.
       **His steps at Google, once, about ten minutes.** As Google's console stood when
       this was written; its names move, and the steps are untested until he walks them.
       1. Open `console.cloud.google.com` and sign in with the Google account whose Drive

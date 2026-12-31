@@ -3084,3 +3084,37 @@ first open after the release is the proof, and the two lines in the timing log s
 failed if it fails again. Revisit then: it would mean the launching process's own right does
 not survive the shell finishing the launch either, and the routes left are the shell's own
 activation of the window, or force.
+
+## 2026-11-29 · A line's end is taken by a press near it and by an unpainted hold under its handle, ten screen pixels at any zoom; the drawn handles stay a mark
+
+### Context
+Rotem asked on 2026-11-29 that each end of a line can be dragged to another place, and that a
+press on the line itself moves it whole. The two handles of a selected shape are drawn in image
+pixels, 5 in radius, so on a large capture shown whole they are about two screen pixels wide,
+2.4 measured at zoom 0.24: too small to press. They are also the handles of every shape, and
+only the line was asked about.
+
+### Options
+1. The drawn handles take the pointer: nothing new in the page, and an end that cannot be hit
+   at a small zoom.
+2. The drawn handles sized in screen pixels, as the crop's are: easy to hit, and a new look for
+   every shape's handles, which nobody asked for.
+3. An unpainted hold under each handle of a selected line, ten screen pixels around its end at
+   any zoom, and a press on the line's own stroke within the same reach of an end, selected or
+   not; the drawn handles untouched.
+
+### Decision
+Option 3, the assistant's, Rotem's to veto. The reach is ten screen pixels, never less than the
+handle drawn there, 6 image pixels, and never more than a third of the line, so the middle of a
+short line still moves it whole. An end never comes within 4 px of the other, the least a drawn
+shape may be. The line only: an arrow's handles are a mark, as before.
+
+### Consequences
+An end is taken at any zoom with no new look to state, and the handles stay one look for every
+shape. The cost: a press within ten screen pixels of a selected line's end takes the end even
+where nothing is painted, so with a tool in hand a new shape cannot start there until the line
+is no longer selected. A line shorter than three times the reach is split in thirds: an end, the
+move, the other end. Revisit when Rotem states the handles' size or look, or asks the same of
+the arrow: `endReach` and the holds in `drawArrows`, in `editor/index.html`, are the two places.
+
+---

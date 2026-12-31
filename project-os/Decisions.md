@@ -172,40 +172,7 @@ task touches. A line in _italics_ means part of that entry no longer holds.
 - 2026-12-31 · Recording is in every build, the Drive export with it, its button showing before Google is connected; only the checks' commands, plants and stand-ins stay behind their feature.
 - 2026-12-31 · A smaller copy is drawn with coarser steps and never by a rate, never coarser than a floor looked at by eye, and found in two passes at the most; one that does not fit at the floor is refused, by Rotem's answer.
 - 2026-12-31 · Trim is switched on by a button and kept by Save, by Rotem's word; a Save is one act of undo, and a side carried is nobody's until then. (Supersedes "one drag of a side is one act" and the frame around every recording in the entry of the same day on the trim.)
-
----
-
-## 2026-11-29 · A line's end is taken by a press near it and by an unpainted hold under its handle, ten screen pixels at any zoom; the drawn handles stay a mark
-
-### Context
-Rotem asked on 2026-11-29 that each end of a line can be dragged to another place, and that a
-press on the line itself moves it whole. The two handles of a selected shape are drawn in image
-pixels, 5 in radius, so on a large capture shown whole they are about two screen pixels wide,
-2.4 measured at zoom 0.24: too small to press. They are also the handles of every shape, and
-only the line was asked about.
-
-### Options
-1. The drawn handles take the pointer: nothing new in the page, and an end that cannot be hit
-   at a small zoom.
-2. The drawn handles sized in screen pixels, as the crop's are: easy to hit, and a new look for
-   every shape's handles, which nobody asked for.
-3. An unpainted hold under each handle of a selected line, ten screen pixels around its end at
-   any zoom, and a press on the line's own stroke within the same reach of an end, selected or
-   not; the drawn handles untouched.
-
-### Decision
-Option 3, the assistant's, Rotem's to veto. The reach is ten screen pixels, never less than the
-handle drawn there, 6 image pixels, and never more than a third of the line, so the middle of a
-short line still moves it whole. An end never comes within 4 px of the other, the least a drawn
-shape may be. The line only: an arrow's handles are a mark, as before.
-
-### Consequences
-An end is taken at any zoom with no new look to state, and the handles stay one look for every
-shape. The cost: a press within ten screen pixels of a selected line's end takes the end even
-where nothing is painted, so with a tool in hand a new shape cannot start there until the line
-is no longer selected. A line shorter than three times the reach is split in thirds: an end, the
-move, the other end. Revisit when Rotem states the handles' size or look, or asks the same of
-the arrow: `endReach` and the holds in `drawArrows`, in `editor/index.html`, are the two places.
+- 2026-12-31 · The history of exports is kept on this computer alone, in a file Windows encrypts, and its links never reach the page; nothing is asked of Google to list it.
 
 ---
 
@@ -1363,3 +1330,38 @@ trim on hides Recon and trim is still on when it comes back. With the volume off
 the up and down arrows changed it with nothing on screen to show it; told so, he had its
 line open for a second at those keys, the same day. The looks, the trim button's icon, Save
 and the volume's panel, are provisional and his to restyle.
+
+## 2026-12-31 · The history of exports is kept on this computer alone, encrypted, and its links never reach the page
+
+### Context
+The evening of his first export Rotem asked for two things on the Export button: a cloud as
+its icon, and a press that also shows the exports made, with their links to copy again. He
+chose that the button is there always, over a picture too, and that every export is listed,
+twenty showing and the rest scrolling inside the menu (the recording plan's C50 to C53).
+
+### Options
+- **Where the list comes from.** Asked of Google at each opening, which shows what Drive
+  holds today; or remembered by Recon as each export ends.
+- **Where it is kept.** In the settings file, as plain text; or in a file of its own that
+  Windows encrypts for this user, as the sign-in is.
+- **Who holds the links.** The page, which would then copy by itself; or the host alone,
+  the page asking for one by its moment.
+
+### Decision
+Remembered by Recon, as each export ends, and also for an upload a start carried on. Asking
+Google would be a new call at every opening of a menu, where the README says Recon calls
+out for one thing, and it would list only while signed in. Kept in a file of its own,
+`drive-exports.json` beside the sign-in, encrypted by Windows: a link opens the recording
+for anyone who has it, so a list of them is not left readable on the disk. The page is
+handed names and moments and never a link, as it holds no clipboard and no secret today;
+the host copies. A file that cannot be read is set aside under another name and never
+written over, and one that is only held by another program for a moment is left where it is.
+
+### Consequences
+A line says what was sent, not what Drive holds: a recording he deleted in Drive keeps its
+line, and its link no longer opens. His export made before this was built is not in it.
+The file is read whole at each opening of the menu and grows by a line an export, with
+nothing removing a line yet: fine for hundreds, and a thing to come back to if he exports
+by the thousand. The history is bound to his Windows user on this computer: it does not
+follow him to another. Sign out leaves it, by his word (C53), since the files stay in Drive. The looks, the
+cloud, the lines and the scroller, are provisional and his to restyle.

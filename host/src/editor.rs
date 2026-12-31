@@ -1926,6 +1926,13 @@ fn export_ended(
 ) {
     let state = match ended {
         Ok(exported) => {
+            // It joins the history the Export menu lists (Rotem, 2026-12-31).
+            if let Err(err) = crate::video::drive::remember(&exported) {
+                crate::log(&format!(
+                    "drive: {} NOT added to the history of exports: {err}",
+                    exported.name
+                ));
+            }
             let mut line = format!(
                 "{} is in Google Drive, {}; the link is copied: {}",
                 exported.name,
@@ -2022,6 +2029,47 @@ pub fn editor_drive_state() -> DriveState {
 #[tauri::command(async)]
 pub fn editor_drive_sign_out() -> Result<(), String> {
     crate::video::drive::sign_out()
+}
+
+/// A past export as the Export menu lists it: its name, and the moment it is asked for by.
+/// Never its link: the host copies that.
+#[derive(serde::Serialize)]
+pub struct ExportLine {
+    pub key: u64,
+    pub name: String,
+    /// Anyone with its link can watch.
+    pub shared: bool,
+}
+
+/// The history of exports (Rotem, 2026-12-31), newest first. Read from this computer
+/// alone: nothing is asked of Google.
+#[tauri::command(async)]
+pub fn editor_drive_exports() -> Vec<ExportLine> {
+    crate::video::drive::history()
+        .into_iter()
+        .rev()
+        .map(|past| ExportLine {
+            key: past.exported_ms,
+            name: past.name,
+            shared: past.shared,
+        })
+        .collect()
+}
+
+/// A past export's link, put on the clipboard as text.
+#[tauri::command(async)]
+pub fn editor_drive_export_copy(key: u64) -> Result<ExportLine, String> {
+    let past = crate::video::drive::past(key).ok_or("that export is not in the history")?;
+    crate::clipboard::publish_text(&past.link)?;
+    crate::log(&format!(
+        "drive: the link of {} copied from the history of exports",
+        past.name
+    ));
+    Ok(ExportLine {
+        key,
+        name: past.name,
+        shared: past.shared,
+    })
 }
 
 /// A recording written to the path chosen in Save As: a new file only. A name that exists
@@ -3017,6 +3065,7 @@ pub fn with_editor(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         checks::editor_check_film,
         checks::editor_check_smaller_limit,
         checks::editor_check_drive,
+        checks::editor_check_drive_history,
         editor_recording_frame,
         editor_recording_step,
         editor_player_sound,
@@ -3028,6 +3077,8 @@ pub fn with_editor(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         editor_recording_export,
         editor_drive_state,
         editor_drive_sign_out,
+        editor_drive_exports,
+        editor_drive_export_copy,
         checks::editor_check_recordings_clear,
         checks::editor_save_as_outcome,
         checks::editor_file_kind,
@@ -3149,6 +3200,8 @@ pub fn with_editor(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         editor_recording_export,
         editor_drive_state,
         editor_drive_sign_out,
+        editor_drive_exports,
+        editor_drive_export_copy,
     ]);
     // A recording is played from an address of its own (the recording plan's 3.8, S5.10):
     // a slice at a time, each answered on a thread of its own, since it reads the disk and
@@ -5876,6 +5929,13 @@ mod checks {
         crate::video::drive_check::for_the_page()?;
         crate::config::check_drive_client(registered)?;
         Ok(crate::video::drive_check::page_holds())
+    }
+
+    /// The history of exports, for the checks: emptied, so many made-up exports added, and
+    /// then how many it holds and whether its file reads as a link.
+    #[tauri::command(async)]
+    pub fn editor_check_drive_history(clear: bool, plant: u32) -> Result<(usize, bool), String> {
+        crate::video::drive::check_history(clear, plant)
     }
 
     /// The outbox's folder, what it holds, and a sweep as a start makes it.

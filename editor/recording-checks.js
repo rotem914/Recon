@@ -468,6 +468,7 @@ export async function recordingChecks({ editor, invoke, say, check }) {
     const menu = document.getElementById('export-menu');
     const beside = document.getElementById('win-settings');
     await invoke('editor_check_drive', { registered: true });
+    await invoke('editor_check_drive_history', { clear: true, plant: 0 });
     await invoke('editor_show');
     (await until(() => cellOf(shot.document_id))).click();
     await until(() => onPicture(shot.document_id));
@@ -477,9 +478,11 @@ export async function recordingChecks({ editor, invoke, say, check }) {
     await showsFilm();
     const at = button.getBoundingClientRect();
     const next = beside.getBoundingClientRect();
-    check('Export is at the top right beside Settings, a window button like it, and only while a recording is on screen',
-      !overPicture && drawn(button) && Math.round(at.width) === 48 && Math.round(at.height) === 40 && Math.abs(at.right - next.left) < 1 && at.top === next.top,
-      `over a picture ${overPicture ? 'shown' : 'not shown'}; over a recording ${Math.round(at.width)}x${Math.round(at.height)}, its right edge ${at.right} where Settings begins at ${next.left}`);
+    const cloud = button.querySelector('svg').getBoundingClientRect();
+    check('Export is at the top right beside Settings, a window button like it with a cloud of 16 px in it, over a picture as over a recording',
+      overPicture && drawn(button) && Math.round(at.width) === 48 && Math.round(at.height) === 40 && Math.abs(at.right - next.left) < 1 && at.top === next.top
+        && Math.round(cloud.width) === 16 && Math.round(cloud.height) === 16,
+      `over a picture ${overPicture ? 'shown' : 'not shown'}; over a recording ${Math.round(at.width)}x${Math.round(at.height)}, its right edge ${at.right} where Settings begins at ${next.left}, its icon ${Math.round(cloud.width)}x${Math.round(cloud.height)}`);
     button.click();
     const opened = menu.classList.contains('open') && menu.firstElementChild.textContent === 'Export to Google Drive';
     const under = menu.getBoundingClientRect();
@@ -498,6 +501,75 @@ export async function recordingChecks({ editor, invoke, say, check }) {
         && !!holds && holds[0] === 1 && /^Recon \d{4}-\d\d-\d\d \d\d\.\d\d\.mp4$/.test(holds[1]) && holds[2] === true
         && hud.textContent.includes('anyone with the link can watch'),
       `loading ${loading}; the stand-in holds ${JSON.stringify(holds)}; the clipboard ${link}; "${hud.textContent.split('\n').pop()}"`);
+    // The history of exports (Rotem, 2026-12-31): every export, the newest on top, under the
+    // menu's two lines; a press copies that export's link; over a picture it is the whole menu.
+    const past = document.getElementById('export-past');
+    const rule = menu.querySelector('.rule');
+    const lines = () => [...past.querySelectorAll('button[data-key]')];
+    const nameOf = (line) => line.querySelector('.name').textContent;
+    const onClipboard = (text) => until(async () => (await invoke('editor_clipboard_text').catch(() => '')) === text, 5000);
+    button.click();
+    const listed = await until(() => (lines().length === 1 ? lines()[0] : null), 5000);
+    const firstName = listed ? nameOf(listed) : '';
+    check('the export is in the menu from then on, under the two lines and a rule: its name, and when it went',
+      !!listed && firstName === holds[1] && drawn(rule) && drawn(menu.children[0]) && drawn(menu.children[1])
+        && listed.getBoundingClientRect().top >= rule.getBoundingClientRect().bottom && /^\d{1,2} \w{3}, \d\d:\d\d$/.test(listed.querySelector('.when').textContent),
+      `${lines().length} line: "${listed ? `${firstName} | ${listed.querySelector('.when').textContent}` : ''}"`);
+    key('Escape');
+    editor.exportRecording();
+    const twice = await until(async () => { const h = await invoke('editor_check_drive', { registered: true }); return h && h[0] === 2 && !button.classList.contains('busy') && /is in Google Drive/.test(hud.textContent) ? h : null; }, 30000);
+    const second = await invoke('editor_clipboard_text').catch(() => '');
+    await invoke('editor_copy_color', { r: 1, g: 2, b: 3 });
+    button.click();
+    const two = await until(() => lines().length === 2, 5000);
+    const newestFirst = !!two && Number(lines()[0].dataset.key) > Number(lines()[1].dataset.key);
+    if (two) lines()[1].click();
+    const shut = !menu.classList.contains('open');
+    const back = await onClipboard(link);
+    const said = await until(() => hud.textContent.includes(`the link of ${firstName} is copied: anyone with the link can watch`), 3000);
+    check('a second export goes on top of the first, and a press on the older line closes the menu, copies that export\'s link again and says who can open it',
+      !!twice && newestFirst && shut && !!back && !!said && second !== link && /^https:\/\/drive\.google\.com\/file\/d\/file-\d+\/view\?usp=sharing$/.test(second),
+      `the newest on top ${newestFirst}, the menu shut ${shut}, the first link back on the clipboard ${!!back} (the second was ${second}); "${hud.textContent.split('\n').pop()}"`);
+    (await until(() => cellOf(shot.document_id))).click();
+    await until(() => onPicture(shot.document_id));
+    await invoke('editor_copy_color', { r: 1, g: 2, b: 3 });
+    button.click();
+    const bare = await until(() => menu.classList.contains('open') && lines().length === 2, 5000);
+    const alone = !drawn(menu.children[0]) && !drawn(menu.children[1]) && !drawn(rule);
+    if (bare) lines()[0].click();
+    const newest = await onClipboard(second);
+    check('over a picture the menu is the history alone, and a press on its top line copies the newest export\'s link',
+      drawn(button) && !!bare && alone && !!newest, `opened with two lines ${!!bare}, the two lines above and the rule away ${alone}, the second link on the clipboard ${!!newest}`);
+    const planted = await invoke('editor_check_drive_history', { clear: false, plant: 25 });
+    button.click();
+    const many = await until(() => lines().length === 27, 5000);
+    const tall = past.clientHeight;
+    const whole = past.scrollHeight;
+    const room = Math.floor((window.innerHeight - past.getBoundingClientRect().top - 12) / 32) * 32;
+    const foot = menu.getBoundingClientRect().bottom;
+    past.scrollTop = whole;
+    const lowest = many ? lines()[26] : null;
+    const reached = !!lowest && lowest.getBoundingClientRect().bottom <= past.getBoundingClientRect().bottom + 1 && nameOf(lowest) === firstName;
+    key('Escape');
+    check('with twenty-seven exports twenty lines show and the rest scroll inside the menu, down to the first one made',
+      !!many && tall === Math.min(640, room) && room >= 640 && whole === 27 * 32 && foot <= window.innerHeight && reached,
+      `${tall} px of ${whole} show, twenty lines being 640; the menu ends at ${Math.round(foot)} in a window of ${window.innerHeight}; scrolled to its end the lowest line is the first export ${reached}`);
+    check('the history lies on this computer in a file that does not hold a link as itself', planted[0] === 27 && planted[1] === false, `${planted[0]} exports kept, a link readable in the file ${planted[1]}`);
+    await invoke('editor_check_drive_history', { clear: true, plant: 0 });
+    button.click();
+    const none = await until(() => past.querySelector('.none'), 5000);
+    const empty = !!none && none.textContent === 'No exports yet' && lines().length === 0 && menu.classList.contains('open');
+    key('Escape');
+    cellOf(sent).click();
+    await until(() => onRecording(sent));
+    await showsFilm();
+    button.click();
+    const asBefore = menu.classList.contains('open') && drawn(menu.children[0]) && drawn(menu.children[1]) && !drawn(rule);
+    await sleep(300);
+    const still = lines().length === 0 && !past.querySelector('.none') && !drawn(rule);
+    key('Escape');
+    check('with no export made yet the menu over a picture says so, and over a recording it is its two lines alone, as before',
+      empty && asBefore && still, `over a picture "${none ? none.textContent : ''}"; over a recording the two lines with no rule ${asBefore && still}`);
     beside.click();
     const row = document.querySelector('.setting[data-drive]');
     const out = row.querySelector('.key');
@@ -550,6 +622,23 @@ export async function recordingChecks({ editor, invoke, say, check }) {
     check('with trim switched off there is no frame and no Save: the trim button stands at the bar\'s right end, not lit',
       !shown(frame) && !shown(save) && shown(trimButton) && lastOnBar && !lit() && editor.trimming() == null && (await kept()) == null,
       `the frame ${shown(frame) ? 'shown' : 'not shown'}, Save ${shown(save) ? 'shown' : 'not shown'}, the button the bar's last ${lastOnBar}, lit ${lit()}`);
+    // The bar's icons (Rotem, 2026-12-31): 24 by 24 in a 2 px line, each in its 32 by 32 button.
+    const icons = [...bar.querySelectorAll('button svg')].filter((svg) => svg.getBoundingClientRect().width > 0).map((svg) => {
+      const at = svg.getBoundingClientRect();
+      const button = svg.parentElement.getBoundingClientRect();
+      return { w: at.width, h: at.height, line: parseFloat(getComputedStyle(svg).strokeWidth) * at.width / 20, bw: button.width, bh: button.height };
+    });
+    check('the bar\'s three icons are 24 by 24 in a 2 px line, each in a button of 32 by 32',
+      icons.length === 3 && icons.every((i) => i.w === 24 && i.h === 24 && Math.abs(i.line - 2) < 0.01 && i.bw === 32 && i.bh === 32),
+      JSON.stringify(icons.map((i) => `${i.w}x${i.h}, a ${i.line.toFixed(2)} px line, in ${i.bw}x${i.bh}`)));
+    // The player's line (Rotem, 2026-12-31): 6 px tall, its ends fully round, track and fill alike,
+    // in the middle of the 16 px that take the press.
+    const track = getComputedStyle(line, '::before');
+    const gonePart = getComputedStyle(line.firstElementChild);
+    const px = (value) => parseFloat(value);
+    check('the player\'s line is 6 px tall with fully round ends, the track and the part gone by alike, in the middle of its 16 px band',
+      [track, gonePart].every((look) => px(look.height) === 6 && px(look.top) === 5 && px(look.borderTopLeftRadius) === 3 && px(look.borderBottomRightRadius) === 3) && rail().height === 16,
+      `the track ${track.height} from ${track.top}, ends ${track.borderTopLeftRadius}; the part gone by ${gonePart.height} from ${gonePart.top}, ends ${gonePart.borderTopLeftRadius}; the band ${rail().height} px`);
     trimButton.click();
     const edge = getComputedStyle(frame);
     const saveAt = save.getBoundingClientRect();
@@ -778,9 +867,9 @@ export async function recordingChecks({ editor, invoke, say, check }) {
     button.click();
     const look = getComputedStyle(item);
     check('the Export menu has a second line under Export to Google Drive, Copy under 25 MB, drawn as the first is',
-      menu.classList.contains('open') && menu.children.length === 2 && menu.children[1] === item && item.textContent === 'Copy under 25 MB'
+      menu.classList.contains('open') && menu.querySelectorAll(':scope > button').length === 2 && menu.children[1] === item && item.textContent === 'Copy under 25 MB'
         && look.height === getComputedStyle(menu.children[0]).height && look.font === getComputedStyle(menu.children[0]).font && item.getAttribute('role') === 'menuitem',
-      `${menu.children.length} lines, the second "${item.textContent}", ${look.height} tall`);
+      `${menu.querySelectorAll(':scope > button').length} lines, the second "${item.textContent}", ${look.height} tall`);
     button.click();
 
     say('under the size as it is');

@@ -54,9 +54,10 @@ Everything here was built and measured on one computer, with Windows 11 and an N
 
 - Recon itself uses the network for one thing: Export to Google Drive. When you press it, that one recording goes to your own Drive, after you sign in at Google the first time.
 - An upload that was cut off carries on when Recon next starts. Sign out, in Settings, tells Google.
+- The Export button lists the exports made, and a press on one copies its link again. The list is kept on your computer only, in a file Windows encrypts for your user; listing it calls nothing. It says what was sent: a recording you deleted in Drive stays in the list, and its link no longer opens.
 - There is no other call: no measuring, no update check.
 - Anyone who has the link can watch the recording.
-- Export needs a registration of your own at Google. The steps are not written here yet, and the export has not yet been tried against Google itself.
+- Export needs a registration of your own at Google. The steps are not written here yet.
 - Recon's window is drawn by Microsoft Edge WebView2, which sends Microsoft diagnostic data of its own. Windows' diagnostic data setting decides how much.
 
 ### Not tried

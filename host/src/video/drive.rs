@@ -875,6 +875,141 @@ pub fn carry_on(tell: &dyn Fn(Step)) -> Option<Result<Exported, String>> {
     Some(result)
 }
 
+// ---------------------------------------------------------------- the history
+
+/// One export that reached Drive, as Recon remembers it (Rotem, 2026-12-31): what the Export
+/// menu lists, and whose link it copies again. Kept on this computer alone, in a file
+/// Windows encrypts for this user as the sign-in is: the links open for anyone who has
+/// them. Nothing is asked of Google to list it, so an entry says what was sent, not what
+/// Drive holds today.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Past {
+    pub name: String,
+    pub link: String,
+    /// Anyone with the link can watch.
+    pub shared: bool,
+    pub bytes: u64,
+    /// When the upload ended, in milliseconds since 1970, later than every entry before it:
+    /// what an entry is asked for by.
+    pub exported_ms: u64,
+}
+
+fn history_file() -> Result<PathBuf, String> {
+    beside("drive-exports.json")
+}
+
+/// One reader or writer of the history at a time.
+static HISTORY: Mutex<()> = Mutex::new(());
+
+/// Every export remembered, oldest first. A file that Windows will not open for this user,
+/// or that is not such a list, is set aside under another name and the list starts anew;
+/// one that cannot be set aside is an error, so that it is never written over. A file that
+/// is there and cannot be opened just now, held by another program, is an error too and
+/// stays where it is: it may be whole.
+fn read_history(file: &Path) -> Result<Vec<Past>, String> {
+    match std::fs::metadata(file) {
+        Ok(_) => {}
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(err) => {
+            return Err(format!(
+                "the history of exports could not be reached: {err}"
+            ))
+        }
+    }
+    if let Err(err) = std::fs::File::open(file) {
+        return Err(format!("the history of exports could not be opened: {err}"));
+    }
+    let read =
+        secret::kept(file).and_then(|bytes| serde_json::from_slice::<Vec<Past>>(&bytes).ok());
+    if let Some(list) = read {
+        return Ok(list);
+    }
+    let aside = file.with_extension(format!(
+        "broken-{}.json",
+        crate::store::millis(std::time::SystemTime::now())
+    ));
+    match std::fs::rename(file, &aside) {
+        Ok(()) => {
+            crate::log(&format!(
+                "drive: the history of exports could not be read, and is set aside as {}",
+                aside.display()
+            ));
+            Ok(Vec::new())
+        }
+        Err(err) => Err(format!(
+            "the history of exports could not be read, nor set aside: {err}"
+        )),
+    }
+}
+
+/// Every export remembered, oldest first; none where the history cannot be read.
+pub fn history() -> Vec<Past> {
+    let _one = HISTORY
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    history_file()
+        .and_then(|file| read_history(&file))
+        .unwrap_or_default()
+}
+
+/// An export that reached Drive joins the history.
+pub fn remember(exported: &Exported) -> Result<(), String> {
+    let _one = HISTORY
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let file = history_file()?;
+    let mut list = read_history(&file)?;
+    let now = crate::store::millis(std::time::SystemTime::now());
+    let exported_ms = list
+        .last()
+        .map_or(now, |last| now.max(last.exported_ms + 1));
+    list.push(Past {
+        name: exported.name.clone(),
+        link: exported.link.clone(),
+        shared: exported.shared,
+        bytes: exported.bytes,
+        exported_ms,
+    });
+    let text = serde_json::to_vec(&list).map_err(|err| err.to_string())?;
+    secret::keep(&file, &text)
+}
+
+/// The export remembered under that moment.
+pub fn past(exported_ms: u64) -> Option<Past> {
+    history()
+        .into_iter()
+        .find(|past| past.exported_ms == exported_ms)
+}
+
+/// For the checks: the history emptied; so many made-up exports added to it; and whether
+/// the file as it lies on the disk can be read as a link.
+#[cfg(feature = "stage0-checks")]
+pub fn check_history(clear: bool, plant: u32) -> Result<(usize, bool), String> {
+    let file = history_file()?;
+    if clear {
+        let _one = HISTORY
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        match std::fs::remove_file(&file) {
+            Ok(()) => {}
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => return Err(format!("the history could not be emptied: {err}")),
+        }
+    }
+    for n in 0..plant {
+        remember(&Exported {
+            link: format!("https://drive.google.com/file/d/planted-{n}/view?usp=sharing"),
+            shared: n % 2 == 0,
+            bytes: 1000 + u64::from(n),
+            name: format!("Recon 2026-01-01 10.{n:02}.mp4"),
+        })?;
+    }
+    let readable = std::fs::read(&file)
+        .map(|bytes| String::from_utf8_lossy(&bytes).contains("drive.google.com"))
+        .unwrap_or(false);
+    Ok((history().len(), readable))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

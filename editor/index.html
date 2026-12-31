@@ -32,14 +32,15 @@
   /* The close X alone is 2 px larger than the other window buttons: 12 px, not 10 (Rotem, 2026-09-21). */
   #winbtns #win-close svg { width: 12px; height: 12px; }
   /* Export (the recording plan's D10 and C28; Rotem, 2026-12-26 and 2026-12-30): at the top
-     right, shown only while a recording is on screen, one of the window's own buttons until he
-     restyles it. It stands in a holder of its own beside the window's four, which stay the
-     four they are. All of this look is provisional: an arrow leaving a tray as its icon, the
-     icon giving way to a turning ring while the upload runs, and its dropdown the tabs' menu's
-     fill, text and corners, 4 px under the button, its item under the pointer in the thumbnail
-     hover border's #323A43. */
-  #winmore #win-export { display: none; }
-  body.filming #winmore #win-export { display: grid; }
+     right, one of the window's own buttons until he restyles it, and there over a picture as
+     over a recording since 2026-12-31, when its menu gained the history of exports. It stands
+     in a holder of its own beside the window's four, which stay the four they are. Its icon is
+     a cloud with an arrow going up into it (Rotem, 2026-12-31), 16 px where the window's own
+     are 10, so that it reads as a cloud. The rest of this look is provisional: the icon giving
+     way to a turning ring while the upload runs, and its dropdown the tabs' menu's fill, text
+     and corners, 4 px under the button, its item under the pointer in the thumbnail hover
+     border's #323A43. */
+  #winmore #win-export svg { width: 16px; height: 16px; }
   #win-export .turning { display: none; width: 10px; height: 10px; box-sizing: border-box; border: 1px solid currentColor;
                          border-top-color: transparent; border-radius: 50%; animation: export-turn 800ms linear infinite; }
   #win-export.busy svg { display: none; }
@@ -53,6 +54,21 @@
                         cursor: pointer; white-space: nowrap; transition: background-color 144ms ease-out; /* A1 */ }
   #export-menu button:hover, #export-menu button:focus-visible { background: #323A43; outline: none; }
   @media (prefers-reduced-motion: reduce) { #export-menu button { transition: none; } }
+  /* The history of exports (Rotem, 2026-12-31): under the menu's two lines and a rule, every
+     export that reached Drive, the newest on top, a line each: its name, and when it went in
+     the player's time grey. A press on one copies its link. Twenty lines show, and the rest
+     scroll inside the menu. Over a picture the two lines above are away and the history is
+     the whole menu. All of this look is provisional. */
+  #export-menu .rule { height: 1px; margin: 4px 6px; background: #323A43; }
+  #export-menu.bare > button, #export-menu.bare .rule, #export-menu.new .rule { display: none; }
+  #export-past { max-height: 640px; max-width: 440px; overflow-x: hidden; overflow-y: auto; }
+  #export-past::-webkit-scrollbar { width: 4px; }
+  #export-past::-webkit-scrollbar-thumb { background: #53566E; border-radius: 2px; }
+  #export-past button { display: flex; gap: 24px; justify-content: space-between; }
+  #export-past .name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #export-past .when { flex: 0 0 auto; color: #8B9098; }
+  #export-past .none { height: 32px; padding: 0 10px; color: #8B9098; white-space: nowrap;
+                       font: 14px/32px ui-sans-serif, "Segoe UI", system-ui, sans-serif; }
   /* Settings' row for Google Drive: shown only where the export is built, its button the
      shortcut field's look. Provisional like the rest of the modal. */
   .setting[data-drive] { display: none; }
@@ -254,7 +270,8 @@
   #film-bar button { flex: none; width: 32px; height: 32px; padding: 0; border: none; border-radius: 10px; background: transparent;
                      color: #C3C6CA; cursor: pointer; display: grid; place-items: center; transition: background-color 144ms ease-out; /* A1 */ }
   #film-bar button:hover { background: #21222C; color: #E7E8E9; }
-  #film-bar svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  #film-bar svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.6667; /* 2 px on screen at 24 px over the 20-unit drawing (Rotem, 2026-12-31, from 20 by 20 with a 1.5 px line) */
+                  stroke-linecap: round; stroke-linejoin: round; }
   #film-bar svg .solid { fill: currentColor; stroke: none; }
   #film-play .pause, #film-bar.playing #film-play .play { display: none; }
   #film-bar.playing #film-play .pause { display: block; }
@@ -267,6 +284,9 @@
   .film-line::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 4px; border-radius: 2px; background: #21222C; }
   .film-line > div { position: absolute; left: 0; top: 6px; height: 4px; border-radius: 2px; background: #C3C6CA; width: 0; pointer-events: none; }
   #film-line { flex: 1 1 auto; }
+  /* The player's own line: 6 px tall with fully round ends (Rotem, 2026-12-31, from 4 px with
+     2 px ends), in the middle of its 16 px band. The volume's stays as it was. */
+  #film-line::before, #film-line > div { top: 5px; height: 6px; border-radius: 3px; }
   /* Trim (the recording plan's 3.9, S5.13; Rotem, 2026-12-31: a frame): the kept part of the
      line stands in a thin frame in the brand's blue, whose two sides are the handles, and the
      cut ends of the line go dim. The frame stands around the whole line until it is trimmed.
@@ -537,7 +557,7 @@
    </div>
   </div>
   <div id="winmore">
-    <button id="win-export" type="button" title="Export" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 10 10"><path d="M5 6.5V.8M2.6 3L5 .6 7.4 3M1 6.5V9h8V6.5"/></svg><span class="turning"></span></button>
+    <button id="win-export" type="button" title="Export" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16"><path d="M4.6 11.5H4.2a2.7 2.7 0 0 1-.3-5.38 4.2 4.2 0 0 1 8.1-.62 3 3 0 0 1-.2 6h-.4M8 14V8.2M5.8 10.4L8 8.2l2.2 2.2"/></svg><span class="turning"></span></button>
   </div>
   <div id="winbtns">
     <button id="win-settings" type="button" title="Settings"><svg viewBox="0 0 10 10"><path d="M1 3.5l4 4 4-4"/></svg></button>
@@ -614,7 +634,7 @@
 <div id="image-size"></div>
 <div id="tabbar" role="tablist"><button id="tab-add" type="button" aria-label="New tab" title="New tab"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg></button></div>
 <div id="tab-menu" role="menu"><button type="button" role="menuitem">Delete</button></div>
-<div id="export-menu" role="menu"><button type="button" role="menuitem">Export to Google Drive</button><button type="button" role="menuitem" data-smaller>Copy under 25 MB</button></div>
+<div id="export-menu" role="menu"><button type="button" role="menuitem">Export to Google Drive</button><button type="button" role="menuitem" data-smaller>Copy under 25 MB</button><div class="rule" role="separator"></div><div id="export-past" role="group" aria-label="Past exports"></div></div>
 <div id="strip"></div>
 <div id="strip-handle" title="Drag to resize the timeline; double-click to reset"></div>
 <div id="report"></div>
@@ -4825,16 +4845,91 @@
     exportMenu.classList.remove('open');
     exportButton.setAttribute('aria-expanded', 'false');
   };
+  // The history of exports (Rotem, 2026-12-31): every export that reached Drive, as the host
+  // remembers it on this computer, the newest first. The page holds names and moments only:
+  // a link never comes here, the host copies it. What the page last heard is drawn at once
+  // when the menu opens, and the host is asked again each time.
+  const exportPast = document.getElementById('export-past');
+  const PAST_SHOWN = 20;
+  let pastExports = [];
+  let pastHeard = false; // the host has answered once, so an empty history is known to be empty
+  const whenOf = (ms) => {
+    const at = new Date(ms);
+    const day = { day: 'numeric', month: 'short' };
+    if (at.getFullYear() !== new Date().getFullYear()) day.year = 'numeric';
+    return `${at.toLocaleDateString('en-GB', day)}, ${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+  };
+  const drawPast = () => {
+    const film = !!(model.image && model.image.recording);
+    exportMenu.classList.toggle('bare', !film);
+    exportMenu.classList.toggle('new', pastExports.length === 0);
+    exportPast.replaceChildren(...pastExports.map((past) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.setAttribute('role', 'menuitem');
+      row.dataset.key = String(past.key);
+      row.title = 'Copy its link';
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = past.name;
+      const when = document.createElement('span');
+      when.className = 'when';
+      when.textContent = whenOf(past.key);
+      row.append(name, when);
+      return row;
+    }));
+    if (!pastExports.length && !film && pastHeard) {
+      const none = document.createElement('div');
+      none.className = 'none';
+      none.textContent = 'No exports yet';
+      exportPast.append(none);
+    }
+    // Twenty lines at the most, and fewer where the window is too short for them.
+    const row = 32;
+    const room = Math.floor((window.innerHeight - exportPast.getBoundingClientRect().top - 12) / row) * row;
+    exportPast.style.maxHeight = `${Math.max(row * 3, Math.min(row * PAST_SHOWN, room))}px`;
+  };
+  const readPast = async () => {
+    let heard;
+    try { heard = await invoke('editor_drive_exports'); } catch (err) { return pastExports; }
+    // Lines that stand as they are stay the elements they are: one under a press is not
+    // taken from under it.
+    const same = pastHeard && heard.length === pastExports.length && heard.every((past, i) => past.key === pastExports[i].key);
+    pastExports = heard;
+    pastHeard = true;
+    if (exportMenuOpen() && !same) drawPast();
+    return pastExports;
+  };
+  const copyPastExport = async (key) => {
+    let copied;
+    try {
+      copied = await invoke('editor_drive_export_copy', { key });
+    } catch (err) {
+      notice(`NOT COPIED: ${err}`, 0);
+      return false;
+    }
+    notice(`the link of ${copied.name} is copied: ${copied.shared ? 'anyone with the link can watch'
+      : 'it opens only for people you add in Drive'}`, 4000);
+    return true;
+  };
+  exportPast.addEventListener('click', (event) => {
+    const row = event.target.closest('button[data-key]');
+    if (!row) return;
+    closeExportMenu();
+    copyPastExport(Number(row.dataset.key));
+  });
   exportButton.addEventListener('click', (event) => {
     event.currentTarget.blur();
     if (exportMenuOpen()) { closeExportMenu(); return; }
     // While an upload runs the button only shows it: one export at a time.
-    if (exporting || !model.image.recording) return;
+    if (exporting) return;
     const at = exportButton.getBoundingClientRect();
     exportMenu.style.top = `${at.bottom + 4}px`;
     exportMenu.style.right = `${window.innerWidth - at.right}px`;
     exportMenu.classList.add('open');
     exportButton.setAttribute('aria-expanded', 'true');
+    drawPast();
+    readPast();
   });
   const exportRecording = async () => {
     if (!model.image.recording || exporting) return false;
@@ -4870,6 +4965,7 @@
     exporting = !ended;
     drawExport();
     if (ended) notice(state.line, state.state === 'failed' ? 0 : 8000);
+    if (state.state === 'done') readPast();
     else if (state.line) notice(state.line, 0);
     else if (state.state === 'uploading' && state.total) notice(`uploading to Google Drive, ${Math.floor((state.sent / state.total) * 100)}%`, 0);
   };
@@ -5255,6 +5351,8 @@
     copyRecording,
     copyRecordingSmaller,
     exportRecording,
+    readPast,
+    copyPastExport,
     filmSpan,
     toggleTrim,
     saveTrim,

@@ -190,6 +190,12 @@ try {
   await press('#tools button[data-tool="callout"]');
   const framed = await until(async () => { const lines = await listed(); return lines.find((l) => l.seconds == null && l.width === 1280); }, 10000);
   check('a tool picked over it makes the picture on screen a document of its own', !!framed && framed.width === 1280 && framed.height === 720, JSON.stringify(framed || null));
+  console.log('The history of exports, over a picture');
+  const overPicture = await until(() => ask('!reconEditor.model.image.recording && getComputedStyle(document.getElementById("win-export")).display !== "none"'), 5000);
+  await press('#win-export');
+  const none = await until(() => ask('(() => { const m = document.getElementById("export-menu"); const n = m.querySelector("#export-past .none"); return m.classList.contains("open") && !!n && n.textContent === "No exports yet" && getComputedStyle(m.children[0]).display === "none"; })()'), 3000);
+  await press('#win-export');
+  check('over a picture the button is there, and its menu is the history alone, which says no export was made yet', !!overPicture && !!none && (await ask('!document.getElementById("export-menu").classList.contains("open")')));
   await ask(`reconEditor.deleteDocument(${torn}).then(() => true)`);
   const gone = await until(async () => !(await listed()).some((l) => l.id === torn) && existsSync(join(recon, 'trash', String(torn), 'recording.mp4')), 5000);
   check('a recording deleted is in the trash, whole', !!gone);
