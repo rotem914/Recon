@@ -212,9 +212,9 @@ export async function recordingChecks({ editor, invoke, say, check }) {
   check('it plays from an address the host hands out, which names its number and its file\'s version, and the content policy refuses nothing',
     film.currentSrc.startsWith(`http://video.localhost/${long}?`) && refused.length === 0 && film.videoWidth === 480 && !film.controls,
     `${film.currentSrc.replace(/\?.*/, '?…')}; refused: ${refused.join(', ') || 'nothing'}`);
-  check('it waits on its first picture (C17), its bar under it saying 0:00 of 0:12, nothing played',
-    film.paused && film.currentTime === 0 && at.textContent === '0:00' && total.textContent === '0:12' && !bar.classList.contains('playing') && done() === 0,
-    `paused ${film.paused} at ${film.currentTime}, the bar ${at.textContent} of ${total.textContent}`);
+  check('it waits on its first picture (C17), its bar under it saying 0:00 / 0:12 at the line\'s left and 0:12 at its right, nothing played',
+    film.paused && film.currentTime === 0 && at.textContent === '0:00 / 0:12' && total.textContent === '0:12' && !bar.classList.contains('playing') && done() === 0,
+    `paused ${film.paused} at ${film.currentTime}, the bar "${at.textContent}" at its left and ${total.textContent} at its right`);
 
   say('the keys of a recording on screen (C15)');
   key('m', { code: 'KeyM' });
@@ -239,7 +239,7 @@ export async function recordingChecks({ editor, invoke, say, check }) {
   key('ArrowLeft');
   const atStart = await until(() => near(0, 0.05));
   check('the right and left arrows move five seconds along the line, and stop at its start',
-    !!forward && !!backward && !!atStart && at.textContent === '0:00', `to 11 s ${!!forward}, back to 6 s ${!!backward}, at the start ${!!atStart}`);
+    !!forward && !!backward && !!atStart && at.textContent === '0:00 / 0:12', `to 11 s ${!!forward}, back to 6 s ${!!backward}, at the start ${!!atStart}`);
   const loud = film.volume;
   // The volume's line is off the bar, and its keys open it for a moment (Rotem, 2026-12-31).
   const volumePop = document.getElementById('film-volume-pop');
@@ -708,8 +708,8 @@ export async function recordingChecks({ editor, invoke, say, check }) {
     await until(() => near(FROM + 0.001, 0.01));
     await editor.refreshStrip();
     check('the two times, the timeline\'s label and the status line count the kept part: 0:00 of 0:06',
-      gone.textContent === '0:00' && runs.textContent === '0:06' && label() === '0:06' && hud.textContent.split('\n')[0].includes('recording  0:06'),
-      `the bar ${gone.textContent} of ${runs.textContent}, the label ${label()}, "${hud.textContent.split('\n')[0]}"`);
+      gone.textContent === '0:00 / 0:06' && runs.textContent === '0:06' && label() === '0:06' && hud.textContent.split('\n')[0].includes('recording  0:06'),
+      `the bar "${gone.textContent}" and ${runs.textContent}, the label ${label()}, "${hud.textContent.split('\n')[0]}"`);
     check('the recording\'s file is what it was: the same address, which names its file\'s version, and still twelve seconds to the player',
       film.currentSrc === address && Math.abs(film.duration - 12) < 0.05, `${film.currentSrc === address ? 'the same address' : 'ANOTHER address'}, ${film.duration.toFixed(3)} s`);
 

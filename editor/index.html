@@ -613,7 +613,7 @@
   <video id="film" preload="auto" playsinline disablepictureinpicture></video>
   <div id="film-bar">
     <button id="film-play" type="button" aria-label="Play"><svg viewBox="0 0 20 20"><path class="play solid" d="M7 4.5v11l9-5.5z"/><path class="pause" d="M7 5v10M13 5v10"/></svg></button>
-    <span id="film-at">0:00</span>
+    <span id="film-at">0:00 / 0:00</span>
     <div id="film-line" class="film-line" role="slider" aria-label="Position"><div></div><span id="film-trim"><i data-end="from" role="slider" aria-label="Trim start"></i><i data-end="to" role="slider" aria-label="Trim end"></i></span></div>
     <button id="film-save" type="button">Save</button>
     <span id="film-length">0:00</span>
@@ -2996,7 +2996,10 @@
     filmBar.classList.toggle('playing', !film.paused && !film.ended);
     filmBar.classList.toggle('muted', film.muted || film.volume === 0);
     // Where it is, in whole seconds gone by, as a player counts; its length rounded, as its label is.
-    if (filmAt.textContent !== lengthText(Math.floor(at))) filmAt.textContent = lengthText(Math.floor(at));
+    // The label at the line's left says both, the time gone by, a slash, and the length, as
+    // 0:00 / 0:03 (Rotem, 2026-12-31); the length stays at the line's right end too.
+    const gone = `${lengthText(Math.floor(at))} / ${lengthText(length)}`;
+    if (filmAt.textContent !== gone) filmAt.textContent = gone;
     if (filmLength.textContent !== lengthText(length)) filmLength.textContent = lengthText(length);
     filmLine.firstElementChild.style.left = part(span.from - line.from);
     filmLine.firstElementChild.style.width = part(at);
