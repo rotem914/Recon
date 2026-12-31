@@ -11,47 +11,9 @@ members = ["pixels"]
 [features]
 # The diagnostic runs and the commands they need: --selftest, --bench, --editor-check,
 # --editor-demo, --capture-demo, --measure, --platform-report. A product build has none of them, so no command lets the
-# page freeze the screen or write a file (part 5's boundary, review T7).
-#
-# Since S5.1 it also carries the video gates (src/video/) and the parts of the windows crate
-# they need, so a product build neither compiles them nor links a word of Media Foundation.
-stage0-checks = [
-    "dep:tiff",
-    "windows/Win32_Media_MediaFoundation",
-    "windows/Win32_Graphics_Direct3D",
-    "windows/Win32_Graphics_Direct3D11",
-    "windows/Win32_Graphics_Dxgi",
-    "windows/Win32_Graphics_Dxgi_Common",
-    "windows/Win32_System_Variant",
-    "windows/Win32_System_Com_StructuredStorage",
-    # The screen's frames (S5.2): Windows.Graphics.Capture, its way in for a desktop program,
-    # the request to leave the border off, and Windows' own clock.
-    "windows/Graphics_Capture",
-    "windows/Graphics_DirectX_Direct3D11",
-    "windows/Win32_System_WinRT",
-    "windows/Win32_System_WinRT_Graphics_Capture",
-    "windows/Win32_System_WinRT_Direct3D11",
-    "windows/Security_Authorization_AppCapabilityAccess",
-    "windows/Win32_System_Performance",
-    # The two sounds (S5.6): the devices and their streams, the output's volume and meter,
-    # and a device's name.
-    "windows/Win32_Media_Audio",
-    "windows/Win32_Media_Audio_Endpoints",
-    "windows/Win32_UI_Shell_PropertiesSystem",
-    "windows/Win32_Devices_FunctionDiscovery",
-    # The recorder (S5.7): the notices of a lock, of sleep and of a shutdown, and the request
-    # that the display stay on.
-    "windows/Win32_System_RemoteDesktop",
-    "windows/Win32_System_Power",
-    "windows/Win32_System_Shutdown",
-    # The export to Google Drive (S5.16): Windows' own HTTP, so no network library joins the
-    # tree; its random numbers, its hash and its keeping of a secret for this user; and its
-    # notification.
-    "windows/Win32_Networking_WinHttp",
-    "windows/Win32_Security_Cryptography",
-    "windows/UI_Notifications",
-    "windows/Data_Xml_Dom",
-]
+# page freeze the screen or write a file (part 5's boundary, review T7). The video gates in
+# src/video/ are among them; the recording itself is in every build since 2026-12-31.
+stage0-checks = ["dep:tiff"]
 # Rotem's own builds only, never the public release: the editor window loads the unpacked
 # browser extensions in the folder `RECON_PRODUCT_EXTENSIONS` names, his inspector. A way to
 # run outside code in the page, so it is not in a build anyone else gets.
@@ -94,6 +56,41 @@ windows = { version = "0.61", features = [
     "Win32_UI_Shell_Common",
     "Win32_System_SystemInformation",
     "Win32_Storage_FileSystem",
+    # Screen recording (Stage 5): Media Foundation and the graphics card.
+    "Win32_Media_MediaFoundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_System_Variant",
+    "Win32_System_Com_StructuredStorage",
+    # The screen's frames (S5.2): Windows.Graphics.Capture, its way in for a desktop program,
+    # the request to leave the border off, and Windows' own clock.
+    "Graphics_Capture",
+    "Graphics_DirectX_Direct3D11",
+    "Win32_System_WinRT",
+    "Win32_System_WinRT_Graphics_Capture",
+    "Win32_System_WinRT_Direct3D11",
+    "Security_Authorization_AppCapabilityAccess",
+    "Win32_System_Performance",
+    # The two sounds (S5.6): the devices and their streams, the output's volume and meter,
+    # and a device's name.
+    "Win32_Media_Audio",
+    "Win32_Media_Audio_Endpoints",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_Devices_FunctionDiscovery",
+    # The recorder (S5.7): the notices of a lock, of sleep and of a shutdown, and the request
+    # that the display stay on.
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Power",
+    "Win32_System_Shutdown",
+    # The export to Google Drive (S5.16): Windows' own HTTP, so no network library joins the
+    # tree; its random numbers, its hash and its keeping of a secret for this user; and its
+    # notification.
+    "Win32_Networking_WinHttp",
+    "Win32_Security_Cryptography",
+    "UI_Notifications",
+    "Data_Xml_Dom",
 ] }
 
 # The one decode route (part 6a): PNG, JPEG, BMP, GIF and WebP here, SVG through resvg,

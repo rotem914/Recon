@@ -119,6 +119,10 @@ pub(super) const UNHURRIED: u32 = 100;
 /// 192,000 first planned were a third of a still page's file.
 const SOUND_BITS: u32 = 96_000;
 
+/// The sound's one shape: this many samples a second, on two sides (the plan's 3.5).
+pub const RATE: u32 = 48_000;
+pub const CHANNELS: usize = 2;
+
 /// The most a file's picture is across, Rotem's word: one kind of file that plays everywhere
 /// (the plan's D3). And the most it is down, from Microsoft's page on what its decoder takes,
 /// until a taller one is seen to play (C3).
@@ -910,8 +914,8 @@ impl<'m> Writer<'m> {
         if pcm.is_empty() {
             return Ok(());
         }
-        let rate = i64::from(super::synthetic::RATE);
-        let count = pcm.len() as i64 / super::synthetic::CHANNELS as i64;
+        let rate = i64::from(RATE);
+        let count = pcm.len() as i64 / CHANNELS as i64;
         let time = |at: i64| at * SECOND / rate;
         let start = start as i64;
         unsafe {
@@ -1183,8 +1187,8 @@ unsafe fn audio_kind(format: &GUID) -> Result<IMFMediaType, String> {
     let say = || -> windows::core::Result<()> {
         kind.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)?;
         kind.SetGUID(&MF_MT_SUBTYPE, format)?;
-        kind.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, super::synthetic::RATE)?;
-        kind.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, super::synthetic::CHANNELS as u32)?;
+        kind.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, RATE)?;
+        kind.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, CHANNELS as u32)?;
         kind.SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, 16)
     };
     say().step("a sound type described")?;
@@ -1193,14 +1197,11 @@ unsafe fn audio_kind(format: &GUID) -> Result<IMFMediaType, String> {
 
 unsafe fn sound_kind() -> Result<IMFMediaType, String> {
     let kind = audio_kind(&MFAudioFormat_PCM)?;
-    let block = 2 * super::synthetic::CHANNELS as u32;
+    let block = 2 * CHANNELS as u32;
     kind.SetUINT32(&MF_MT_AUDIO_BLOCK_ALIGNMENT, block)
         .step("the sound's block")?;
-    kind.SetUINT32(
-        &MF_MT_AUDIO_AVG_BYTES_PER_SECOND,
-        block * super::synthetic::RATE,
-    )
-    .step("the sound's rate")?;
+    kind.SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, block * RATE)
+        .step("the sound's rate")?;
     Ok(kind)
 }
 

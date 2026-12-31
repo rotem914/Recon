@@ -11,10 +11,8 @@
 //!   click in the sound;
 //! - when asked, a band of noise, new in every frame, which no encoder can make small.
 
+pub use super::path::{CHANNELS, RATE};
 use super::FPS;
-
-pub const RATE: u32 = 48_000;
-pub const CHANNELS: usize = 2;
 
 /// How long a source that stands still counts first, and how long it then stands, in seconds:
 /// long enough for two key frames to come while it does (`path::KEY_FRAME_EVERY`).

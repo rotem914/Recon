@@ -17,9 +17,9 @@ use std::time::{Duration, Instant};
 use super::kept::Working;
 use super::media::Media;
 use super::path::{Card, Container, Encoder, Shape, Writer, STEPS};
+use super::path::{CHANNELS, RATE};
 use super::reader::Reader;
 use super::still::Index;
-use super::synthetic::{CHANNELS, RATE};
 
 const SECOND: i64 = 10_000_000;
 

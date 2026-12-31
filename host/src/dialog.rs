@@ -64,7 +64,6 @@ pub fn save_as(
 }
 
 /// The same dialog for a recording (the recording plan's 3.9; S5.12): one type, MP4.
-#[cfg(feature = "stage0-checks")]
 pub fn save_recording_as(
     owner: Option<HWND>,
     folder: &std::path::Path,

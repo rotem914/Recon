@@ -2968,3 +2968,39 @@ take the right away; Rotem's first open from the Start menu after the release is
 Revisit if that proof fails, which would mean the shell revokes the right as the menu closes,
 and option 4 or the shell's own activation becomes the route; or if a second and a half shows
 as a window arriving late.
+
+## 2026-10-19 · The everyday copy re-points Start with Windows to itself at every start, told by its folder's name, `app`
+
+### Context
+The move of the everyday Recon into `app/` (2026-10-15) left Windows' Run value on the old
+path, `host\target\release\`: the value is written only at the tray's tick, and the tick was
+never made again from the new copy. So every logon started the old release, the one before
+the first-open fix, and the taskbar pin, re-made to name `app\`, never lit for it: Windows
+lights a pin only for the window of the very program it names, and the running window got a
+button of its own at the end of the bar. The 2026-10-15 entry had left the re-tick to
+Rotem's hand, and a hand step after every move is the step that gets missed.
+
+### Options
+1. Rotem's hand after every move: quit, start from the pin, untick and tick.
+2. Every product build re-points the value to itself at its start, when it names another copy.
+3. Only a copy whose folder is named `app` re-points it; every other copy leaves it alone.
+
+### Decision
+Option 3, Rotem's pick of the code route on 2026-10-19, in his words "whenever the copy in
+app\ starts"; the folder's name as the test is the assistant's. Option 1 is what failed.
+Option 2 lets a release built for a check, or the copy kept in `app/previous/`, steal the
+logon start by being run once. The folder's name is the one fact that tells the everyday
+copy from every other: a check build's is `debug`, a release build's `release`, the kept
+copy's `previous`.
+
+### Consequences
+`startup::repoint`, called in the setup of the Recon that stays, after the single-instance
+hand-off, so a copy started while another runs never reaches it. It writes only when a
+value exists, so the tick off stays off; only when the value names another command, so a
+logon start from `app\` writes nothing; and never from a folder of another name. The first
+start of a new `app\` copy after a move is still by hand, from the pin, since the logon
+start names the old path until then; from that start on, logon and the pin name the same
+copy and the pin lights. "Open with" is not covered: it stays `--register-types`, run by
+Rotem from `app\`. Supersedes, in the 2026-10-15 entry, the clause "then Start with Windows
+unticked and ticked again". Revisit if the everyday copy ever lives in a folder of another
+name, an installer's for one; the test is then that installer's to carry.

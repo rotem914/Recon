@@ -133,7 +133,6 @@ pub fn read_one(id: u64) -> Option<(Record, PathBuf)> {
         }
         Err(err) => {
             println!("store: skipped {err}");
-            #[cfg(feature = "stage0-checks")]
             note_unfinished(id, &dir);
             None
         }
@@ -141,16 +140,13 @@ pub fn read_one(id: u64) -> Option<(Record, PathBuf)> {
 }
 
 /// The name a recording is kept under in its folder, where a picture has `source.png`.
-#[cfg(feature = "stage0-checks")]
 pub const RECORDING: &str = "recording.mp4";
 
 /// Folders met at the startup read that hold a recording and no record: one that was being
 /// made when Recon ended, or was kept and not yet a document. Taken once the list is whole
 /// (`video::recorded`), so the store's folders are never walked a second time for them.
-#[cfg(feature = "stage0-checks")]
 static UNFINISHED: Mutex<Vec<u64>> = Mutex::new(Vec::new());
 
-#[cfg(feature = "stage0-checks")]
 fn note_unfinished(id: u64, dir: &Path) {
     use crate::video::engine::{KEPT, UNFINISHED as HALF_KEPT, WORKING};
     if dir.join("document.json").exists() {
@@ -169,7 +165,6 @@ fn note_unfinished(id: u64, dir: &Path) {
 }
 
 /// The folders noted so far, each handed over once.
-#[cfg(feature = "stage0-checks")]
 pub fn take_unfinished() -> Vec<u64> {
     UNFINISHED
         .lock()
@@ -367,7 +362,6 @@ pub enum SourceRecord {
     /// recorder knows the kind. Every other, the Recons from before it among them, fails to
     /// read this one record, says so on the log and leaves the folder alone: the safe
     /// outcome, where a `source.png` written to slip past would be shown as a still.
-    #[cfg(feature = "stage0-checks")]
     Recording {
         /// How long it runs, in seconds, by the file's own index of its pictures.
         #[serde(default)]
@@ -410,7 +404,6 @@ impl Record {
     /// The file a document is nothing without: its picture, or its recording.
     pub fn main_file(&self) -> &'static str {
         match self.source {
-            #[cfg(feature = "stage0-checks")]
             SourceRecord::Recording { .. } => RECORDING,
             _ => "source.png",
         }
@@ -710,7 +703,6 @@ mod tests {
         // The kinds from before it read as they did, and are nothing without a picture.
         let capture: Record = serde_json::from_str(&record(r#"{"kind":"capture"}"#)).unwrap();
         assert_eq!(capture.main_file(), "source.png");
-        #[cfg(feature = "stage0-checks")]
         {
             assert_eq!(RECORDING, crate::video::engine::KEPT);
             let mut kept = capture.clone();

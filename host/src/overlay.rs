@@ -158,7 +158,6 @@ pub fn take_selected_with_ctrl() -> bool {
 /// the overlay says nothing of it.
 static RECORDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-#[cfg(feature = "stage0-checks")]
 pub fn set_records(records: bool) {
     RECORDS.store(records, std::sync::atomic::Ordering::SeqCst);
 }

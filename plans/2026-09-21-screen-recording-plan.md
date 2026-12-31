@@ -1,14 +1,15 @@
 # Screen recording in Recon: the complete plan
 
 Plan, version 3, 2026-12-26. Asked for by Rotem on 2026-09-20; version 2 was of 2026-09-21.
-All six of its gates, S5.1 to S5.6, are built and closed in the checks build;
-nothing of it is in the product yet, and nothing is built until he says so.
-Since then, in the checks build only: the recorder (S5.7) and its sound (S5.8) are built
-and not ticked, the recording as a document (S5.9) and its player (S5.10) are built and
-ticked, and choosing and controlling (S5.11), getting it out (S5.12), the export to
-Google Drive (S5.16) and trim (S5.13) are built and not ticked. What the six still owe is
-at their steps in Part 6. The README's known limits (S5.15) are written; its week of real
-recordings waits for recording to reach his everyday Recon, which is his word.
+**Since 2026-12-31 recording is in every build of Recon,** at Rotem's word to go on to the
+next task; it reaches the Recon he runs with the release that follows his next `Go commit`.
+All six of its gates, S5.1 to S5.6, are built and closed, and their checks stay in the
+checks build. The recorder (S5.7) and its sound (S5.8) are built and not ticked, the
+recording as a document (S5.9) and its player (S5.10) are built and ticked, and choosing and
+controlling (S5.11), getting it out (S5.12), the export to Google Drive (S5.16) and trim
+(S5.13) are built and not ticked. What the six still owe is at their steps in Part 6. The
+README's known limits (S5.15) are written; its week of real recordings starts with that
+release. Where a step below says "in the checks build", that is how it stood on its date.
 
 **What version 3 changes, all of it from Rotem's words on 2026-12-26.**
 
@@ -326,6 +327,7 @@ named over it.
 | C25 | **Whose registration at Google.** Google lets an app into Drive only under a registration in its console. For now it can only be his: his Google account, a project, the Drive switch on, a client of the kind "Desktop app", about ten minutes, once; the steps come with S5.16. At the public release, every user brings their own the same way; or Recon ships his, which puts his quota and Google's review of the app behind every stranger's upload. | His own now; at the release, everyone their own, with the steps in the README. The largest open tool of this kind is retiring its shared registration during 2026 [source]. |
 | C28 | **Where Export shows.** Answered by Rotem on 2026-12-26: only while a video is on screen. He does not share pictures through Drive, and for now Recon is built around his own needs. For a picture the button is not there. | Decided. |
 | C38 | **The Export button's look.** Answered by Rotem on 2026-12-30: built from Recon's own parts for now, a window button like Settings and beside it, with a plain dropdown; he restyles it later. The other was to wait for his spec before drawing it. | Decided: Recon's own button, provisional. |
+| C42 | **The Export button before Google is connected.** Asked on 2026-12-31, when recording went into his everyday Recon: nothing can be sent until he makes the registration (C25). Answered by Rotem the same day, the other way from the recommendation: he sees the button already, and a press says that Recon is not registered with Google yet. The other was no button until the day it is connected. | Decided: the button, already. |
 
 **Wanted with C9 to C15, before the interface, S5.11**
 
@@ -2584,8 +2586,33 @@ never shipped and never linked.
       would write over, so they wait for his word. A cut and paste tried in Explorer.
       Pasted into a folder, Slack, ChatGPT, Gmail and whatever else he names, and played
       back from each. The dialog itself by his hand. The two times for one, ten and sixty
-      minutes, which come with S5.7's long run. And the step that takes recording out of
-      the checks build into his everyday Recon, which is his word.
+      minutes, which come with S5.7's long run.
+      **Out of the checks build, 2026-12-31,** the step this one named as his word; he gave
+      it as "carry on to the next task". Recording, its ways out and the export are in every
+      build, and the checks' own commands, plants and stand-ins in none but theirs. The
+      export goes in with its button showing before Google is connected, his answer (C42).
+      Nothing else he sees was changed.
+      **The proofs,** on the release build itself, on a desktop nobody sees and a store of
+      its own. New `host/checks/recording-product.mjs`, 19 lines, none failing, and failing
+      at its first line on the release before: two recordings left by a Recon that died, one
+      whole and one torn, are documents after a start; no command of the checks is there;
+      played and paused by the mouse; trimmed by the frame, copied as its cut under a
+      readable name onto that desktop's clipboard, undone and done again, the recording's
+      own file untouched; the export says it is not registered and sends nothing; a tool
+      over it makes a document; one deleted is in the trash; the registration's flag keeps
+      every other setting; and all of it after another start. `lasso-start.mjs`: every
+      check, as before. Ten starts each, in turns: ready in 192 ms, 195 before. At rest the
+      program holds 6.4 MB, 6.2 before. The file is 16.9 MB, 15.6 before. Nine libraries
+      more at its start, each in every Windows 10; Media Foundation's three are still looked
+      for late. The checks build's whole editor run: every verdict as at S5.13.
+      **What no check reaches:** the release with Ctrl counting in the product, since a
+      desktop nobody sees has no screen to take. The code is the one his trial of 2026-12-30
+      ran. His first recording in his own Recon shows it.
+      **Found on the way, not changed.** In a store that holds nothing but recordings a
+      crash left, the window opens empty and the timeline shows them only at the start after
+      that; with one picture beside them it does not happen. And the log the product keeps
+      holds a capture's timing lines and none of a recording's, so a recording that fails in
+      his Recon says why on screen and leaves no trace.
 - [ ] **S5.16 Export to Google Drive** (D7, 3.14). It follows S5.12, and is numbered last so
       that no step is renumbered. (a) Rotem makes the registration (C25), from steps written
       out for him; its id goes into the settings file, never into the repository. (b) The
@@ -2760,15 +2787,13 @@ never shipped and never linked.
       was no README, so `README.md` was made, in the project's root: the opening line
       Plan.md gives it, and this feature's limits, nothing else. Each limit was held against
       the code as it is now or against what Part 5 measured, and what rests on a source
-      alone was not written as tried: a list at the end names what was never tried. It says
-      in its first line that recording is not in the everyday build yet, a line that goes
-      the day that changes.
+      alone was not written as tried: a list at the end names what was never tried.
       **Found on the way,** each now said where it stands: "one moment only" was not true of
       the network as built (3.14); a recording says nothing of HDR (3.2); no Bluetooth
       warning is built (3.5).
-      **Still owed before the tick.** The week of real recordings. It needs recording in the
-      Recon he uses every day, the step that S5.12 names and that is his word. The steps for
-      a registration at Google, once his have been walked.
+      **Still owed before the tick.** The week of real recordings, from the day the release
+      with recording in it is the Recon he runs. The steps for a registration at Google, once
+      his have been walked.
 
 **The order, and why.** The gates come first because the foundation questions have no source
 anywhere and each can change the design; the synthetic source is built first so that no gate

@@ -724,10 +724,8 @@ pub fn load_store() {
     let read = add_records(head);
     set_store_loaded(rest.is_empty());
     // Recordings that were being made when Recon ended: kept once the list is whole.
-    #[cfg(feature = "stage0-checks")]
     crate::video::recorded::recover_at_start();
     // An upload to Drive that a cut or a Quit left on its way carries on (S5.16).
-    #[cfg(feature = "stage0-checks")]
     std::thread::spawn(|| {
         let carried = crate::video::drive::carry_on(&|step| export_step(0, step));
         if let Some(ended) = carried {
@@ -735,14 +733,11 @@ pub fn load_store() {
         }
     });
     // Copies of recordings left in the outbox that the clipboard no longer names.
-    #[cfg(feature = "stage0-checks")]
-    {
-        let swept = crate::video::outbox::sweep_now();
-        if swept > 0 {
-            crate::log(&format!(
-                "outbox: {swept} copies the clipboard no longer names removed"
-            ));
-        }
+    let swept = crate::video::outbox::sweep_now();
+    if swept > 0 {
+        crate::log(&format!(
+            "outbox: {swept} copies the clipboard no longer names removed"
+        ));
     }
     if let Some(id) = latest {
         match show_document(id) {
@@ -804,7 +799,6 @@ fn managed_from_record(
     source: std::path::PathBuf,
 ) -> Option<Managed> {
     LAST_ID.fetch_max(record.id, Ordering::SeqCst);
-    #[cfg(feature = "stage0-checks")]
     if matches!(record.source, crate::store::SourceRecord::Recording { .. }) {
         crate::video::recorded::add(record, source);
         return None;
@@ -825,7 +819,6 @@ fn managed_from_record(
                 len,
             },
             // Sent to its own list above.
-            #[cfg(feature = "stage0-checks")]
             crate::store::SourceRecord::Recording { .. } => return None,
         },
         width: record.width,
@@ -868,7 +861,6 @@ pub fn editor_trash_documents() -> Vec<TrashedLine> {
                         .map(|n| n.to_string_lossy().to_string())
                         .unwrap_or_default(),
                     crate::store::SourceRecord::Capture => String::new(),
-                    #[cfg(feature = "stage0-checks")]
                     crate::store::SourceRecord::Recording { .. } => String::new(),
                 },
                 days,
@@ -927,7 +919,6 @@ fn trash_rejoin(id: u64) -> Result<(), String> {
         Ok(record) => record,
         Err(err) => return Err(back(err)),
     };
-    #[cfg(feature = "stage0-checks")]
     if matches!(record.source, crate::store::SourceRecord::Recording { .. }) {
         let file = dir.join(record.main_file());
         if !file.is_file() {
@@ -963,7 +954,6 @@ fn show_document(id: u64) -> Result<(), String> {
     if let Some(link) = link(id) {
         return show_link(&link);
     }
-    #[cfg(feature = "stage0-checks")]
     if crate::video::recorded::get(id).is_some() {
         show_recording(id);
         return Ok(());
@@ -999,7 +989,6 @@ fn show_document(id: u64) -> Result<(), String> {
 /// A recording on screen (the recording plan's 3.7): the window's other mode. No picture is
 /// held for it, so nothing that composes, copies, saves or annotates a picture has one to
 /// work on; the page shows the recording itself where the picture would be.
-#[cfg(feature = "stage0-checks")]
 fn show_recording(id: u64) {
     if let Ok(mut slot) = state().image.lock() {
         *slot = None;
@@ -1018,7 +1007,6 @@ fn show_recording(id: u64) {
 }
 
 /// What the page is told of the recording on screen, in the shape it is told of a picture.
-#[cfg(feature = "stage0-checks")]
 fn recording_info(recorded: &crate::video::recorded::Recorded) -> ImageInfo {
     let (position, total) = history_position();
     ImageInfo {
@@ -1047,7 +1035,6 @@ fn recording_info(recorded: &crate::video::recorded::Recorded) -> ImageInfo {
 }
 
 /// A new recording is being made (the plan's S5.10): the page pauses one that is playing.
-#[cfg(feature = "stage0-checks")]
 pub(crate) fn announce_recording_began() {
     if let Ok(app) = app() {
         let _ = app.emit("recording-began", ());
@@ -1058,7 +1045,6 @@ pub(crate) fn announce_recording_began() {
 /// recording shows at the moment its player gave becomes an ordinary document, at the
 /// recording's own size, decoded by the host and never taken from the page. It is a
 /// picture of Recon's own from then on, as a capture is, and the recording is not touched.
-#[cfg(feature = "stage0-checks")]
 #[tauri::command(async)]
 pub fn editor_recording_frame(id: u64, seconds: f64, own: bool) -> Result<ImageInfo, String> {
     let started = Instant::now();
@@ -1096,7 +1082,6 @@ pub fn editor_recording_frame(id: u64, seconds: f64, own: bool) -> Result<ImageI
 
 /// Where a step of one picture, forwards or back, from the one the player shows lands, in
 /// seconds; nothing at the recording's ends.
-#[cfg(feature = "stage0-checks")]
 #[tauri::command]
 pub fn editor_recording_step(
     id: u64,
@@ -1108,21 +1093,18 @@ pub fn editor_recording_step(
 }
 
 /// How loud the player was left, of 1, and whether it was muted (D6: remembered).
-#[cfg(feature = "stage0-checks")]
 #[derive(serde::Serialize)]
 pub struct PlayerSound {
     pub volume: f64,
     pub muted: bool,
 }
 
-#[cfg(feature = "stage0-checks")]
 #[tauri::command]
 pub fn editor_player_sound() -> PlayerSound {
     let (volume, muted) = crate::config::player_sound();
     PlayerSound { volume, muted }
 }
 
-#[cfg(feature = "stage0-checks")]
 #[tauri::command]
 pub fn editor_player_sound_set(volume: f64, muted: bool) -> Result<(), String> {
     crate::config::save_player_sound(volume, muted)
@@ -1134,7 +1116,6 @@ pub fn editor_player_sound_set(volume: f64, muted: bool) -> Result<(), String> {
 /// the page is told by an event of its own. Not the capture's event, which also copies a
 /// composed picture, and a recording has none. The page adds it to the selected tab as it
 /// adds a capture.
-#[cfg(feature = "stage0-checks")]
 pub(crate) fn announce_recording(id: u64) {
     if show_document(id).is_err() {
         return;
@@ -1148,7 +1129,6 @@ pub(crate) fn announce_recording(id: u64) {
 /// recording that ended by itself, or was not kept, says why in a line that stays.
 /// Says whether there is a Recon to come forward: a check that records with no window has
 /// none, and nothing more follows its end.
-#[cfg(feature = "stage0-checks")]
 pub(crate) fn recording_ended(line: Option<String>) -> bool {
     let Ok(app) = app() else {
         return false;
@@ -1169,7 +1149,6 @@ pub(crate) fn recording_ended(line: Option<String>) -> bool {
 /// At his own Stop a recording goes onto the clipboard by itself, as a capture does (C16,
 /// Rotem's `At Stop` of 2026-12-30). The page says so for a moment; a copy that failed,
 /// and a line the end already had to say, stay.
-#[cfg(feature = "stage0-checks")]
 pub(crate) fn recording_copied_at_stop(id: u64, line: Option<String>) {
     let started = Instant::now();
     let (copied, failed) = match copy_recording(id) {
@@ -1195,7 +1174,6 @@ pub(crate) fn recording_copied_at_stop(id: u64, line: Option<String>) {
 
 /// A recording that this start kept, the Recon that was making it having ended (C8): it
 /// appears on the timeline, and nothing else changes on screen.
-#[cfg(feature = "stage0-checks")]
 pub(crate) fn announce_recovered(id: u64) {
     if let Ok(app) = app() {
         let _ = app.emit("recording-recovered", id);
@@ -1590,7 +1568,6 @@ fn thumbnail(id: u64) -> Result<Vec<u8>, String> {
     if let Some(link) = link(id) {
         return link_thumbnail(&link);
     }
-    #[cfg(feature = "stage0-checks")]
     if crate::video::recorded::get(id).is_some() {
         return crate::video::recorded::thumbnail(id);
     }
@@ -1665,10 +1642,8 @@ pub struct DocumentLine {
     pub linked: bool,
     /// A recording's length in seconds, its kept part's once it is trimmed (Rotem,
     /// 2026-12-31); none for a picture.
-    #[cfg(feature = "stage0-checks")]
     pub seconds: Option<f64>,
     /// A recording that a later start kept, the Recon that was making it having ended (C8).
-    #[cfg(feature = "stage0-checks")]
     pub recovered: bool,
 }
 
@@ -1689,7 +1664,6 @@ pub fn editor_documents() -> Vec<DocumentLine> {
         Err(_) => Vec::new(),
     };
     let ids = history_ids();
-    #[cfg(feature = "stage0-checks")]
     let recordings = crate::video::recorded::all();
     let documents = match DOCUMENTS.lock() {
         Ok(documents) => documents,
@@ -1714,13 +1688,10 @@ pub fn editor_documents() -> Vec<DocumentLine> {
                     created_ms: crate::store::millis(d.created),
                     current: d.id == current,
                     linked: false,
-                    #[cfg(feature = "stage0-checks")]
                     seconds: None,
-                    #[cfg(feature = "stage0-checks")]
                     recovered: false,
                 });
             }
-            #[cfg(feature = "stage0-checks")]
             if let Some(r) = recordings.iter().find(|r| r.id == *id) {
                 return Some(DocumentLine {
                     id: r.id,
@@ -1742,9 +1713,7 @@ pub fn editor_documents() -> Vec<DocumentLine> {
                 created_ms: l.created_ms,
                 current: l.id == current,
                 linked: true,
-                #[cfg(feature = "stage0-checks")]
                 seconds: None,
-                #[cfg(feature = "stage0-checks")]
                 recovered: false,
             })
         })
@@ -1765,13 +1734,11 @@ pub fn editor_storage() -> Storage {
     // at startup and again by whatever writes, moves or removes it.
     let (documents, bytes) = crate::store::storage();
     // The copies of recordings that wait to be pasted count too (the recording plan's 3.9).
-    #[cfg(feature = "stage0-checks")]
     let bytes = bytes + crate::video::outbox::bytes();
     Storage { documents, bytes }
 }
 
 /// What a copy of a recording put on the clipboard, for the page's line.
-#[cfg(feature = "stage0-checks")]
 #[derive(serde::Serialize)]
 pub struct RecordingCopied {
     pub name: String,
@@ -1781,7 +1748,6 @@ pub struct RecordingCopied {
 
 /// What a trim came to, as the page hears it: the kept part in seconds, each end at a
 /// picture's own edge, or nothing when the whole is kept; and the whole length.
-#[cfg(feature = "stage0-checks")]
 #[derive(serde::Serialize)]
 pub struct RecordingTrim {
     pub trim: Option<(f64, f64)>,
@@ -1791,7 +1757,6 @@ pub struct RecordingTrim {
 /// Trim (the recording plan's 3.9; S5.13): the two handles' places are kept in the
 /// recording's document, put at pictures' own edges by the host. Nothing, or the two ends,
 /// keeps the whole again. The recording's file is not touched.
-#[cfg(feature = "stage0-checks")]
 #[tauri::command(async)]
 pub fn editor_recording_trim(
     id: u64,
@@ -1807,7 +1772,6 @@ pub fn editor_recording_trim(
 
 /// How far the exact cut of a trimmed recording is, in hundredths, as the page hears it
 /// while a copy, a save or an export waits on it.
-#[cfg(feature = "stage0-checks")]
 fn tell_of_cut(id: u64, part: u32) {
     if let Ok(app) = app() {
         let _ = app.emit(
@@ -1821,14 +1785,12 @@ fn tell_of_cut(id: u64, part: u32) {
 /// goes into the outbox and that copy's path onto the clipboard, as a file, with the hint
 /// that a paste copies. The page names the document and never a path. A copy the clipboard
 /// then refuses is taken back out of the outbox.
-#[cfg(feature = "stage0-checks")]
 #[tauri::command(async)]
 pub fn editor_recording_copy(id: u64) -> Result<RecordingCopied, String> {
     copy_recording(id)
 }
 
 /// The copy itself, for the key and for a Stop.
-#[cfg(feature = "stage0-checks")]
 fn copy_recording(id: u64) -> Result<RecordingCopied, String> {
     use crate::video::{outbox, recorded};
     let recording = recorded::get(id).ok_or("that recording is not among the documents")?;
@@ -1856,7 +1818,6 @@ fn copy_recording(id: u64) -> Result<RecordingCopied, String> {
 
 /// What an export to Google Drive is doing, as the page hears it (the recording plan's
 /// 3.14, D10; S5.16): "signing-in", "linked", "uploading", "done" or "failed".
-#[cfg(feature = "stage0-checks")]
 #[derive(serde::Serialize, Clone, Default)]
 pub struct ExportState {
     pub state: String,
@@ -1870,7 +1831,6 @@ pub struct ExportState {
     pub line: String,
 }
 
-#[cfg(feature = "stage0-checks")]
 fn tell_of_export(state: ExportState) {
     if let Ok(app) = app() {
         let _ = app.emit("export-state", state);
@@ -1878,7 +1838,6 @@ fn tell_of_export(state: ExportState) {
 }
 
 /// A step of an export, as the page hears it.
-#[cfg(feature = "stage0-checks")]
 fn export_step(id: u64, step: crate::video::drive::Step) {
     use crate::video::drive::Step;
     tell_of_export(match step {
@@ -1914,11 +1873,9 @@ fn export_step(id: u64, step: crate::video::drive::Step) {
 }
 
 /// Said once in a run: Drive plays a recording at 1920 by 1080 at the most.
-#[cfg(feature = "stage0-checks")]
 static SMALLER_SAID: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The end of an export, told to the page and by Windows' own notification.
-#[cfg(feature = "stage0-checks")]
 fn export_ended(
     id: u64,
     size: Option<(u32, u32)>,
@@ -1970,7 +1927,6 @@ fn export_ended(
 /// Export to Google Drive (D10): the press. It answers at once; the upload runs on a
 /// thread of its own and the page hears each step. The page names the document, never a
 /// path and never a token.
-#[cfg(feature = "stage0-checks")]
 #[tauri::command]
 pub fn editor_recording_export(id: u64) -> Result<(), String> {
     use crate::video::{drive, outbox, recorded};
@@ -2003,7 +1959,6 @@ pub fn editor_recording_export(id: u64) -> Result<(), String> {
 }
 
 /// What Settings and the Export button need to know of Drive.
-#[cfg(feature = "stage0-checks")]
 #[derive(serde::Serialize)]
 pub struct DriveState {
     pub registered: bool,
@@ -2011,7 +1966,6 @@ pub struct DriveState {
     pub busy: bool,
 }
 
-#[cfg(feature = "stage0-checks")]
 #[tauri::command]
 pub fn editor_drive_state() -> DriveState {
     DriveState {
@@ -2022,7 +1976,6 @@ pub fn editor_drive_state() -> DriveState {
 }
 
 /// Sign out, in Settings: Google is told and what Windows kept is removed.
-#[cfg(feature = "stage0-checks")]
 #[tauri::command(async)]
 pub fn editor_drive_sign_out() -> Result<(), String> {
     crate::video::drive::sign_out()
@@ -2030,7 +1983,6 @@ pub fn editor_drive_sign_out() -> Result<(), String> {
 
 /// A recording written to the path chosen in Save As: a new file only. A name that exists
 /// is never written over, and the free one to offer comes back in its place.
-#[cfg(feature = "stage0-checks")]
 fn save_recording(
     recording: &crate::video::recorded::Recorded,
     chosen: &std::path::Path,
@@ -2069,7 +2021,6 @@ fn save_recording(
 /// Save As, over a recording (S5.12): Windows' own dialog on the last export folder, the
 /// recording's name filled in, MP4 its one type. The outcome reaches the page as the
 /// picture's does, by the same two events.
-#[cfg(feature = "stage0-checks")]
 #[tauri::command]
 pub fn editor_recording_save_as(app: AppHandle, id: u64) -> Result<(), String> {
     use crate::video::{outbox, recorded};
@@ -2142,11 +2093,7 @@ pub fn editor_delete_document(id: u64) -> Result<Option<ImageInfo>, String> {
             removed.push(link.clone());
         }
     }
-    #[cfg(feature = "stage0-checks")]
     let recording = pointer.is_none() && crate::video::recorded::get(id).is_some();
-    #[cfg(not(feature = "stage0-checks"))]
-    let recording = false;
-    #[cfg(feature = "stage0-checks")]
     if recording {
         crate::video::recorded::delete(id)?;
     }
@@ -2897,7 +2844,6 @@ fn history_ids() -> Vec<u64> {
             )
         }));
     }
-    #[cfg(feature = "stage0-checks")]
     ids.extend(
         crate::video::recorded::all()
             .into_iter()
@@ -3031,17 +2977,11 @@ pub fn with_editor(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         editor_recording_step,
         editor_player_sound,
         editor_player_sound_set,
-        #[cfg(feature = "stage0-checks")]
         editor_recording_trim,
-        #[cfg(feature = "stage0-checks")]
         editor_recording_copy,
-        #[cfg(feature = "stage0-checks")]
         editor_recording_save_as,
-        #[cfg(feature = "stage0-checks")]
         editor_recording_export,
-        #[cfg(feature = "stage0-checks")]
         editor_drive_state,
-        #[cfg(feature = "stage0-checks")]
         editor_drive_sign_out,
         checks::editor_check_recordings_clear,
         checks::editor_save_as_outcome,
@@ -3153,11 +3093,20 @@ pub fn with_editor(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         editor_lasso_show,
         crate::from_lasso::editor_lasso_next,
         crate::from_lasso::editor_lasso_keep,
+        editor_recording_frame,
+        editor_recording_step,
+        editor_player_sound,
+        editor_player_sound_set,
+        editor_recording_trim,
+        editor_recording_copy,
+        editor_recording_save_as,
+        editor_recording_export,
+        editor_drive_state,
+        editor_drive_sign_out,
     ]);
     // A recording is played from an address of its own (the recording plan's 3.8, S5.10):
     // a slice at a time, each answered on a thread of its own, since it reads the disk and
     // every answer is completed on the window's thread.
-    #[cfg(feature = "stage0-checks")]
     let builder = builder.register_asynchronous_uri_scheme_protocol(
         crate::video::serve::NAME,
         |_ctx, request, responder| {
@@ -3684,23 +3633,18 @@ pub struct ImageInfo {
     /// it up when the copy fails; true only on that announcement (Rotem, 2026-09-22).
     pub quiet: bool,
     /// A recording's length in seconds, when a recording is on screen and no picture is.
-    #[cfg(feature = "stage0-checks")]
     pub seconds: Option<f64>,
     /// That recording was kept by a later start (C8).
-    #[cfg(feature = "stage0-checks")]
     pub recovered: bool,
     /// The address the page plays that recording from: its number and its file's version.
-    #[cfg(feature = "stage0-checks")]
     pub address: Option<String>,
     /// That recording's trim (S5.13): where its kept part begins and ends, in seconds; none
     /// while the whole of it is kept.
-    #[cfg(feature = "stage0-checks")]
     pub trim: Option<(f64, f64)>,
 }
 
 #[tauri::command]
 pub fn editor_image_info() -> Result<ImageInfo, String> {
-    #[cfg(feature = "stage0-checks")]
     if state().image().is_none() {
         if let Some(recorded) = crate::video::recorded::get(current_document_id()) {
             return Ok(recording_info(&recorded));
@@ -3792,13 +3736,9 @@ pub fn editor_image_info() -> Result<ImageInfo, String> {
         edited_ago_s: standing.edited_ago_s,
         source_changed: standing.source_changed,
         quiet: false,
-        #[cfg(feature = "stage0-checks")]
         seconds: None,
-        #[cfg(feature = "stage0-checks")]
         recovered: false,
-        #[cfg(feature = "stage0-checks")]
         address: None,
-        #[cfg(feature = "stage0-checks")]
         trim: None,
     })
 }
@@ -4074,7 +4014,6 @@ impl SaveAsOutcome {
             ..Default::default()
         }
     }
-    #[cfg(feature = "stage0-checks")]
     fn saved_recording(
         path: &std::path::Path,
         recording: &crate::video::recorded::Recorded,

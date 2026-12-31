@@ -73,6 +73,7 @@ static ENDPOINTS: Mutex<Option<Endpoints>> = Mutex::new(None);
 static BROWSER: Mutex<Option<fn(&str)>> = Mutex::new(None);
 
 /// The checks' own Google, on this machine, with pieces and pauses as small as they say.
+#[cfg(feature = "stage0-checks")]
 pub fn stand_in(
     endpoints: Option<Endpoints>,
     browser: Option<fn(&str)>,

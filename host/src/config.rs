@@ -227,7 +227,6 @@ pub fn save_pointer(on: bool) -> Result<PathBuf, String> {
 /// C25): its id and its key, which the user puts into the settings file as
 /// `drive_client_id` and `drive_client_secret`. Never in the repository. Google does not
 /// treat a desktop program's key as a secret.
-#[cfg(feature = "stage0-checks")]
 pub fn drive_client() -> Option<(String, String)> {
     let value = file_value()?;
     let text = |key: &str| {
@@ -244,7 +243,6 @@ pub fn drive_client() -> Option<(String, String)> {
 /// The registration written into the settings file, or taken out of it, every other key
 /// kept: so that nobody has to edit the file by hand, where one comma too few would cost
 /// every other setting in it.
-#[cfg(feature = "stage0-checks")]
 pub fn save_drive_client(client: Option<(&str, &str)>) -> Result<PathBuf, String> {
     let path = config_path().ok_or("there is no application data folder to save into")?;
     let mut object = match file_value() {
@@ -276,7 +274,6 @@ pub fn check_drive_client(registered: bool) -> Result<(), String> {
 /// Which sounds a recording takes, as the two switches on its bar were left (S5.11; C9,
 /// Rotem's answer of 2026-12-30): the microphone, then the computer's sound. Both on until
 /// the file says otherwise.
-#[cfg(feature = "stage0-checks")]
 pub fn recording_sounds() -> (bool, bool) {
     let value = file_value();
     let on = |key: &str| {
@@ -290,7 +287,6 @@ pub fn recording_sounds() -> (bool, bool) {
 }
 
 /// Writes the two switches into the config file, every other key kept.
-#[cfg(feature = "stage0-checks")]
 pub fn save_recording_sounds(microphone: bool, computer: bool) -> Result<PathBuf, String> {
     let path = config_path().ok_or("there is no application data folder to save into")?;
     let mut object = match file_value() {
@@ -304,7 +300,6 @@ pub fn save_recording_sounds(microphone: bool, computer: bool) -> Result<PathBuf
 
 /// How loud the player of a recording was left, of 1, and whether it was muted (the
 /// recording plan's D6: remembered). Full and not muted until the file says otherwise.
-#[cfg(feature = "stage0-checks")]
 pub fn player_sound() -> (f64, bool) {
     let value = file_value();
     let volume = value
@@ -322,7 +317,6 @@ pub fn player_sound() -> (f64, bool) {
 }
 
 /// Writes the player's volume and its mute into the config file, every other key kept.
-#[cfg(feature = "stage0-checks")]
 pub fn save_player_sound(volume: f64, muted: bool) -> Result<PathBuf, String> {
     let path = config_path().ok_or("there is no application data folder to save into")?;
     let mut object = match file_value() {

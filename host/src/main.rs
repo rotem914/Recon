@@ -40,7 +40,6 @@ mod settings;
 mod source;
 mod startup;
 mod store;
-#[cfg(feature = "stage0-checks")]
 mod video;
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -152,7 +151,6 @@ fn begin_capture() {
         None => log("return target: unchanged, the capture began inside Recon"),
     }
     // Whether another application was in front: a recording's start gives it the front back.
-    #[cfg(feature = "stage0-checks")]
     let from_another = front.is_some();
     let target_remembered = focus::target();
 
@@ -191,10 +189,8 @@ fn begin_capture() {
 
                 let shown = std::time::Instant::now();
                 // A release with Ctrl counting records the area (the screen recording
-                // plan's D4): in a build made with the checks until its S5.12 closes, and
-                // never while a recording is being made (3.13).
+                // plan's D4), but never while a recording is being made (3.13).
                 let recording = recording_now();
-                #[cfg(feature = "stage0-checks")]
                 overlay::set_records(!recording);
                 let outcome = overlay::select_region(&frame);
                 // The mouse pointer is part of the picture (Rotem, 2026-09-22): the ordinary
@@ -205,15 +201,12 @@ fn begin_capture() {
                 // made. Its meaning before, a copy with the editor left where it was
                 // (Rotem, 2026-09-22), was taken out on 2026-12-30 (D8).
                 let records = overlay::take_selected_with_ctrl();
-                #[cfg(feature = "stage0-checks")]
                 if let (true, Outcome::Selected(rect)) = (records, outcome) {
                     // The frozen screen is let go first: a recording has no use for it.
                     drop(frame);
                     record(rect, from_another);
                     return;
                 }
-                #[cfg(not(feature = "stage0-checks"))]
-                let _ = records;
                 // Show Recon after a screenshot, off in Settings (Rotem, 2026-09-27): the
                 // capture is copied and the editor left where it was. A picture taken while
                 // a recording is being made (C13) takes that same path, so that Recon does
@@ -354,24 +347,15 @@ fn begin_capture() {
     });
 }
 
-/// Whether a person is making a recording now. Never in a product build, until the screen
-/// recording plan's S5.12 closes.
+/// Whether a person is making a recording now.
 fn recording_now() -> bool {
-    #[cfg(feature = "stage0-checks")]
-    {
-        video::session::running()
-    }
-    #[cfg(not(feature = "stage0-checks"))]
-    {
-        false
-    }
+    video::session::running()
 }
 
 /// The release with Ctrl counting (D4): the area goes to the recorder and no picture is
 /// made. The application that was in front at the shortcut gets the front back, since the
 /// overlay took it and a recording brings no editor up; and a recording that could not
 /// start says why, in Recon.
-#[cfg(feature = "stage0-checks")]
 fn record(rect: capture::coords::DesktopRect, from_another: bool) {
     log(&format!(
         "selected {}x{} at desktop {},{} with Ctrl counting: to be recorded, no picture made",
@@ -528,7 +512,6 @@ fn open_file(path: String, how: &'static str) {
 }
 
 /// The value after a flag, as in `--open C:\\pictures\\a.png` or `--open=...`.
-#[cfg(feature = "stage0-checks")]
 fn arg_value(flag: &str) -> Option<String> {
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -644,31 +627,6 @@ fn main() {
         }
         if let Some(folder) = arg_value("--video-document") {
             std::process::exit(video::document_check::run(std::path::Path::new(&folder)));
-        }
-        // `--drive-register <id> <key>`: the user's own registration at Google written into
-        // the settings file (the recording plan's C25), every other setting kept.
-        if let Some(id) = arg_value("--drive-register") {
-            let key = std::env::args().next_back().unwrap_or_default();
-            let known = id.ends_with(".apps.googleusercontent.com") && !key.is_empty() && key != id;
-            let code = if !known {
-                println!("NOT written: the id should end in .apps.googleusercontent.com, with the key after it");
-                1
-            } else {
-                match config::save_drive_client(Some((&id, &key))) {
-                    Ok(path) => {
-                        println!(
-                            "The registration is in {}. Recon can export to Google Drive now.",
-                            path.display()
-                        );
-                        0
-                    }
-                    Err(err) => {
-                        println!("NOT written: {err}");
-                        1
-                    }
-                }
-            };
-            std::process::exit(code);
         }
         if let Some(folder) = arg_value("--video-drive") {
             std::process::exit(video::drive_check::run(std::path::Path::new(&folder)));
@@ -808,6 +766,31 @@ fn main() {
         }
     }
 
+    // `--drive-register <id> <key>`: the user's own registration at Google written into
+    // the settings file (the recording plan's C25), every other setting kept.
+    if let Some(id) = arg_value("--drive-register") {
+        let key = std::env::args().next_back().unwrap_or_default();
+        let known = id.ends_with(".apps.googleusercontent.com") && !key.is_empty() && key != id;
+        let code = if !known {
+            println!("NOT written: the id should end in .apps.googleusercontent.com, with the key after it");
+            1
+        } else {
+            match config::save_drive_client(Some((&id, &key))) {
+                Ok(path) => {
+                    println!(
+                        "The registration is in {}. Recon can export to Google Drive now.",
+                        path.display()
+                    );
+                    0
+                }
+                Err(err) => {
+                    println!("NOT written: {err}");
+                    1
+                }
+            }
+        };
+        std::process::exit(code);
+    }
     // Registration is the user's act, run by them (§3.1): it lists Recon in "Open with"
     // and in Default apps, and takes no association.
     if std::env::args().any(|a| a == "--register-types") {
@@ -975,7 +958,6 @@ fn main() {
                 .build()?;
             // While a recording is being made the menu opens on Pause and Stop (the screen
             // recording plan's 3.10): they join it at the release and leave it at the end.
-            #[cfg(feature = "stage0-checks")]
             video::session::set_tray(video::session::Tray {
                 menu: menu.clone(),
                 pause: MenuItemBuilder::with_id("recording-pause", video::session::TRAY_PAUSE)
@@ -1009,7 +991,6 @@ fn main() {
                     }
                 })
                 .on_menu_event(move |app, event| {
-                    #[cfg(feature = "stage0-checks")]
                     if event.id() == "recording-pause" {
                         log("pause or resume chosen in the tray menu");
                         video::session::toggle_pause();
@@ -1025,7 +1006,6 @@ fn main() {
                         log("quit chosen in the tray menu");
                         // A recording being made is stopped and kept first, off this
                         // thread, which the keeping needs free.
-                        #[cfg(feature = "stage0-checks")]
                         if video::session::running() {
                             let app = app.clone();
                             std::thread::spawn(move || {

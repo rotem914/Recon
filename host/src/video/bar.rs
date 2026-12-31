@@ -675,6 +675,7 @@ static WINDOW: AtomicIsize = AtomicIsize::new(0);
 /// The checks' planted fault: the bar is not asked to be kept out of screen copies.
 static SHOWN: AtomicBool = AtomicBool::new(false);
 
+#[cfg(feature = "stage0-checks")]
 pub fn plant_shown() {
     SHOWN.store(true, Ordering::SeqCst);
 }

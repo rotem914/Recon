@@ -69,6 +69,7 @@ static SESSION: Mutex<Option<Session>> = Mutex::new(None);
 /// switched on and gone, whatever the recorder says of it. No device is touched.
 static GONE: AtomicBool = AtomicBool::new(false);
 
+#[cfg(feature = "stage0-checks")]
 pub fn plant_microphone_gone(gone: bool) {
     GONE.store(gone, Ordering::SeqCst);
 }

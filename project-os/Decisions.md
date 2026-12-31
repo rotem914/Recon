@@ -169,44 +169,9 @@ task touches. A line in _italics_ means part of that entry no longer holds.
 - 2026-12-30 · A copied recording is a file on the clipboard, a plain copy in an outbox under a name a person can read; the outbox is swept by reading the clipboard itself. The clipboard's contract gains its third kind of publish.
 - 2026-12-30 · The export to Google Drive speaks through Windows' own HTTP to Google's two hosts and no other, keeps its sign-in in a file Windows encrypts for the user, makes the file under its id before a byte is sent, and follows no redirect. The first network call Recon makes.
 - 2026-12-31 · A trim is two numbers in a recording's document and never a cut of its file. What leaves by Copy, Save As and the export is the exact cut, decoded and written fresh the way a recording goes, on a thread of its own.
+- 2026-12-31 · Recording is in every build, the Drive export with it, its button showing before Google is connected; only the checks' commands, plants and stand-ins stay behind their feature.
 
 ---
-
-## 2026-10-19 · The everyday copy re-points Start with Windows to itself at every start, told by its folder's name, `app`
-
-### Context
-The move of the everyday Recon into `app/` (2026-10-15) left Windows' Run value on the old
-path, `host\target\release\`: the value is written only at the tray's tick, and the tick was
-never made again from the new copy. So every logon started the old release, the one before
-the first-open fix, and the taskbar pin, re-made to name `app\`, never lit for it: Windows
-lights a pin only for the window of the very program it names, and the running window got a
-button of its own at the end of the bar. The 2026-10-15 entry had left the re-tick to
-Rotem's hand, and a hand step after every move is the step that gets missed.
-
-### Options
-1. Rotem's hand after every move: quit, start from the pin, untick and tick.
-2. Every product build re-points the value to itself at its start, when it names another copy.
-3. Only a copy whose folder is named `app` re-points it; every other copy leaves it alone.
-
-### Decision
-Option 3, Rotem's pick of the code route on 2026-10-19, in his words "whenever the copy in
-app\ starts"; the folder's name as the test is the assistant's. Option 1 is what failed.
-Option 2 lets a release built for a check, or the copy kept in `app/previous/`, steal the
-logon start by being run once. The folder's name is the one fact that tells the everyday
-copy from every other: a check build's is `debug`, a release build's `release`, the kept
-copy's `previous`.
-
-### Consequences
-`startup::repoint`, called in the setup of the Recon that stays, after the single-instance
-hand-off, so a copy started while another runs never reaches it. It writes only when a
-value exists, so the tick off stays off; only when the value names another command, so a
-logon start from `app\` writes nothing; and never from a folder of another name. The first
-start of a new `app\` copy after a move is still by hand, from the pin, since the logon
-start names the old path until then; from that start on, logon and the pin name the same
-copy and the pin lights. "Open with" is not covered: it stays `--register-types`, run by
-Rotem from `app\`. Supersedes, in the 2026-10-15 entry, the clause "then Start with Windows
-unticked and ticked again". Revisit if the everyday copy ever lives in a folder of another
-name, an installer's for one; the test is then that installer's to carry.
 
 ## 2026-10-20 · The kit's reply rules take the numbers after Recon's own, 20 on; their numbers are mapped at every update
 
@@ -1355,3 +1320,40 @@ around the whole line of every recording, trimmed or not. All of it is in the ch
 build. Worth revisiting: decoding on the card, if a cut's seconds come to matter; one cut
 kept for a copy, a save and an export that follow each other; and a cut that can be
 stopped once it has begun.
+
+## 2026-12-31 · Recording is in every build of Recon, and only what proves it stays behind the checks' feature
+
+### Context
+Everything of Stage 5 was built behind `stage0-checks`, so that nothing of it could reach
+the Recon Rotem runs before it was proved. The week of real recordings (S5.15) needs it
+there. The plan's S5.12 named the move as his word, and on 2026-12-31 he gave it, asking to
+carry on to the next task.
+
+### Options
+- **A feature of its own,** on by default, so a build without recording could still be made.
+- **No feature:** recording is part of Recon, and the checks' feature goes back to holding
+  the checks alone.
+- **The export to Drive:** in with the rest; left out until it was tried at Google; or in,
+  with its button hidden until Google is connected.
+
+### Decision
+No feature. Nobody asked for a Recon without recording, and a second build is a second thing
+to prove. The parts of the `windows` crate it needs are ordinary dependencies now.
+The export goes in, its button showing from the first day: Rotem's answer (C42), over the
+recommendation to hide it until it can work. Until the registration it says that Recon is not
+registered with Google and calls nothing.
+Behind the checks' feature stay the gates themselves and every door a check has into the
+product's parts: the stand-in for Google and the one address on this machine it opens, the
+bar left in the recording on purpose, the microphone made to seem gone, notifications held
+back. What a check only reads of those parts stays beside them, unused by the product, under
+one allowance at the top of `video/mod.rs`; something no build uses is still an error, since
+clippy runs with the checks in.
+
+### Consequences
+The program is 1.2 MB heavier and wants nine more of Windows' libraries at its start, each
+in every Windows 10; Media Foundation's three are still found late, so an N edition starts.
+A start takes as long as before and it holds 0.2 MB more at rest. A recording in the user's
+own store is skipped and left alone by a release from before it, so going back a release
+loses none. `cargo build` with no feature is now the recording Recon: a probe that starts it
+by mistake runs on the user's library, as before. Worth revisiting: the log the product
+keeps holds nothing of a recording, so one that fails there leaves only the line on screen.

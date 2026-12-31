@@ -17,6 +17,7 @@ use crate::registration::{write, Entry};
 /// and a check has no business in either. What would have been shown is logged.
 static QUIET: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+#[cfg(feature = "stage0-checks")]
 pub fn quiet(quiet: bool) {
     QUIET.store(quiet, std::sync::atomic::Ordering::SeqCst);
 }

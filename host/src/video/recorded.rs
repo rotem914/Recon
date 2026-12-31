@@ -589,6 +589,7 @@ pub fn write_out(
 
 /// For the checks: what a file of made pictures holds, read back: how many pictures, how
 /// long it runs, and the numbers its first and its last picture say.
+#[cfg(feature = "stage0-checks")]
 pub fn numbers(file: &Path) -> Result<(usize, f64, Option<u32>, Option<u32>), String> {
     let file = file.to_path_buf();
     with_media(move |media| {
@@ -607,6 +608,7 @@ pub fn numbers(file: &Path) -> Result<(usize, f64, Option<u32>, Option<u32>), St
 /// For the checks: a recording of made pictures, so many seconds long, written through the
 /// way a recording goes and kept as a document, the screen not recorded. `recovered` keeps
 /// it as a later start keeps one that was left unfinished, and announces it so.
+#[cfg(feature = "stage0-checks")]
 pub fn made(recovered: bool, seconds: u32) -> Result<Recorded, String> {
     let id = crate::editor::issue_document_id();
     let dir = store::folder(id)?;

@@ -22,6 +22,7 @@ use windows::Win32::Networking::WinHttp::{
 /// The checks' own stand-in for Google, on this machine, is spoken to as well.
 static STAND_IN: AtomicBool = AtomicBool::new(false);
 
+#[cfg(feature = "stage0-checks")]
 pub fn allow_stand_in(allowed: bool) {
     STAND_IN.store(allowed, Ordering::SeqCst);
 }

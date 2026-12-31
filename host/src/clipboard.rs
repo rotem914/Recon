@@ -13,7 +13,6 @@ use windows::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
 };
 use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
-#[cfg(feature = "stage0-checks")]
 use windows::Win32::System::Ole::CF_HDROP;
 use windows::Win32::System::Ole::{CF_DIB, CF_DIBV5, CF_UNICODETEXT};
 
@@ -219,19 +218,14 @@ pub fn publish_text(text: &str) -> Result<(), String> {
 use image::ImageEncoder;
 
 /// A registered clipboard format, by the name Windows and its programs know it under.
-#[cfg(feature = "stage0-checks")]
 fn named_format(name: &str) -> u32 {
     let name: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
     unsafe { RegisterClipboardFormatW(windows::core::PCWSTR(name.as_ptr())) }
 }
 
-#[cfg(feature = "stage0-checks")]
 const DROP_EFFECT: &str = "Preferred DropEffect";
-#[cfg(feature = "stage0-checks")]
 const NOT_MONITORED: &str = "ExcludeClipboardContentFromMonitorProcessing";
-#[cfg(feature = "stage0-checks")]
 const IN_HISTORY: &str = "CanIncludeInClipboardHistory";
-#[cfg(feature = "stage0-checks")]
 const IN_CLOUD: &str = "CanUploadToCloudClipboard";
 
 /// A file on the clipboard, the way Explorer and a browser put one there (the recording
@@ -239,7 +233,6 @@ const IN_CLOUD: &str = "CanUploadToCloudClipboard";
 /// The third kind of publish, in the same single transaction as the other two, and built
 /// before the clipboard is touched. With `in_history` off, Windows is told in its own
 /// documented formats to keep it out of the clipboard's history and of the synced one.
-#[cfg(feature = "stage0-checks")]
 pub fn publish_file(path: &std::path::Path, in_history: bool) -> Result<(), String> {
     use std::os::windows::ffi::OsStrExt;
     // DROPFILES: where the names start, a point, whether it is the non-client's, and that
@@ -270,7 +263,6 @@ pub fn publish_file(path: &std::path::Path, in_history: bool) -> Result<(), Stri
 }
 
 /// The files the clipboard names now, with what it says of them.
-#[cfg(feature = "stage0-checks")]
 #[derive(Debug, Default, Clone, serde::Serialize)]
 pub struct Files {
     pub paths: Vec<std::path::PathBuf>,
@@ -285,7 +277,6 @@ pub struct Files {
 /// What the clipboard says of files now; none when it cannot be opened, which is not the
 /// same as naming none. The outbox reads it to know which copy is still wanted: the one
 /// place the product reads the clipboard, and only for names.
-#[cfg(feature = "stage0-checks")]
 pub fn files() -> Option<Files> {
     use std::os::windows::ffi::OsStringExt;
     use windows::Win32::System::DataExchange::{GetClipboardData, IsClipboardFormatAvailable};
