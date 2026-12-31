@@ -82,17 +82,14 @@ export async function recordingChecks({ editor, invoke, say, check }) {
   check('it was not copied as a capture is: the clipboard still holds the capture from before it',
     clipboard.width === 640 && clipboard.height === 400, `the clipboard holds ${clipboard.width}x${clipboard.height}`);
 
-  say('over a recording the copy, the save and the zoom have nothing to work on');
+  say('over a recording the picture\'s zoom and a press on the stage have nothing to work on');
   const visibleBefore = invoke('editor_window_visible');
-  key('c', { code: 'KeyC', ctrlKey: true });
-  key('Enter', { ctrlKey: true });
-  key('s', { code: 'KeyS', ctrlKey: true });
   key('1');
   await sleep(400);
   const after = await invoke('editor_clipboard_readback');
   editor.stage.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: stage.left + 40, clientY: stage.top + 40, button: 0 }));
   editor.stage.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: stage.left + 40, clientY: stage.top + 40, button: 0 }));
-  check('a press on the stage places nothing, Ctrl+C, Ctrl+Enter and Ctrl+S do nothing yet, and the recording stays on screen',
+  check('a press on the stage places nothing, the picture on the clipboard is left alone, and the recording stays on screen',
     model.tool == null && model.callouts.length === 0 && after.width === 640 && after.height === 400 && !hud.textContent.includes('NOT')
       && onRecording(first) && (await invoke('editor_window_visible')) === (await visibleBefore),
     `tool ${model.tool}, callouts ${model.callouts.length}, the clipboard ${after.width}x${after.height}, the status line ${JSON.stringify(hud.textContent.split('\n').pop())}`);
@@ -368,6 +365,336 @@ export async function recordingChecks({ editor, invoke, say, check }) {
   await sleep(5200); // longer than any line that goes by itself
   check('a recording that ended by itself says why, and the line stays', !!said && hud.textContent.includes(why) && onRecording(stopped),
     `"${hud.textContent.split('\n').pop()}"`);
+
+  // ---------------------------------------------------------------- S5.12: getting it out
+  say('');
+  say('=== S5.12: a recording goes out as a file ===');
+  {
+  await invoke('editor_show');
+  const out = await record();
+  await until(() => onRecording(out));
+  await showsFilm();
+  const NAME = /^Recon \d{4}-\d\d-\d\d \d\d\.\d\d\.mp4$/;
+  const kept = (await lineOf(out));
+  const storageBefore = (await invoke('editor_storage')).bytes;
+  key('c', { code: 'KeyC', ctrlKey: true });
+  const said = await until(() => /copied Recon .*\.mp4, [\d.]+ (KB|MB|GB)/.test(hud.textContent));
+  const files = await invoke('editor_check_clipboard_files');
+  const [folder, names] = await invoke('editor_check_outbox', { sweep: false });
+  const path = files && files.paths.length === 1 ? files.paths[0] : '';
+  const name = path.slice(path.lastIndexOf('\\') + 1);
+  check('Ctrl+C puts a file on the clipboard: one path, in the outbox, under a name a person can read, and the line says its size',
+    !!said && NAME.test(name) && path === `${folder}\\${name}` && names.includes(name),
+    `the clipboard names ${JSON.stringify(files && files.paths)}; the outbox ${folder} holds ${JSON.stringify(names)}; "${hud.textContent.split('\n').pop()}"`);
+  check('a paste copies it and never moves it, and Windows is told to keep it out of the clipboard\'s history and the synced one',
+    !!files && files.effect === 1 && files.in_history === 0 && files.in_cloud === 0 && files.not_monitored === true,
+    JSON.stringify(files && { effect: files.effect, in_history: files.in_history, in_cloud: files.in_cloud, not_monitored: files.not_monitored }));
+  const storageAfter = (await invoke('editor_storage')).bytes;
+  check('the copy counts toward the disk figure, and the recording itself is where it was',
+    storageAfter > storageBefore && !!(await lineOf(out)) && (await lineOf(out)).seconds === kept.seconds && onRecording(out),
+    `${storageBefore} bytes before, ${storageAfter} after`);
+  key('c', { code: 'KeyC', ctrlKey: true });
+  const again = await until(async () => { const f = await invoke('editor_check_clipboard_files'); return f && f.paths.length === 1 && f.paths[0] !== path ? f.paths[0] : null; });
+  const second = (again || '').slice((again || '').lastIndexOf('\\') + 1);
+  check('a second copy in the same minute gets a name of its own, and the first is left for whoever still reads it',
+    !!again && second === name.replace('.mp4', ' (2).mp4') && (await invoke('editor_check_outbox', { sweep: true }))[1].length === 2,
+    `${name}, then ${second}`);
+
+  // Save As, with the dialog's answer given: a new file, and never over one that is there.
+  const target = `${folder}\\..\\saved\\${name}`;
+  const saved = await invoke('editor_check_recording_save', { id: out, path: target });
+  const twice = await invoke('editor_check_recording_save', { id: out, path: target });
+  check('Save As writes a new file, and a name that exists is never written over: a free one is offered',
+    saved[0] === 'saved' && twice[0] === 'offered' && twice[1].endsWith(name.replace('.mp4', ' (2).mp4')),
+    `${saved[0]} ${saved[1]}; then ${twice[0]} ${twice[1]}`);
+
+  // Copy, delete the recording, start again, then paste: the copy is still there to be pasted.
+  key('Delete', { ctrlKey: true });
+  await until(async () => !cellOf(out) && await inTrash(out));
+  await invoke('editor_store_reload');
+  await editor.refreshStrip();
+  const [, after, swept] = await invoke('editor_check_outbox', { sweep: true });
+  const still = await invoke('editor_check_clipboard_files');
+  check('copied, deleted, and Recon started again: the clipboard still names the copy and the copy is still there',
+    !!still && still.paths[0] === again && after.includes(second) && swept === 0,
+    `the clipboard names ${JSON.stringify(still && still.paths)}; the outbox holds ${JSON.stringify(after)}; ${swept} swept`);
+  made += 0; // the deleted one is in the trash, which the clearing below empties of recordings too
+
+  // At his own Stop a recording is copied by itself (C16). One that is only announced, as
+  // every recording of these checks is, leaves the clipboard alone: `again` is still on it.
+  const stopped = await record();
+  await until(() => onRecording(stopped));
+  const untouched = await invoke('editor_check_clipboard_files');
+  await invoke('editor_check_recording_ended', { line: null, stopped });
+  const byItself = await until(async () => { const f = await invoke('editor_check_clipboard_files'); return f && f.paths.length === 1 && f.paths[0] !== again ? f : null; }, 8000);
+  const saidCopied = await until(() => /copied Recon .*\.mp4, [\d.]+ (KB|MB|GB)/.test(hud.textContent.split('\n').pop()), 4000);
+  const itsName = byItself ? byItself.paths[0].slice(byItself.paths[0].lastIndexOf('\\') + 1) : '';
+  check('at his own Stop the recording is on the clipboard by itself, kept out of the history, and the line says so; announced alone, it left the clipboard as it was',
+    !!untouched && untouched.paths[0] === again && !!byItself && NAME.test(itsName.replace(/ \(\d+\)\.mp4$/, '.mp4')) && byItself.effect === 1 && byItself.in_history === 0 && !!saidCopied && onRecording(stopped),
+    `before the Stop the clipboard named ${JSON.stringify(untouched && untouched.paths)}, after it ${JSON.stringify(byItself && byItself.paths)}; "${hud.textContent.split('\n').pop()}"`);
+  await sleep(3400);
+  check('and its line goes after a moment, as a copy\'s does', !/copied Recon/.test(hud.textContent.split('\n').pop()), `"${hud.textContent.split('\n').pop()}"`);
+
+  // Copy and Return, last: the editor goes down with the copy on the clipboard.
+  const last = await record();
+  await until(() => onRecording(last));
+  await showsFilm();
+  key('Enter', { ctrlKey: true });
+  // The clipboard first: a desktop nobody sees has no shown window to wait on going down.
+  const lastFiles = await until(async () => { const f = await invoke('editor_check_clipboard_files'); return f && f.paths.length === 1 && f.paths[0] !== again && f.paths[0] !== byItself.paths[0] ? f : null; }, 8000);
+  const down = await until(async () => !(await invoke('editor_window_visible')), 8000);
+  check('Ctrl+Enter copies it and the editor goes down',
+    !!down && !!lastFiles && lastFiles.paths.length === 1 && NAME.test(lastFiles.paths[0].slice(lastFiles.paths[0].lastIndexOf('\\') + 1).replace(/ \(\d+\)\.mp4$/, '.mp4')) && film.paused,
+    `hidden ${!!down}; the clipboard names ${JSON.stringify(lastFiles && lastFiles.paths)}`);
+  await invoke('editor_show');
+  }
+
+  // ---------------------------------------------------------------- S5.16: export to Google Drive
+  say('');
+  say('=== S5.16: export to Google Drive, against a Google of the checks\' own on this machine ===');
+  {
+    const button = document.getElementById('win-export');
+    const menu = document.getElementById('export-menu');
+    const beside = document.getElementById('win-settings');
+    await invoke('editor_check_drive', { registered: true });
+    await invoke('editor_show');
+    (await until(() => cellOf(shot.document_id))).click();
+    await until(() => onPicture(shot.document_id));
+    const overPicture = drawn(button);
+    const sent = await record();
+    await until(() => onRecording(sent));
+    await showsFilm();
+    const at = button.getBoundingClientRect();
+    const next = beside.getBoundingClientRect();
+    check('Export is at the top right beside Settings, a window button like it, and only while a recording is on screen',
+      !overPicture && drawn(button) && Math.round(at.width) === 48 && Math.round(at.height) === 40 && Math.abs(at.right - next.left) < 1 && at.top === next.top,
+      `over a picture ${overPicture ? 'shown' : 'not shown'}; over a recording ${Math.round(at.width)}x${Math.round(at.height)}, its right edge ${at.right} where Settings begins at ${next.left}`);
+    button.click();
+    const opened = menu.classList.contains('open') && menu.children.length === 1 && menu.firstElementChild.textContent === 'Export to Google Drive';
+    const under = menu.getBoundingClientRect();
+    key('Escape');
+    check('a press opens a dropdown with the one item under the button, and Escape closes it and goes no further',
+      opened && !menu.classList.contains('open') && onRecording(sent) && Math.abs(under.top - (at.bottom + 4)) < 1 && Math.abs(under.right - at.right) < 1,
+      `open ${opened}, its top ${under.top} for the button's foot ${at.bottom}, closed ${!menu.classList.contains('open')}, the recording still on screen ${onRecording(sent)}`);
+    button.click();
+    menu.firstElementChild.click();
+    const loading = button.classList.contains('busy') && drawn(button.querySelector('.turning')) && !drawn(button.querySelector('svg'));
+    const ended = await until(() => !button.classList.contains('busy') && /is in Google Drive/.test(hud.textContent), 30000);
+    const link = await invoke('editor_clipboard_text').catch(() => '');
+    const holds = await invoke('editor_check_drive', { registered: true });
+    check('a press on the item uploads the recording: the button shows loading until the end, the link is on the clipboard, and the line says who can open it',
+      loading && !!ended && /^https:\/\/drive\.google\.com\/file\/d\/file-\d+\/view\?usp=sharing$/.test(link)
+        && !!holds && holds[0] === 1 && /^Recon \d{4}-\d\d-\d\d \d\d\.\d\d\.mp4$/.test(holds[1]) && holds[2] === true
+        && hud.textContent.includes('anyone with the link can watch'),
+      `loading ${loading}; the stand-in holds ${JSON.stringify(holds)}; the clipboard ${link}; "${hud.textContent.split('\n').pop()}"`);
+    beside.click();
+    const row = document.querySelector('.setting[data-drive]');
+    const out = row.querySelector('.key');
+    const offered = await until(() => document.body.classList.contains('settings') && row.classList.contains('shown') && out.textContent === 'Sign out' && !out.disabled, 5000);
+    out.click();
+    const signedOut = await until(() => out.textContent === 'Not signed in' && out.disabled, 8000);
+    const state = await invoke('editor_drive_state');
+    document.getElementById('settings-close').click();
+    await until(() => !document.body.classList.contains('settings'), 3000);
+    check('Settings offers Sign out while a sign-in is kept; pressed, the sign-in is gone and the row says so',
+      !!offered && !!signedOut && state.signed_in === false, `offered ${!!offered}, then "${out.textContent}", signed in ${state.signed_in}`);
+    await invoke('editor_check_drive', { registered: false });
+    editor.exportRecording();
+    const refused = await until(() => /NOT EXPORTED: Recon is not registered with Google yet/.test(hud.textContent) && !button.classList.contains('busy'), 8000);
+    check('with no registration an export says so in words, and the button is back as it was', !!refused, `"${hud.textContent.split('\n').pop()}"`);
+  }
+
+  // ---------------------------------------------------------------- S5.13: trim
+  say('');
+  say('=== S5.13: a recording trimmed ===');
+  {
+    await invoke('editor_show');
+    editor.selectTab(MAIN);
+    const cut = await record({ seconds: 12 });
+    await until(() => onRecording(cut));
+    await showsFilm();
+    const line = document.getElementById('film-line');
+    const frame = document.getElementById('film-trim');
+    const [left, right] = frame.children;
+    const gone = document.getElementById('film-at');
+    const runs = document.getElementById('film-length');
+    const rail = () => line.getBoundingClientRect();
+    const box = () => frame.getBoundingClientRect();
+    const near = (seconds, by = 0.05) => Math.abs(film.currentTime - seconds) <= by && !film.seeking;
+    const grab = (handle, type, part) => handle.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 9, button: 0, clientX: rail().left + rail().width * part, clientY: rail().top + rail().height / 2 }));
+    const kept = async () => JSON.parse(await invoke('editor_store_read', { id: cut })).source.trim || null;
+    const picture = async () => invoke('editor_check_recording_picture', { id: cut, ...(await editor.settledMoment()) });
+    const label = () => (cellOf(cut) && cellOf(cut).querySelector('.length') ? cellOf(cut).querySelector('.length').textContent : '');
+    const address = film.currentSrc;
+    // Pictures 97 to 282 of 360, thirty a second: neither end is one a player can start from.
+    const [FROM, TO] = [97 / 30, 283 / 30];
+    const same = (trim, from, to) => !!trim && Math.abs(trim[0] - from) < 1e-6 && Math.abs(trim[1] - to) < 1e-6;
+
+    const edge = getComputedStyle(frame);
+    check('the frame stands around the whole line until it is trimmed, in the brand\'s blue, and its two sides are the handles',
+      Math.abs(box().left - rail().left) < 1 && Math.abs(box().right - rail().right) < 1 && edge.borderLeftColor === 'rgb(45, 65, 215)' && edge.borderTopColor === 'rgb(45, 65, 215)'
+        && getComputedStyle(left).cursor === 'ew-resize' && getComputedStyle(right).cursor === 'ew-resize' && model.image.recording.trim == null && (await kept()) == null,
+      `the frame ${box().left.toFixed(1)} to ${box().right.toFixed(1)} on a line ${rail().left.toFixed(1)} to ${rail().right.toFixed(1)}, ${edge.borderLeftColor}; the document says ${JSON.stringify(await kept())}`);
+
+    say('a side of the frame dragged');
+    // The line is as long as the player says the recording is, a hair over its pictures' twelve seconds.
+    const D = film.duration;
+    const before13 = Math.max(0, ...editor.actsOf().map((a) => a.seq));
+    grab(left, 'pointerdown', 0);
+    grab(left, 'pointermove', 0.2);
+    grab(left, 'pointermove', 3.24 / D);
+    const follows = await until(() => near(3.24));
+    const during = (box().left - rail().left) / rail().width;
+    check('the kept part follows the hand, and the picture the side stands on shows while it is dragged',
+      !!follows && Math.abs(during - 3.24 / D) < 0.005 && film.paused, `the side at ${(during * 100).toFixed(1)}% of the line, the player at ${film.currentTime.toFixed(3)} s`);
+    grab(left, 'pointerup', 3.24 / D);
+    await editor.trimSettled();
+    grab(right, 'pointerdown', 1);
+    grab(right, 'pointermove', 9.42 / D);
+    grab(right, 'pointerup', 9.42 / D);
+    await editor.trimSettled();
+    const onDisk = await kept();
+    check('let go, each side stands at a picture\'s own edge, and the two numbers are in the recording\'s document',
+      same(model.image.recording.trim, FROM, TO) && same(onDisk, FROM, TO),
+      `the page has ${JSON.stringify(model.image.recording.trim)}, the document ${JSON.stringify(onDisk)}, for ${FROM.toFixed(6)} and ${TO.toFixed(6)}`);
+    check('the frame is around the kept part alone',
+      Math.abs((box().left - rail().left) / rail().width - FROM / D) < 0.005 && Math.abs((box().right - rail().left) / rail().width - TO / D) < 0.005,
+      `${(((box().left - rail().left) / rail().width) * 100).toFixed(1)}% to ${(((box().right - rail().left) / rail().width) * 100).toFixed(1)}% of the line`);
+    editor.seekFilm(0);
+    await until(() => near(FROM + 0.001, 0.01));
+    await editor.refreshStrip();
+    check('the two times, the timeline\'s label and the status line count the kept part: 0:00 of 0:06',
+      gone.textContent === '0:00' && runs.textContent === '0:06' && label() === '0:06' && hud.textContent.split('\n')[0].includes('recording  0:06'),
+      `the bar ${gone.textContent} of ${runs.textContent}, the label ${label()}, "${hud.textContent.split('\n')[0]}"`);
+    check('the recording\'s file is what it was: the same address, which names its file\'s version, and still twelve seconds to the player',
+      film.currentSrc === address && Math.abs(film.duration - 12) < 0.05, `${film.currentSrc === address ? 'the same address' : 'ANOTHER address'}, ${film.duration.toFixed(3)} s`);
+
+    say('the player stays inside the kept part');
+    const first = await picture();
+    editor.seekFilm(11.5);
+    await until(() => near(TO - 0.001, 0.01));
+    const last = await picture();
+    check('a move before the kept part lands on its first picture, and one past it on its last',
+      first === 97 && last === 282, `pictures ${first} and ${last}, for 97 and 282`);
+    key(']', { code: 'BracketRight' });
+    await sleep(300);
+    const stays = await picture();
+    key('ArrowLeft');
+    key('ArrowLeft');
+    await until(() => near(FROM + 0.001, 0.01));
+    key('[', { code: 'BracketLeft' });
+    await sleep(300);
+    const back = await picture();
+    const hand = (type, part) => line.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, button: 0, clientX: rail().left + rail().width * part, clientY: rail().top + rail().height / 2 }));
+    hand('pointerdown', 0.9);
+    hand('pointerup', 0.9);
+    await until(() => near(TO - 0.001, 0.01));
+    const pressed = await picture();
+    check('a step, the arrows and a press on a cut end of the line all stop at the frame\'s sides',
+      stays === 282 && back === 97 && pressed === 282, `] at the end shows ${stays}, [ at the start ${back}, a press past the frame ${pressed}`);
+    // Played to its end: no picture past the last kept one is ever shown.
+    let furthest = 0;
+    let watching = true;
+    const watch = (now, shown) => { furthest = Math.max(furthest, shown.mediaTime); if (watching) film.requestVideoFrameCallback(watch); };
+    editor.seekFilm(TO - 1);
+    await until(() => near(TO - 1, 0.01));
+    film.requestVideoFrameCallback(watch);
+    key(' ', { code: 'Space' });
+    const began = await until(() => !film.paused, 5000);
+    const ended = await until(() => film.paused && film.currentTime > TO - 0.2, 8000);
+    await sleep(200);
+    watching = false;
+    const resting = await picture();
+    check('played, it stops on the last kept picture, and no picture past it is shown on the way',
+      !!began && !!ended && resting === 282 && furthest < TO - 0.001 && furthest > TO - 0.1,
+      `stopped on picture ${resting}; the furthest picture shown began at ${furthest.toFixed(4)} s, the kept part ends at ${TO.toFixed(4)}`);
+    key(' ', { code: 'Space' });
+    const again = await until(() => !film.paused && film.currentTime < FROM + 2, 5000);
+    const startedAt = film.currentTime;
+    key(' ', { code: 'Space' });
+    await until(() => film.paused);
+    check('play at its end starts the kept part again from its first picture', !!again && startedAt >= FROM, `playing from ${startedAt.toFixed(3)} s`);
+
+    say('undo and redo (rule 23)');
+    const made2 = editor.actsOf().filter((a) => a.seq > before13).length;
+    editor.undo();
+    await editor.trimSettled();
+    const one = [model.image.recording.trim, await kept()];
+    editor.undo();
+    await editor.trimSettled();
+    const none = [model.image.recording.trim, await kept()];
+    await editor.refreshStrip();
+    const wholeLabel = label();
+    editor.redo();
+    await editor.trimSettled();
+    editor.redo();
+    await editor.trimSettled();
+    const both = [model.image.recording.trim, await kept()];
+    await editor.refreshStrip();
+    check('each drag is one act: Ctrl+Z takes the last one back and then the first, and Ctrl+Shift+Z applies both again, in the document too',
+      made2 === 2 && same(one[0], FROM, 12) && same(one[1], FROM, 12) && none[0] == null && none[1] == null && wholeLabel === '0:12'
+        && same(both[0], FROM, TO) && same(both[1], FROM, TO) && label() === '0:06',
+      `${made2} acts; after one undo ${JSON.stringify(one[1])}, after two ${JSON.stringify(none[1])} and the label ${wholeLabel}, after two redos ${JSON.stringify(both[1])} and the label ${label()}`);
+
+    say('what leaves is the exact cut');
+    const NAME = /^Recon \d{4}-\d\d-\d\d \d\d\.\d\d( \(\d+\))?\.mp4$/;
+    const fileOf = async (notThese) => until(async () => { const f = await invoke('editor_check_clipboard_files'); return f && f.paths.length === 1 && !notThese.includes(f.paths[0]) ? f.paths[0] : null; }, 20000);
+    const before = ((await invoke('editor_check_clipboard_files')) || { paths: [] }).paths;
+    key('c', { code: 'KeyC', ctrlKey: true });
+    const copy = await fileOf(before);
+    const holds = copy ? await invoke('editor_check_film', { path: copy }) : null;
+    check('Ctrl+C copies a file that holds the kept pictures and no other: 186 of them, the first saying 97 and the last 282',
+      !!holds && holds[0] === 186 && Math.abs(holds[1] - 6.2) < 0.001 && holds[2] === 97 && holds[3] === 282 && NAME.test(copy.slice(copy.lastIndexOf('\\') + 1)),
+      `${JSON.stringify(holds)} in ${copy}`);
+    const [folder] = await invoke('editor_check_outbox', { sweep: false });
+    const target = `${folder}\\..\\saved\\trimmed ${Date.now()}.mp4`;
+    const saved = await invoke('editor_check_recording_save', { id: cut, path: target });
+    const savedHolds = saved[0] === 'saved' ? await invoke('editor_check_film', { path: saved[1] }) : null;
+    const left2 = (await invoke('editor_check_outbox', { sweep: false }))[1].filter((n) => !NAME.test(n));
+    check('Save As writes the same cut, and nothing it was written through is left in the outbox',
+      !!savedHolds && savedHolds[0] === 186 && savedHolds[2] === 97 && savedHolds[3] === 282 && left2.length === 0,
+      `${saved[0]}: ${JSON.stringify(savedHolds)}; left in the outbox beside the copies: ${JSON.stringify(left2)}`);
+    await invoke('editor_check_drive', { registered: true });
+    const inDrive = await invoke('editor_check_drive', { registered: true });
+    editor.exportRecording();
+    const sent = await until(async () => { const h = await invoke('editor_check_drive', { registered: true }); return h && (!inDrive || h[0] > inDrive[0]) ? h : null; }, 40000);
+    await until(() => /is in Google Drive/.test(hud.textContent), 10000);
+    check('an export sends that cut too: the file Drive holds is as large as the cut, not as the recording',
+      !!sent && !!holds && sent[3] > 0 && Math.abs(sent[3] - holds[4]) < holds[4] * 0.05,
+      `Drive's stand-in holds ${JSON.stringify(sent)}; the copy of the cut is ${holds && holds[4]} bytes`);
+    await invoke('editor_check_drive', { registered: false });
+
+    say('through a restart, and untrimmed again');
+    (await until(() => cellOf(shot.document_id))).click();
+    await until(() => onPicture(shot.document_id));
+    await invoke('editor_store_reload');
+    await editor.refreshStrip();
+    (await until(() => cellOf(cut))).click();
+    await until(() => onRecording(cut));
+    await showsFilm();
+    await until(() => near(FROM + 0.001, 0.01), 5000);
+    const waits = await picture();
+    check('started again, the trim is still there, and the recording waits on its first kept picture',
+      same(model.image.recording.trim, FROM, TO) && waits === 97 && film.paused && runs.textContent === '0:06' && label() === '0:06',
+      `${JSON.stringify(model.image.recording.trim)}, waiting on picture ${waits}, ${gone.textContent} of ${runs.textContent}`);
+    grab(left, 'pointerdown', FROM / D);
+    grab(left, 'pointermove', 0);
+    grab(left, 'pointerup', 0);
+    await editor.trimSettled();
+    grab(right, 'pointerdown', TO / D);
+    grab(right, 'pointermove', 1);
+    grab(right, 'pointerup', 1);
+    await editor.trimSettled();
+    const wholeAgain = [model.image.recording.trim, await kept()];
+    const text = await invoke('editor_store_read', { id: cut });
+    key('c', { code: 'KeyC', ctrlKey: true });
+    const wholeCopy = await fileOf([...before, copy]);
+    const wholeHolds = wholeCopy ? await invoke('editor_check_film', { path: wholeCopy }) : null;
+    check('both sides dragged back to the ends, no trim is left in the document, and a copy holds all 360 pictures: the recording itself was never cut',
+      wholeAgain[0] == null && wholeAgain[1] == null && !text.includes('trim') && !!wholeHolds && wholeHolds[0] === 360 && wholeHolds[2] === 0 && wholeHolds[3] === 359
+        && !!holds && wholeHolds[4] > holds[4] && runs.textContent === '0:12',
+      `the document says ${JSON.stringify(wholeAgain[1])}; the copy holds ${JSON.stringify(wholeHolds)}, the cut was ${holds && holds[4]} bytes`);
+  }
 
   // The tab this section made goes, a picture is left on screen, and the recordings are taken
   // out of the checks' store for good: the other sections know pictures only.

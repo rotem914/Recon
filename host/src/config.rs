@@ -223,6 +223,56 @@ pub fn save_pointer(on: bool) -> Result<PathBuf, String> {
     write_object(path, object)
 }
 
+/// The user's own registration at Google for the export to Drive (the recording plan's
+/// C25): its id and its key, which the user puts into the settings file as
+/// `drive_client_id` and `drive_client_secret`. Never in the repository. Google does not
+/// treat a desktop program's key as a secret.
+#[cfg(feature = "stage0-checks")]
+pub fn drive_client() -> Option<(String, String)> {
+    let value = file_value()?;
+    let text = |key: &str| {
+        value
+            .get(key)
+            .and_then(serde_json::Value::as_str)
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+            .map(str::to_string)
+    };
+    Some((text("drive_client_id")?, text("drive_client_secret")?))
+}
+
+/// The registration written into the settings file, or taken out of it, every other key
+/// kept: so that nobody has to edit the file by hand, where one comma too few would cost
+/// every other setting in it.
+#[cfg(feature = "stage0-checks")]
+pub fn save_drive_client(client: Option<(&str, &str)>) -> Result<PathBuf, String> {
+    let path = config_path().ok_or("there is no application data folder to save into")?;
+    let mut object = match file_value() {
+        Some(serde_json::Value::Object(map)) => map,
+        _ => serde_json::Map::new(),
+    };
+    match client {
+        Some((id, key)) => {
+            object.insert("drive_client_id".into(), id.trim().into());
+            object.insert("drive_client_secret".into(), key.trim().into());
+        }
+        None => {
+            object.remove("drive_client_id");
+            object.remove("drive_client_secret");
+        }
+    }
+    write_object(path, object)
+}
+
+/// The checks' own registration, written into the settings file in use or taken out of it.
+#[cfg(feature = "stage0-checks")]
+pub fn check_drive_client(registered: bool) -> Result<(), String> {
+    save_drive_client(
+        registered.then_some(("stand-in-client.apps.googleusercontent.com", "stand-in-key")),
+    )
+    .map(|_| ())
+}
+
 /// Which sounds a recording takes, as the two switches on its bar were left (S5.11; C9,
 /// Rotem's answer of 2026-12-30): the microphone, then the computer's sound. Both on until
 /// the file says otherwise.

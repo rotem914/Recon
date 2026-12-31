@@ -5,8 +5,10 @@ All six of its gates, S5.1 to S5.6, are built and closed in the checks build;
 nothing of it is in the product yet, and nothing is built until he says so.
 Since then, in the checks build only: the recorder (S5.7) and its sound (S5.8) are built
 and not ticked, the recording as a document (S5.9) and its player (S5.10) are built and
-ticked, and choosing and controlling (S5.11) is built and not ticked. What the three still
-owe is at their steps in Part 6.
+ticked, and choosing and controlling (S5.11), getting it out (S5.12), the export to
+Google Drive (S5.16) and trim (S5.13) are built and not ticked. What the six still owe is
+at their steps in Part 6. The README's known limits (S5.15) are written; its week of real
+recordings waits for recording to reach his everyday Recon, which is his word.
 
 **What version 3 changes, all of it from Rotem's words on 2026-12-26.**
 
@@ -180,9 +182,10 @@ Bar share, cut down to a designer recording interface walkthroughs with his voic
    track.
 10. At Stop, Recon opens with the recording kept and ready to play, with a line to move
     along and the volume (D6). Nothing needs saving.
-11. "Annotate this frame", at the recording's full size (C27). Trim waits; after a trim,
-    Copy and Save As take a moment, seconds per minute of video [untested], because the kept
-    part is written fresh.
+11. "Annotate this frame", at the recording's full size (C27). Trim, built on 2026-12-31
+    (S5.13): after a trim, Copy, Save As and an export take a moment, because the kept part
+    is written fresh: 14 seconds for a minute of recording at 3840x1080 and 7.5 at
+    1920x1080, on Rotem's card [measured, release build, made pictures].
 12. Copy as a file, Copy and Return, and Save As with a date and time in the name.
 13. Export to Google Drive, with the share link on the clipboard (D7).
 
@@ -301,12 +304,15 @@ named over it.
 | C37 | **The tray while a recording runs.** Its menu opens on Pause and Stop. 3.10 also names a second icon for the recording state, which is a drawing only he can give. | Open. The usual icon for now. |
 | C31 | **How "annotate this frame" is started.** Answered by Rotem on 2026-12-30, the other way from the plan's recommendation: by picking a tool. The tools' sidebar stays beside a recording, and a pick makes the picture the player shows an ordinary document with that tool in hand, as a pick over an opened file starts its annotation. The recommendation was a button on the player's bar. | Decided: by picking a tool. |
 | C32 | **The look of the player's controls.** Answered by Rotem on 2026-12-30: built from Recon's own parts, as plain as it can be made, and his to restyle once he sees it. | Decided: provisional, his to restyle. |
+| C39 | **The trim's handles.** Answered by Rotem on 2026-12-31: a frame. The kept part of the player's line stands in a thin frame in the brand's blue, as on a phone, and its two sides are the handles. The others were two thin bars, the plan's recommendation, and two dots. Built in `#2D41D7`. Everything past that word is provisional: 2 px above and below, 4 px sides, 4 px corners, the cut ends of the line dimmed, the frame around the whole line until it is trimmed. | Decided: a frame, the rest provisional. |
+| C40 | **Which length a trimmed recording shows.** Answered by Rotem on 2026-12-31: the kept length, in the player's two times and on the timeline's label; the status line follows them. The line itself stays the whole recording, so a trim can be widened again. The other was the whole length. | Decided: the kept length. |
+| C41 | **The clipboard after a trim.** Found on 2026-12-31, building S5.13. At his own Stop the whole recording goes onto the clipboard by itself (C16). Trimmed after that, the clipboard still holds the whole one until he copies again, so a paste sends what he cut away. (a) Recon copies the cut by itself after every trim, which costs the cut's seconds each time. (b) A trim takes the whole copy off the clipboard and says so. (c) A line says the clipboard still holds the whole recording. | (b): nothing he cut away leaves by a paste, and no wait he did not ask for. Open. |
 
 **Wanted before getting it out, S5.12**
 
 | # | The call | Recommended |
 |---|---|---|
-| C16 | **After Stop.** The recording is on the clipboard at once, as a capture is today; or only when he presses Copy. At once costs three things: a wait while the file is finished, seconds for minutes of recording and longer for an hour [untested], with a "finishing" state meanwhile; a second full copy of every recording written to disk at every Stop until it is swept; and whatever was on the clipboard replaced. | At once, to match a capture. His call turns on how often he pastes a recording straight away. |
+| C16 | **After Stop.** Answered by Rotem on 2026-12-30, `At Stop`: the recording is on the clipboard at once, as a capture is today. It costs a copy written to the disk at every Stop until it is swept, and whatever was on the clipboard is replaced. Only his own Stop copies: a recording that ended by itself, or was thrown away, leaves the clipboard as it was. The other was to copy only when he presses Copy. | Decided: at Stop. |
 | C17 | **It plays by itself at Stop, or waits for Space.** | Decided: it waits, by Rotem on 2026-12-30. A recording that starts talking the moment it opens is a surprise. |
 | C18 | **The name of a copied or saved file.** `Recon 2026-09-21 14.32.mp4`; or with the recorded window's title in it. | The date and time only. A window's title can carry a client's name into a file he forgot he sent. |
 | C19 | **A copied recording in Windows' clipboard history (Win+V) and its synced clipboard.** Kept out; or allowed, as his captures are today. | Kept out, since a client's screen is on it. The same question for still captures is not changed here; it goes to the Backlog at his word. |
@@ -316,16 +322,17 @@ named over it.
 
 | # | The call | Recommended |
 |---|---|---|
-| C24 | **Who can open a Drive link.** Anyone who has the link can watch, with no sign-in; or the link opens only for people he then adds in Drive, and for nobody until he does. A recording can show a client's screen. | Anyone with the link, since the ask is a link to share, and the notice says "anyone with the link" at every export, so it is never a surprise. On a work account that forbids it, Recon says so and gives the closed link. |
+| C24 | **Who can open a Drive link.** Answered by Rotem on 2026-12-30: anyone who has the link can watch, with no sign-in, and Recon says "anyone with the link" at every export. On an account that forbids such links the recording still goes up, and Recon says its link opens only for people he adds. The other was a link that opens for nobody until he adds people in Drive. | Decided: anyone with the link. |
 | C25 | **Whose registration at Google.** Google lets an app into Drive only under a registration in its console. For now it can only be his: his Google account, a project, the Drive switch on, a client of the kind "Desktop app", about ten minutes, once; the steps come with S5.16. At the public release, every user brings their own the same way; or Recon ships his, which puts his quota and Google's review of the app behind every stranger's upload. | His own now; at the release, everyone their own, with the steps in the README. The largest open tool of this kind is retiring its shared registration during 2026 [source]. |
 | C28 | **Where Export shows.** Answered by Rotem on 2026-12-26: only while a video is on screen. He does not share pictures through Drive, and for now Recon is built around his own needs. For a picture the button is not there. | Decided. |
+| C38 | **The Export button's look.** Answered by Rotem on 2026-12-30: built from Recon's own parts for now, a window button like Settings and beside it, with a plain dropdown; he restyles it later. The other was to wait for his spec before drawing it. | Decided: Recon's own button, provisional. |
 
 **Wanted with C9 to C15, before the interface, S5.11**
 
 | # | The call | Recommended |
 |---|---|---|
 | C26 | **Video files that are not Recon's recordings.** "Play in the editor" is read here as: what Recon recorded plays in Recon. The other reading: an MP4 opened from Explorer, or dropped on the window, plays there too, as a picture opens today. | Recordings only, in this stage. The day outside videos come in, his rule that viewing a file never changes it covers them as it covers pictures. |
-| C27 | **Trim, and "annotate this frame".** Answered by Rotem on 2026-12-26: they are split. "Annotate this frame" is in the first version: a paused frame, at the recording's own full size, becomes an ordinary document with all the notes tools. Trim waits. | Decided. |
+| C27 | **Trim, and "annotate this frame".** Answered by Rotem on 2026-12-26: they are split. "Annotate this frame" is in the first version: a paused frame, at the recording's own full size, becomes an ordinary document with all the notes tools. Trim waits. It was built on 2026-12-31, at his word to carry on to the next step (S5.13). | Decided. |
 
 **Wanted after the first version**
 
@@ -435,7 +442,10 @@ Windows.Graphics.Capture, per display.
   the still capture does (F61). A change of HDR state or of frame format mid-recording ends
   the recording. How it looks on this panel is [untested] and stays so: Rotem never has HDR
   on (D11), so S5.2 made no clip of it. The wider pool with a tone map is the named later
-  fix, for whoever does.
+  fix, for whoever does. **Found at S5.15:** a recording never says that HDR is on. The log
+  has it from the capture's own freeze, and no line reaches the person; and that a change of
+  HDR ends a recording rests on Windows' notice of a changed display and was never tried.
+  The README claims neither.
 - **What ends a recording at once** (C6), each a privacy matter as much as a technical one:
   the session locks, because the lock screen can sometimes land in the frames [source]; the
   display arrangement changes, because a capture has briefly delivered the OTHER display's
@@ -743,8 +753,8 @@ the pointer by hand, handling lost access, a limit of four clients, and rotation
   recording playing in Recon's window, and playback stays off until Stop. That rule is what
   makes keeping Recon's own sounds out unnecessary.
 - **Known limits, said in the README.** Echo from speakers. The Bluetooth headset's drop to
-  telephone quality, with a warning on the bar if a Bluetooth microphone can be detected
-  [untested]. With Bluetooth headphones or a television as the output, the recorded sound can
+  telephone quality; the warning on the bar that was thought of here is not built, and the
+  README says so. With Bluetooth headphones or a television as the output, the recorded sound can
   lead the picture by that device's delay; one constant per recording is reserved for it
   [inference]. A 5.1 or 7.1 output is mixed down and can come out quieter [source]; there is
   none on this machine, nor a Bluetooth device, so both stay unverified.
@@ -1321,8 +1331,11 @@ is exactly D10's, with no browser.
   what each adds to the program [untested]. The page's content policy is not touched: the
   host uploads, and the page only names the document by its number, never a path and never
   a token (3.1).
-- **What leaves the machine:** that one file, at that one press. No other call, no
-  measuring, no update check. The README says it in those words.
+- **What leaves the machine:** that one file, at that one press. No measuring, no update
+  check. As built there are two moments more, and the README names them (S5.15): an upload
+  that was cut off carries on at the next start, and Sign out tells Google. It also says
+  what is not Recon's doing: the web view sends Microsoft diagnostic data of its own, by
+  Windows' setting [source: Microsoft's page on data and privacy in WebView2].
 - **The public release.** rclone, the largest open tool that talks to Drive, says its
   shared registration is being retired and stops working during 2026, and tells its users
   to make their own [source]. So Recon ships none of Rotem's: each user brings one, by the
@@ -2522,6 +2535,57 @@ never shipped and never linked.
       with a Decisions entry. Model: Fable 5.1, the clipboard's contract changes.
       Two times measured and written down, for a recording of one, ten and sixty minutes:
       from Stop until it plays, and from Stop until it can be pasted (Rotem, 2026-12-26).
+      **Built on 2026-12-30, in the checks build, and not ticked.** At Rotem's word to
+      start the next step while he was away, so none of its calls was put to him first:
+      C18 and C19 are built as the plan recommends, each one line to change. C16 he
+      answered on his return, `At Stop`, and it is built.
+      **At Stop** (C16). When his own Stop has made the recording a document, Recon comes
+      forward first and then the recording goes onto the clipboard by itself, exactly as
+      Ctrl+C puts it there; the line says so for a moment. A copy that failed stays said.
+      An end that was not his Stop copies nothing, so his clipboard is never written over
+      by something he did not do.
+      **Found on the way.** With a copy and a read of the clipboard meeting on two
+      threads the program ended, its memory corrupted: Windows lets a second thread of
+      one program open a clipboard the first holds with no window of its own, and one's
+      emptying frees what the other reads. One thread at a time reaches the clipboard
+      now, pictures included. `--clipboard-race`, on a desktop of its own: on the code
+      before it the program ends inside six seconds; on the fix, 13,660 publishes against
+      989,712 reads in twenty seconds, and it is still there.
+      **Copy.** Over a recording Ctrl+C copies it as a file: `clipboard.rs` gains a third
+      kind of publish, a file's path with the hint that a paste copies it, in the same
+      single transaction, and with Windows' three documented marks that keep it out of the
+      clipboard's history and the synced clipboard (C19). The path is never the store's:
+      new `host/src/video/outbox.rs` writes a plain copy, flushed, into `outbox\` beside
+      the documents, named `Recon 2026-12-30 16.09.mp4` by the minute the recording was
+      made (C18); a name that is there gets ` (2)`. The line on screen says the name and
+      the size. Ctrl+Enter does the same and the editor goes down, unless he moved on.
+      **The sweep.** At every copy and at every start the clipboard itself is read: a
+      copy it still names stays, and any other older than ten minutes goes. A clipboard
+      that cannot be opened sweeps nothing. The outbox counts toward the disk figure.
+      **Save As.** Ctrl+S opens Windows' own dialog on the last export folder with that
+      name and MP4 its one type; a new file only, a name that exists is offered a free
+      one, and the outcome is said as a picture's is.
+      **The proofs.** `--editor-check --only-recordings` on a desktop nobody sees, the
+      program run from a folder with a Hebrew name: the clipboard names one path, under
+      that folder, read back letter for letter; the hint is copy; the three marks are
+      there; the copy counts in the disk figure and the recording is where it was; a
+      second copy gets ` (2)`; Save As writes a new file and offers a free name for one
+      that exists; copied, deleted and the store read again, the clipboard still names
+      the copy and it is still there; at his own Stop the recording is on the clipboard
+      by itself and its line goes after a moment, and one that is only announced leaves
+      the clipboard as it was; Ctrl+Enter copies and the editor goes down. A file
+      of 1.14 GB is copied whole and flushed in 1.1 to 1.5 seconds, three times. Three
+      unit tests: the name by the local clock across a day's and a leap day's end, the
+      sweep, and a copy that is whole and never over a file. The whole editor run and the
+      four checks are in the History row.
+      **Still owed before the tick.** His word on C18 and C19. A real Stop by his own
+      hand, with the recording pasted somewhere straight after. A file copied WITHOUT the marks shown to appear in
+      Win+V, and one with them shown absent: both need his real clipboard, which a check
+      would write over, so they wait for his word. A cut and paste tried in Explorer.
+      Pasted into a folder, Slack, ChatGPT, Gmail and whatever else he names, and played
+      back from each. The dialog itself by his hand. The two times for one, ten and sixty
+      minutes, which come with S5.7's long run. And the step that takes recording out of
+      the checks build into his everyday Recon, which is his word.
 - [ ] **S5.16 Export to Google Drive** (D7, 3.14). It follows S5.12, and is numbered last so
       that no step is renumbered. (a) Rotem makes the registration (C25), from steps written
       out for him; its id goes into the settings file, never into the repository. (b) The
@@ -2539,6 +2603,80 @@ never shipped and never linked.
       Testing. The log names the host Recon spoke to and nothing else. High risk: a file
       leaves the machine. Closes with a Decisions entry and the README's line on what
       leaves the machine. Model: Fable 5.1, it sends kept work out.
+      **Built on 2026-12-30, in the checks build, against a Google of the checks' own, and
+      not ticked: not one byte has gone to Google yet.** His two answers of that day are
+      C24 and C38.
+      **What 3.14 left for this step to pick.** The network is Windows' own HTTP
+      (`host/src/video/net.rs`): no network library and no TLS library joined the tree,
+      Windows' own certificates and proxy are used, and a call to any host but Google's two
+      is refused before a socket opens. The sign-in for later is a file Windows encrypts
+      for this user (`secret.rs`), beside the documents: the Credential Manager would put
+      a line of Recon's among his saved passwords. The notification is Windows' own call
+      (`toast.rs`), with Recon's name written once into his own part of the registry.
+      **(a)** `recon-host.exe --drive-register <id> <key>` writes his registration into
+      the settings file, every other setting kept, so the file is never edited by hand.
+      His steps at Google are under this step.
+      **(b)** `host/src/video/drive.rs`: the system's browser on Google's page, the answer
+      back to an address on this machine, PKCE, one permission, `drive.file`. A sign-in
+      Google took back is found out at the next export, which asks again. Sign out is a
+      row in Settings, shown only while a sign-in is kept.
+      **(c)** The id first: the file is made empty under an id Drive hands out, opened to
+      anyone with the link (C24), the link put on the clipboard, and only then are the
+      bytes sent, in pieces of two megabytes. An upload's address is written down, for
+      this user only; cut by the network it is asked where it stands and goes on from
+      there; left by a Quit it carries on at the next start. One whose address Drive no
+      longer knows, or whose recording was deleted, is let go and its part taken out of
+      Drive. A full Drive leaves no empty file behind.
+      **(d)** Export at the top right, beside Settings, only while a recording is on
+      screen (C28): its dropdown, the item, loading until the end, each step in Recon's
+      line, the end in Windows' notification too.
+      **The proofs,** on a desktop nobody sees and a clipboard of its own, nothing leaving
+      the machine. `--video-drive`, 19 lines, none failing: refused in words with no
+      registration, and nothing called; the browser opened once, asked for the one
+      permission and to answer on this machine, the code proved by PKCE; what is kept
+      does not hold the sign-in as itself, and neither the settings file nor the log
+      holds any of it; one file in Recon's folder with the recording's own bytes; made
+      and opened to the link before a byte was sent, the link on the clipboard when the
+      first piece arrived; a second export with no browser and no second folder, 1.39 MB
+      in six pieces of 256 KB; a piece cut half way sent again from where Drive stood; an
+      upload stopped, written down and carried on as the same one file; an address Drive
+      no longer knows, and a recording deleted in the middle; a link the account
+      forbids; a full Drive; Sign out; a sign-in taken back; a no on Google's page.
+      The page (`--editor-check --only-recordings`), five lines: the button's place and
+      size and that a picture does not show it, the dropdown and Escape, an export to its
+      end with the link on the clipboard, Sign out in Settings, and no registration.
+      **Found on the way.** Windows' HTTP took Drive's answer to a piece, 308, for a move
+      to another address and failed on it. Nothing is followed anywhere now, which also
+      keeps a token from being carried to an address Recon was not given.
+      **Still owed before the tick, all of it with Rotem.** His registration, by the
+      steps below. Then the real thing: the consent page as Google shows it; a recording
+      of 50 MB and one of 1 GB; the network cut and Recon quit in the middle, with one
+      file in Drive each; the link opened in a browser signed in to nothing, before the
+      end and after it; a work account's refusal, if he has one; Windows' notification
+      on his own screen, which no check shows; a token used again after eight days; the
+      look. The README's lines on what leaves the machine were written at S5.15, and not
+      in the words first put here, "at one moment only": the code has two moments more
+      (3.14). The README's steps for a registration (C25) wait until his have been walked.
+      **His steps at Google, once, about ten minutes.** As Google's console stood when
+      this was written; its names move, and the steps are untested until he walks them.
+      1. Open `console.cloud.google.com` and sign in with the Google account whose Drive
+         the recordings should go to.
+      2. At the top, open the project list, press New project, name it Recon, press
+         Create, and choose it.
+      3. In the menu: APIs and services, Library. Search for Google Drive API, open it,
+         press Enable.
+      4. In the menu: APIs and services, OAuth consent screen. Press Get started. App
+         name: Recon. Support email: his own. Audience: External. Contact: his own.
+         Agree, and Create.
+      5. There, under Audience, press Publish app, so that it reads In production. Left
+         in Testing, a sign-in lasts seven days.
+      6. There, under Data access, press Add or remove scopes, tick the one that ends in
+         `auth/drive.file`, press Update, then Save.
+      7. There, under Clients, press Create client. Application type: Desktop app. Name:
+         Recon. Create. A box shows a Client ID and a Client secret.
+      8. Put the two into the command Recon's assistant gives him, in place of its two
+         words, and run it. Then press Export in Recon: the browser opens once, on
+         Google's page, where he lets Recon add files to his Drive.
 - [ ] **S5.13 Trim.** It waits, and is built at Rotem's word (C27).
       Two handles on the scrubber, kept in the document, the player clamped to
       them, the stored file and its address unchanged. The exact cut at Copy and Save As: a
@@ -2547,6 +2685,67 @@ never shipped and never linked.
       within one frame of the original's, with the encoder's name and the time taken printed.
       Ctrl+Z and Ctrl+Shift+Z restore and re-apply both numbers. Model: Fable 5.1, it
       re-encodes kept work.
+      **Built on 2026-12-31, in the checks build, and not ticked.** At Rotem's word to
+      carry on to the next step. He was asked two things first and answered both: the
+      handles are a frame (C39), and a trimmed recording shows its kept length (C40).
+      **The trim.** Two numbers in the recording's `document.json`: where the kept part
+      begins and where it ends, in seconds. Absent until it is trimmed, so every record
+      already on disk reads as it did. The host puts each at a picture's own edge: the
+      start at the picture that begins nearest, the end at the picture's end that lies
+      nearest, one picture kept at the least. Both sides back at the ends, and no trim
+      is left. `recording.mp4` is never written, so its address is what it was.
+      **The frame.** On the player's line, around the kept part: the brand's blue, its
+      two sides the handles, each taken on itself and up to 8 px outside it, so a press
+      inside the frame is always the line's. While a side is dragged the kept part
+      follows the hand and the picture the side stands on shows, so the cut is made by
+      eye; a press alone on a side shows that picture. The cut ends of the line are
+      dimmed. The frame is around the whole line until it is trimmed.
+      **The player.** It never leaves the kept part: a move, the arrows, a step and a
+      press on a cut end all stop at the frame's sides; playing stops on the last kept
+      picture and never shows the one after it; play at the end starts the kept part
+      again; a trimmed recording comes on screen waiting on its first kept picture. The
+      two times, the timeline's label and the status line count the kept part (C40).
+      **What leaves.** Copy, Copy and Return, Save As and the export to Drive all send
+      the exact cut. New `host/src/video/cut.rs` reads the kept pictures back from the
+      recording, on from the last one a player can start from, and writes them fresh
+      the way a recording goes: the same writer and settings, a working file and Recon's
+      own kept file of it, with the sound of exactly that stretch, sample for sample.
+      Each picture keeps the tick it stood at, so a recording that lost pictures to a
+      crash stays in step with its sound. The card's encoder writes it, and Windows' own
+      where the card's will not. In the outbox it is written under a name of the
+      process's own and given its readable name once it is whole; Save As copies it from
+      there, so no working file ever stands in a folder of his; a cut on its way to Drive
+      stays in the outbox until the upload is done, and the sweep leaves it. A cut has a
+      thread of its own, so a recording that ends meanwhile, a thumbnail and "annotate
+      this frame" do not wait behind it. The line on screen counts its hundredths. While
+      a recording is being cut it cannot be deleted; Recon says so, and it can be once
+      the cut is done.
+      **Undo** (rule 23). Each drag of a side is one act: Ctrl+Z puts both numbers back
+      and Ctrl+Shift+Z applies them again, in the document too, whichever document is on
+      screen by then.
+      **How long.** 14.3 seconds for a minute of recording at 3840x1080, the size his
+      screen gives, and 7.5 at 1920x1080: the release build, his card, two minutes of
+      made pictures each.
+      **The proofs.** `--video-trim`, nothing recorded and nothing shown: a recording of
+      made pictures that each say their own number is cut from picture 97 to 282, neither
+      one a player can start from, at 1920x1080 by the card's encoder and at 320x200 by
+      Windows' own. The cut's first picture says 97 and its last 282; every picture
+      between is there, in order, at its own place from zero; the cut is smaller; every
+      click is where the recording has it by its flash, 0.00 ms off; the sound runs as
+      long as the pictures; nothing is left of the two files it was written through.
+      With `--broken`, which judges the cut as if it began one picture early, four lines
+      of each size fail as they must. `--editor-check --only-recordings`, sixteen new
+      lines on a desktop nobody sees: the frame and its colour; a side dragged; the two
+      numbers in the document; the kept length in three places; the same address; the
+      player held inside; played to its end with no picture past the last shown; undo
+      and redo; a copy, a save and an export that each hold pictures 97 to 282 and no
+      other; through a restart; and, untrimmed again, a copy that holds all 360.
+      `host/checks/player-press.mjs`, four new lines: the two sides carried by a real
+      mouse, and a press inside the frame left to the line. Five unit tests.
+      **Still owed before the tick.** A recording of his own trimmed by his hand and
+      pasted somewhere. His eye on the frame, which is his to restyle. His word on C41,
+      what the clipboard holds after a trim. The trim has no keys of its own: its two
+      sides are dragged.
 - [ ] **S5.14 By use, each only at Rotem's word,** in Part 1's order: a smaller copy; a
       microphone picker; the key frames as stills for Claude, at most twenty, cropped to the
       area; click rings (C21) and the pointer's switch; the 16:9 lock and sizes, the same
@@ -2557,6 +2756,19 @@ never shipped and never linked.
 - [ ] **S5.15 The README's known limits,** written from 3.2, 3.3, 3.5 and 3.10, **and a week
       of real recordings,** the friction written to `project-os/History.md` and anything
       deferred to the Backlog at his word. Model: Opus 5, it records.
+      **The README is written, 2026-12-31; the week has not begun, so not ticked.** There
+      was no README, so `README.md` was made, in the project's root: the opening line
+      Plan.md gives it, and this feature's limits, nothing else. Each limit was held against
+      the code as it is now or against what Part 5 measured, and what rests on a source
+      alone was not written as tried: a list at the end names what was never tried. It says
+      in its first line that recording is not in the everyday build yet, a line that goes
+      the day that changes.
+      **Found on the way,** each now said where it stands: "one moment only" was not true of
+      the network as built (3.14); a recording says nothing of HDR (3.2); no Bluetooth
+      warning is built (3.5).
+      **Still owed before the tick.** The week of real recordings. It needs recording in the
+      Recon he uses every day, the step that S5.12 names and that is his word. The steps for
+      a registration at Google, once his have been walked.
 
 **The order, and why.** The gates come first because the foundation questions have no source
 anywhere and each can change the design; the synthetic source is built first so that no gate

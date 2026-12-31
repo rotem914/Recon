@@ -82,8 +82,28 @@ impl Index {
     }
 
     /// The same in ten-millionths of a second, as Windows' reader counts.
-    fn moment(&self, n: usize) -> i64 {
+    pub(super) fn moment(&self, n: usize) -> i64 {
         (u128::from(self.times[n]) * 10_000_000 / u128::from(self.ticks)) as i64
+    }
+
+    /// When picture `n` ends, in the same count: where the next begins, or the film's end.
+    pub(super) fn ends(&self, n: usize) -> i64 {
+        if n + 1 < self.times.len() {
+            self.moment(n + 1)
+        } else {
+            (self.length * 1e7).round() as i64
+        }
+    }
+
+    /// One tick of the file's own clock in that count: Windows hands a time back that much
+    /// off at the most.
+    pub(super) fn within(&self) -> i64 {
+        10_000_000 / i64::from(self.ticks) + 1
+    }
+
+    /// Whether picture `n` is one a player can start from.
+    pub fn key(&self, n: usize) -> bool {
+        self.keys[n]
     }
 
     /// The picture that begins nearest to a time a player gave for the picture it shows, in
@@ -109,6 +129,35 @@ impl Index {
             .saturating_sub(1)
     }
 
+    /// The pictures a trim keeps, first and last, both among them: its start at the picture
+    /// that begins nearest, its end at the picture's end that lies nearest, and one picture
+    /// at the least (the plan's 3.9; S5.13).
+    pub fn kept(&self, from: f64, to: f64) -> (usize, usize) {
+        let first = self.nearest(from).0;
+        let count = self.times.len();
+        // Where a picture ends the next begins, and the last ends with the film.
+        let last_begins = self.seconds(count - 1);
+        let after = if to >= (last_begins + self.length) / 2.0 {
+            count
+        } else {
+            self.nearest(to).0
+        };
+        (first, after.saturating_sub(1).max(first))
+    }
+
+    /// From when to when those pictures run, in seconds: the first's beginning and the
+    /// last's end.
+    pub fn span(&self, first: usize, last: usize) -> (f64, f64) {
+        (
+            self.seconds(first),
+            if last + 1 < self.times.len() {
+                self.seconds(last + 1)
+            } else {
+                self.length
+            },
+        )
+    }
+
     /// Every picture a player can start from.
     pub fn keys(&self) -> Vec<usize> {
         (0..self.keys.len()).filter(|&n| self.keys[n]).collect()
@@ -131,8 +180,7 @@ pub fn held(media: &Media, file: &Path, index: &Index, n: usize) -> Result<(Nv12
         ));
     }
     let wanted = index.moment(n);
-    // One tick of the file's own clock: Windows hands a time back that much off at the most.
-    let within = 10_000_000 / i64::from(index.ticks) + 1;
+    let within = index.within();
     let reader = Reader::open(media, file)?;
     reader.seek(wanted)?;
     let mut decoded = 0;
@@ -222,6 +270,28 @@ mod tests {
         assert_eq!(index.showing(2.999), 89);
         assert_eq!(index.showing(50.0), 89);
         assert_eq!(index.showing(-3.0), 0);
+    }
+
+    #[test]
+    fn a_trim_stands_at_pictures_own_edges() {
+        let index = index(90);
+        // The whole of it.
+        assert_eq!(index.kept(0.0, 3.0), (0, 89));
+        assert_eq!(index.kept(-1.0, 99.0), (0, 89));
+        assert_eq!(index.span(0, 89), (0.0, 3.0));
+        // Handles that stand between pictures go to the nearest edge each.
+        assert_eq!(index.kept(1.01, 2.01), (30, 59));
+        assert_eq!(index.kept(1.02, 1.98), (31, 58));
+        let (from, to) = index.span(30, 59);
+        assert!((from - 1.0).abs() < 1e-9 && (to - 2.0).abs() < 1e-9);
+        // What was kept reads back as the same pictures, whatever a file rounds it to.
+        assert_eq!(index.kept(from, to), (30, 59));
+        assert_eq!(index.kept(from + 1e-7, to - 1e-7), (30, 59));
+        // The last picture alone, and handles that have crossed: one picture at the least.
+        assert_eq!(index.kept(2.99, 3.0), (89, 89));
+        assert_eq!(index.kept(2.0, 1.0), (60, 60));
+        assert_eq!(index.kept(0.0, 0.0), (0, 0));
+        assert_eq!(index.span(89, 89).1, 3.0);
     }
 
     #[test]

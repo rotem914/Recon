@@ -47,14 +47,23 @@ pub struct Recorded {
     pub created_ms: u64,
     pub modified_ms: u64,
     pub file: PathBuf,
+    /// The trim (S5.13): where the kept part begins and ends, in seconds, each at a
+    /// picture's own edge. None while the whole of it is kept. The file is never cut.
+    pub trim: Option<(f64, f64)>,
 }
 
 impl Recorded {
+    /// How long what leaves it runs: the kept part, or all of it.
+    pub fn kept_seconds(&self) -> f64 {
+        self.trim.map_or(self.seconds, |(from, to)| to - from)
+    }
+
     fn of(record: &Record, file: PathBuf) -> Option<Recorded> {
         let SourceRecord::Recording {
             seconds,
             pictures,
             recovered,
+            trim,
         } = record.source
         else {
             return None;
@@ -69,6 +78,7 @@ impl Recorded {
             created_ms: record.created_ms,
             modified_ms: record.modified_ms,
             file,
+            trim,
         })
     }
 }
@@ -142,54 +152,83 @@ pub fn delete(id: u64) -> Result<(), String> {
 
 type Job = Box<dyn FnOnce(&Media) + Send>;
 
-/// Why Windows' media parts could not be started on the reading thread, when they could not.
-static UNAVAILABLE: OnceLock<String> = OnceLock::new();
+/// A thread that reads recordings back, and the jobs it is handed. Windows' media parts stay
+/// on the thread that started them, and a thread that has read a file through them never
+/// leaves them (3.2), so it is one thread for as long as the process lives, whoever asks.
+struct Worker {
+    name: &'static str,
+    jobs: OnceLock<Mutex<Sender<Job>>>,
+    /// Why Windows' media parts could not be started on it, when they could not.
+    unavailable: OnceLock<String>,
+}
 
-/// Runs a job on the one thread that reads recordings back. Windows' media parts stay on the
-/// thread that started them, and a thread that has read a file through them never leaves
-/// them (3.2), so it is one thread for as long as the process lives, whoever asks.
+impl Worker {
+    const fn new(name: &'static str) -> Worker {
+        Worker {
+            name,
+            jobs: OnceLock::new(),
+            unavailable: OnceLock::new(),
+        }
+    }
+
+    fn run<T: Send + 'static>(
+        &'static self,
+        job: impl FnOnce(&Media) -> T + Send + 'static,
+    ) -> Result<T, String> {
+        let jobs = self.jobs.get_or_init(|| {
+            let (jobs, asked) = channel::<Job>();
+            let started = std::thread::Builder::new()
+                .name(self.name.to_string())
+                .spawn(move || match Media::start() {
+                    Ok(media) => {
+                        let media: &'static Media = Box::leak(Box::new(media));
+                        for job in asked {
+                            job(media);
+                        }
+                    }
+                    Err(why) => {
+                        let _ = self.unavailable.set(why.to_string());
+                        // Each job is let go unanswered, which its asker reads as this reason.
+                        for job in asked {
+                            drop(job);
+                        }
+                    }
+                });
+            if let Err(err) = started {
+                let _ = self
+                    .unavailable
+                    .set(format!("the thread that reads recordings: {err}"));
+            }
+            Mutex::new(jobs)
+        });
+        let (reply, answer) = channel();
+        let gone = || {
+            self.unavailable
+                .get()
+                .cloned()
+                .unwrap_or_else(|| "the thread that reads recordings has ended".to_string())
+        };
+        jobs.lock()
+            .map_err(|_| gone())?
+            .send(Box::new(move |media| {
+                let _ = reply.send(job(media));
+            }))
+            .map_err(|_| gone())?;
+        answer.recv().map_err(|_| gone())
+    }
+}
+
+/// The one thread that reads recordings back: a thumbnail, a still, a kept file adopted.
+static READS: Worker = Worker::new("recon-recorded");
+
+/// The exact cut has a thread of its own (S5.13): it can take minutes, and a recording that
+/// ends meanwhile, a thumbnail or "annotate this frame" must not wait behind it.
+static CUTS: Worker = Worker::new("recon-recorded-cut");
+
 fn with_media<T: Send + 'static>(
     job: impl FnOnce(&Media) -> T + Send + 'static,
 ) -> Result<T, String> {
-    static JOBS: OnceLock<Mutex<Sender<Job>>> = OnceLock::new();
-    let jobs = JOBS.get_or_init(|| {
-        let (jobs, asked) = channel::<Job>();
-        let started = std::thread::Builder::new()
-            .name("recon-recorded".to_string())
-            .spawn(move || match Media::start() {
-                Ok(media) => {
-                    let media: &'static Media = Box::leak(Box::new(media));
-                    for job in asked {
-                        job(media);
-                    }
-                }
-                Err(why) => {
-                    let _ = UNAVAILABLE.set(why.to_string());
-                    // Each job is let go unanswered, which its asker reads as this reason.
-                    for job in asked {
-                        drop(job);
-                    }
-                }
-            });
-        if let Err(err) = started {
-            let _ = UNAVAILABLE.set(format!("the thread that reads recordings: {err}"));
-        }
-        Mutex::new(jobs)
-    });
-    let (reply, answer) = channel();
-    let gone = || {
-        UNAVAILABLE
-            .get()
-            .cloned()
-            .unwrap_or_else(|| "the thread that reads recordings has ended".to_string())
-    };
-    jobs.lock()
-        .map_err(|_| gone())?
-        .send(Box::new(move |media| {
-            let _ = reply.send(job(media));
-        }))
-        .map_err(|_| gone())?;
-    answer.recv().map_err(|_| gone())
+    READS.run(job)
 }
 
 // ---------------------------------------------------------------- made, kept, a document
@@ -327,6 +366,7 @@ fn adopt(media: &Media, id: u64, dir: &Path, recovered: bool) -> Result<Recorded
             seconds: index.length,
             pictures: index.len() as u32,
             recovered,
+            trim: None,
         },
         notes: serde_json::Value::Null,
         lasso: Vec::new(),
@@ -468,6 +508,100 @@ pub fn step(id: u64, seconds: f64, own: bool, by: i32) -> Result<Option<f64>, St
         return Ok(None);
     }
     Ok(Some(index.seconds(to as usize) + 0.001))
+}
+
+// ---------------------------------------------------------------- trimmed
+
+/// A recording trimmed (the plan's 3.9; S5.13): the two handles, given in seconds, are put
+/// at pictures' own edges and kept in its record. `None`, or handles at its two ends, takes
+/// the trim away. The recording's file is not touched, so its address stays what it was.
+pub fn trim(id: u64, wanted: Option<(f64, f64)>) -> Result<Recorded, String> {
+    let (file, index) = index_of(id)?;
+    let trim = match wanted {
+        Some((from, to)) if !from.is_finite() || !to.is_finite() => {
+            return Err("a trim is two moments of the recording".to_string())
+        }
+        Some((from, to)) => {
+            let (first, last) = index.kept(from, to);
+            (first > 0 || last + 1 < index.len()).then(|| index.span(first, last))
+        }
+        None => None,
+    };
+    let dir = file.parent().ok_or("the recording has no folder")?;
+    let mut record = store::read_record(dir)?;
+    let SourceRecord::Recording { trim: kept, .. } = &mut record.source else {
+        return Err("that document is not a recording".to_string());
+    };
+    *kept = trim;
+    record.modified_ms = store::millis(SystemTime::now());
+    let text = serde_json::to_vec_pretty(&record).map_err(|err| err.to_string())?;
+    store::write_beside(&dir.join("document.json"), &text)?;
+    let mut list = LIST.lock().map_err(|_| "the recordings are poisoned")?;
+    let recorded = list
+        .iter_mut()
+        .find(|r| r.id == id)
+        .ok_or_else(|| format!("recording {id} is not in the list"))?;
+    recorded.trim = trim;
+    recorded.modified_ms = record.modified_ms;
+    crate::log(&match trim {
+        Some((from, to)) => format!("recording {id} trimmed: {from:.6} s to {to:.6} s is kept"),
+        None => format!("recording {id}: the whole of it is kept again"),
+    });
+    Ok(recorded.clone())
+}
+
+/// A recording written to `into` as it leaves (S5.12, S5.13): its file copied whole, or
+/// with a trim the exact cut, decoded and encoded fresh, so nothing outside the handles
+/// goes out. `into` is made new and never written over. `tell` hears how far a cut is, in
+/// hundredths. The bytes written.
+pub fn write_out(
+    recorded: &Recorded,
+    into: &Path,
+    tell: impl Fn(u32) + Send + 'static,
+) -> Result<u64, String> {
+    let Some((from, to)) = recorded.trim else {
+        return super::outbox::copy_new(&recorded.file, into);
+    };
+    let id = recorded.id;
+    let (file, index) = index_of(id)?;
+    let (first, last) = index.kept(from, to);
+    let into = into.to_path_buf();
+    let said = std::sync::atomic::AtomicU32::new(u32::MAX);
+    let written = CUTS
+        .run(move |media| {
+            super::cut::write(media, &file, &index, first, last, &into, &|done, of| {
+                let part = done * 100 / of.max(1);
+                if said.swap(part, std::sync::atomic::Ordering::Relaxed) != part {
+                    tell(part);
+                }
+            })
+        })
+        .and_then(|written| written)?;
+    crate::log(&format!(
+        "recording {id} cut: pictures {first} to {last}, {:.3} s in {} bytes, by {}, in {} ms",
+        written.seconds,
+        written.bytes,
+        written.encoder,
+        written.took.as_millis()
+    ));
+    Ok(written.bytes)
+}
+
+/// For the checks: what a file of made pictures holds, read back: how many pictures, how
+/// long it runs, and the numbers its first and its last picture say.
+pub fn numbers(file: &Path) -> Result<(usize, f64, Option<u32>, Option<u32>), String> {
+    let file = file.to_path_buf();
+    with_media(move |media| {
+        let index = Index::of(&file)?;
+        let truth =
+            super::judge::Truth::of((index.width, index.height), (index.width, index.height))
+                .ok_or("the picture is too small to hold a number")?;
+        let says = |n: usize| -> Result<Option<u32>, String> {
+            Ok(truth.number(&super::still::held(media, &file, &index, n)?.0))
+        };
+        Ok((index.len(), index.length, says(0)?, says(index.len() - 1)?))
+    })
+    .and_then(|read| read)
 }
 
 /// For the checks: a recording of made pictures, so many seconds long, written through the

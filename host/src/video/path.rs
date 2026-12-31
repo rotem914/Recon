@@ -869,6 +869,24 @@ impl<'m> Writer<'m> {
         let bytes = held
             .unpadded()
             .ok_or("a picture from memory has to be unpadded")?;
+        self.picture_bytes(bytes, n)
+    }
+
+    /// A picture's own bytes from memory, brightness then colour with nothing between the
+    /// rows, as picture `n` of the file. The card's encoder takes one so too (the exact cut,
+    /// S5.13, proved by `--video-trim`).
+    pub fn picture_bytes(&self, bytes: &[u8], n: u32) -> Result<(), String> {
+        let whole = self.shape.width as usize
+            * (self.shape.height as usize + self.shape.height.div_ceil(2) as usize);
+        if bytes.len() < whole {
+            return Err(format!(
+                "a picture of {} bytes is not one of {}x{}",
+                bytes.len(),
+                self.shape.width,
+                self.shape.height
+            ));
+        }
+        let bytes = &bytes[..whole];
         unsafe {
             let buffer = MFCreateMemoryBuffer(bytes.len() as u32).step("room for a picture")?;
             let mut into = std::ptr::null_mut();

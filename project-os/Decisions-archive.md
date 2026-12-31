@@ -2847,3 +2847,124 @@ copied. Two files at most, about 8 MB. A line still waiting for the writer when 
 quits is lost, and a line that cannot be written is dropped and counted, the file saying
 how many when writing resumes. Worth revisiting before the public release, whether the
 file stays on by default, and if a line ever carries what the user would not want kept.
+
+## 2026-10-14 · A scrolling capture calls a page lost only once it rests out of reach; a page drawn between whole pixels is on its way, never placed and never lost
+
+### Context
+Rotem reported on 2026-10-14 that one notch of the wheel made the bar say "Too fast. Scroll
+back up a little" at once. Recorded on his Chrome at the session's pace, on a Facebook post
+dialog: every notch is drawn over about six frames in which the page sits between whole
+pixels, each row a blend of two, and no row of those frames is a row of the last placed
+frame; the stitcher matches rows exactly, so it called every one of them lost, and a steady
+scroll keeps the page moving past the 350 ms the bar waits. The frame the page rests on
+matched exactly. The same browser's main page scroll landed on whole pixels and joined live.
+The self test's stand-in scrolls in whole rows and never showed it.
+
+### Options
+1. Match rows with a tolerance, and place the blended frames.
+2. Track the blended frames approximately, to know how far the page went, and place only
+   exact ones.
+3. Keep exact matching, call a frame that cannot be placed while the page still moves "on
+   its way", and wait for the frame it rests on.
+
+### Decision
+Option 3, by the assistant, inside Rotem's report. A blended frame placed into the picture
+is a blurred strip in a screenshot, so option 1 trades the warning for a worse picture.
+Option 2 adds a second matcher only to say "too fast" sooner. The page is at rest when a
+frame is the frame before it again, by the same 97% the stitcher already uses for an
+unchanged frame, so a caret or a fading scrollbar does not keep it moving. The bar's wait
+starts again with every frame on its way, and only a placed or unchanged frame counts as
+the page being back.
+
+### Consequences
+A slow scroll joins at every pause, however the browser draws the way there. A long flick
+that never pauses joins nothing until the page rests, and is told "Too fast" only when it
+rests further than a frame from the last placed one, a frame later than before. A video or
+an animation wider than two strips keeps every frame different, so the bar now says nothing
+there where it said "Too fast" while nobody scrolled (the 2026-09-22 entry's consequence);
+nothing joins there either way. Revisit if a page is found that never rests between the
+notches of a slow scroll.
+
+## 2026-10-15 · The Recon Rotem runs lives in `app/`, outside the build folder, with the release before it kept in `app/previous/`
+
+### Context
+Every release was copied over `host/target/release/recon-host.exe`, inside cargo's build
+folder, and Windows' Run value, the image types' "Open with" and Rotem's taskbar pin pointed
+into that folder. On 2026-10-15 the investigation of `host\` offered for deletion found that
+the assistant had then twice called `host\target\` safe to delete: it held the Recon Rotem
+runs every day, and the only copy of the release, since each release overwrote the last.
+Rotem approved moving it.
+
+### Options
+1. Keep it in the build folder and say so wherever the folder is described.
+2. A folder of its own inside the project, `app/`, out of git, the release before it kept.
+3. A folder outside the project, such as the user's programs folder.
+
+### Decision
+Option 2, Rotem's approval of the assistant's proposal. Option 1 leaves the next cleanup of
+the build folder one sentence away from removing his Recon. Option 3 is outside the project,
+where nothing the assistant writes may go (`CLAUDE.md` rule 12). The product keeps nothing
+beside its own executable: its settings, store, trash and logs are under the user's folders,
+and only check builds write beside themselves, so the move changes no data.
+
+### Consequences
+`host/target/` is a build cache again, which a clean rebuilds whole. A bad release goes back
+by one copy, `app/previous/recon-host.exe`. Windows' Run value and "Open with" are written
+from the executable that writes them, and the tick reads only whether a Run value exists,
+whatever path it holds; so they move only in this order: every Recon quit, then
+`app\recon-host.exe` started (a copy started while another Recon runs hands itself to that
+one and exits, and a tick made there writes the OLD path again), then Start with Windows
+unticked and ticked again, then `app\recon-host.exe --register-types`, then the taskbar pin
+and any other shortcut made anew. `reg query` of the Run value and of
+`HKCU\Software\Classes\Recon.Image\shell\open\command` proves it. Running a check build's
+`--register-types` points "Open with" at that build, as had already happened before this
+move (it pointed at `host/target/debug/`). A Go backup now carries the two executables,
+about 30 MB. Revisit if Recon gets an installer of its own, or if one copy back proves too
+few.
+
+## 2026-10-15 · A show refused the foreground asks again for a second and a half, never takes it by force
+
+### Context
+The first open of the day, from the Start menu while the Recon started by Windows sits in the
+tray, showed the editor behind the other windows with its taskbar button flashing (Rotem,
+2026-10-15). Measured with a probe copy of the host: the launching Recon does hand its right
+to the foreground over (the 2026-10-10 fix), and the Recon in the tray shows its window at
+once, while the Start menu, or Search, is still the window in front; Windows refuses the
+foreground to a desktop window then, whatever right the process holds, and Tauri's focus
+call asks once, with its ALT-key trick, and gives up. The menu closes by itself a moment
+later, and nothing asked again. A Store app in front, Settings, does not refuse.
+
+### Options
+1. After a show that was refused, ask for the foreground again on a timer, every 100 ms for
+   up to 1.5 s, while the window is visible and not in front; a refused ask changes nothing.
+2. Take the foreground by force: attach the window's thread to the input of the one in front
+   (`AttachThreadInput`) and set the foreground through it, which the rule does not stop.
+3. Create the hidden window unfocused (`focused(false)`), so the web view's focus at build
+   time does not activate the hidden window; tried first, then measured not to matter: the
+   hand-off comes up fine with the old window, Chrome in front.
+4. Have the launching Recon, which holds the right, wait for the window and bring it forward
+   itself, instead of handing the right over.
+
+### Decision
+Option 1, the assistant's, Rotem's to veto. The rule Windows applies is the one that stops a
+background program stealing the window a person is typing in, and option 2 defeats it for
+every show, the tray click and the capture included; it also fails against the Start menu
+itself, a process its thread cannot attach to. Option 1 takes nothing a person did not ask
+for: the ask succeeds only with the right the launch handed over, and that right is gone the
+moment the person clicks or types elsewhere, so the window never comes forward over work that
+moved on. Option 4 leaves the launching Recon alive for a second with a window to find by
+title. Option 3 is reverted, and offered to Rotem apart: a Recon started by Windows takes the
+foreground invisibly at logon through that focus, which is a defect of its own.
+
+### Consequences
+`editor::show` ends in `bring_forward_again`: nothing when the window is in front already,
+otherwise a thread that asks on the window's own thread up to fifteen times and logs the
+count, or that the window is still behind and who is in front. Every caller of `show` gets
+it: the tray, the Open shortcut, the second launch, a capture, the page's own bring-up. A
+process with no right to the foreground, such as a check build started from a shell, makes
+fifteen refused asks and nothing else. Not measured here: that the handed-over right outlives
+the Start menu's own closing, which the probe could not close without a keystroke that would
+take the right away; Rotem's first open from the Start menu after the release is the proof.
+Revisit if that proof fails, which would mean the shell revokes the right as the menu closes,
+and option 4 or the shell's own activation becomes the route; or if a second and a half shows
+as a window arriving late.

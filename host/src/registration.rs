@@ -199,6 +199,9 @@ pub(crate) fn delete_value(key: &str, value: &str) -> Result<(), String> {
 pub fn unregister() -> Result<(), String> {
     delete_tree(&format!("Software\\Classes\\{PROG_ID}"))?;
     delete_tree("Software\\Recon")?;
+    // The name Windows knows Recon's notifications by (the recording plan's S5.16).
+    #[cfg(feature = "stage0-checks")]
+    delete_tree(&crate::video::toast::key())?;
     delete_value("Software\\RegisteredApplications", "Recon")?;
     for ext in EXTENSIONS {
         delete_value(

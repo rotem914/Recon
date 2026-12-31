@@ -13,6 +13,8 @@ use windows::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
 };
 use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+#[cfg(feature = "stage0-checks")]
+use windows::Win32::System::Ole::CF_HDROP;
 use windows::Win32::System::Ole::{CF_DIB, CF_DIBV5, CF_UNICODETEXT};
 
 /// What went up, for the log and the S0.6 record.
@@ -38,11 +40,22 @@ fn png_format() -> u32 {
 #[cfg(feature = "stage0-checks")]
 pub static OPENED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
-/// The clipboard held open for the length of one publish, released on every exit path.
-struct Open;
+/// One thread of this program at the clipboard at a time. Windows lets a second thread of
+/// the same program open a clipboard the first has open with no window of its own, and
+/// then one's emptying frees what the other is reading: the heap is corrupted and the
+/// program ends (found on 2026-12-30, when a copy met a read; `race_check` makes them meet).
+static GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// The clipboard held open for the length of one publish or one read, released on every
+/// exit path. The gate is let go after the clipboard is closed.
+struct Open {
+    _gate: std::sync::MutexGuard<'static, ()>,
+}
 
 impl Open {
     fn acquire() -> Result<Open, String> {
+        // A thread that panicked at the clipboard left nothing of its own in the gate.
+        let gate = GATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         // Another application can hold the clipboard for a few milliseconds after its own
         // copy; ten short retries cover that without ever waiting on a stuck one for long.
         let mut last = None;
@@ -51,7 +64,7 @@ impl Open {
                 Ok(()) => {
                     #[cfg(feature = "stage0-checks")]
                     OPENED.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                    return Ok(Open);
+                    return Ok(Open { _gate: gate });
                 }
                 Err(err) => {
                     last = Some(err);
@@ -205,6 +218,128 @@ pub fn publish_text(text: &str) -> Result<(), String> {
 
 use image::ImageEncoder;
 
+/// A registered clipboard format, by the name Windows and its programs know it under.
+#[cfg(feature = "stage0-checks")]
+fn named_format(name: &str) -> u32 {
+    let name: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
+    unsafe { RegisterClipboardFormatW(windows::core::PCWSTR(name.as_ptr())) }
+}
+
+#[cfg(feature = "stage0-checks")]
+const DROP_EFFECT: &str = "Preferred DropEffect";
+#[cfg(feature = "stage0-checks")]
+const NOT_MONITORED: &str = "ExcludeClipboardContentFromMonitorProcessing";
+#[cfg(feature = "stage0-checks")]
+const IN_HISTORY: &str = "CanIncludeInClipboardHistory";
+#[cfg(feature = "stage0-checks")]
+const IN_CLOUD: &str = "CanUploadToCloudClipboard";
+
+/// A file on the clipboard, the way Explorer and a browser put one there (the recording
+/// plan's 3.9; S5.12): its path, and the hint that a paste copies it and never moves it.
+/// The third kind of publish, in the same single transaction as the other two, and built
+/// before the clipboard is touched. With `in_history` off, Windows is told in its own
+/// documented formats to keep it out of the clipboard's history and of the synced one.
+#[cfg(feature = "stage0-checks")]
+pub fn publish_file(path: &std::path::Path, in_history: bool) -> Result<(), String> {
+    use std::os::windows::ffi::OsStrExt;
+    // DROPFILES: where the names start, a point, whether it is the non-client's, and that
+    // the names are wide; then the path, ended twice.
+    let mut drop: Vec<u8> = Vec::new();
+    for field in [20u32, 0, 0, 0, 1] {
+        drop.extend(field.to_le_bytes());
+    }
+    drop.extend(
+        path.as_os_str()
+            .encode_wide()
+            .chain([0, 0])
+            .flat_map(u16::to_le_bytes),
+    );
+    let (effect, hdrop) = (named_format(DROP_EFFECT), CF_HDROP.0 as u32);
+    let kept_out = [NOT_MONITORED, IN_HISTORY, IN_CLOUD].map(named_format);
+    let _open = Open::acquire()?;
+    unsafe { EmptyClipboard() }.map_err(|e| format!("the clipboard could not be emptied: {e}"))?;
+    set(hdrop, &drop)?;
+    // DROPEFFECT_COPY.
+    set(effect, &1u32.to_le_bytes())?;
+    if !in_history {
+        for format in kept_out {
+            set(format, &0u32.to_le_bytes())?;
+        }
+    }
+    Ok(())
+}
+
+/// The files the clipboard names now, with what it says of them.
+#[cfg(feature = "stage0-checks")]
+#[derive(Debug, Default, Clone, serde::Serialize)]
+pub struct Files {
+    pub paths: Vec<std::path::PathBuf>,
+    /// The drop effect: 1 is copy, 2 is move.
+    pub effect: Option<u32>,
+    /// What it says of the clipboard's history and of the synced clipboard, where it says.
+    pub in_history: Option<u32>,
+    pub in_cloud: Option<u32>,
+    pub not_monitored: bool,
+}
+
+/// What the clipboard says of files now; none when it cannot be opened, which is not the
+/// same as naming none. The outbox reads it to know which copy is still wanted: the one
+/// place the product reads the clipboard, and only for names.
+#[cfg(feature = "stage0-checks")]
+pub fn files() -> Option<Files> {
+    use std::os::windows::ffi::OsStringExt;
+    use windows::Win32::System::DataExchange::{GetClipboardData, IsClipboardFormatAvailable};
+    use windows::Win32::System::Memory::GlobalSize;
+    let _open = Open::acquire().ok()?;
+    let bytes_of = |format: u32| unsafe {
+        let handle = GetClipboardData(format).ok()?;
+        let block = HGLOBAL(handle.0);
+        let size = GlobalSize(block);
+        let from = GlobalLock(block);
+        if from.is_null() {
+            return None;
+        }
+        let bytes = std::slice::from_raw_parts(from as *const u8, size).to_vec();
+        let _ = GlobalUnlock(block);
+        Some(bytes)
+    };
+    let number = |name: &str| {
+        bytes_of(named_format(name))
+            .filter(|bytes| bytes.len() >= 4)
+            .map(|bytes| u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
+    };
+    let mut files = Files {
+        effect: number(DROP_EFFECT),
+        in_history: number(IN_HISTORY),
+        in_cloud: number(IN_CLOUD),
+        not_monitored: unsafe { IsClipboardFormatAvailable(named_format(NOT_MONITORED)) }.is_ok(),
+        ..Files::default()
+    };
+    if let Some(drop) = bytes_of(CF_HDROP.0 as u32) {
+        let field = |at: usize| {
+            drop.get(at..at + 4)
+                .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+        };
+        // Only wide names are read: every program of this century writes them.
+        if let (Some(start), Some(1)) = (field(0), field(16)) {
+            let wide: Vec<u16> = drop
+                .get(start as usize..)
+                .unwrap_or(&[])
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|pair| u16::from_le_bytes(*pair))
+                .collect();
+            files.paths = wide
+                .split(|unit| *unit == 0)
+                .take_while(|name| !name.is_empty())
+                .map(|name| std::path::PathBuf::from(std::ffi::OsString::from_wide(name)))
+                .collect();
+        }
+    }
+    Some(files)
+}
+
 /// The text the clipboard holds now, as a paste would get it. Checks only.
 #[cfg(feature = "stage0-checks")]
 pub fn read_text() -> Result<String, String> {
@@ -264,6 +399,59 @@ pub fn read_back() -> Result<ReadBack, String> {
         dib_v5: unsafe { IsClipboardFormatAvailable(CF_DIBV5.0 as u32) }.is_ok(),
         dib: unsafe { IsClipboardFormatAvailable(CF_DIB.0 as u32) }.is_ok(),
     })
+}
+
+/// `--clipboard-race <seconds>`: one thread publishes a file again and again while another
+/// reads what the clipboard says of files, as a copy at Stop and a sweep can meet. It
+/// writes over the clipboard, so it is run only on a desktop of its own
+/// (`host/checks/hidden.ps1`). It passes when the program is still there at the end.
+#[cfg(feature = "stage0-checks")]
+pub fn race_check(seconds: u64) -> i32 {
+    use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+    use std::sync::Arc;
+    let stop = Arc::new(AtomicBool::new(false));
+    let counts = Arc::new([AtomicU32::new(0), AtomicU32::new(0), AtomicU32::new(0)]);
+    let path = std::env::current_exe().unwrap_or_default();
+    let writer = {
+        let (stop, counts) = (stop.clone(), counts.clone());
+        std::thread::spawn(move || {
+            while !stop.load(Ordering::SeqCst) {
+                if publish_file(&path, false).is_ok() {
+                    counts[0].fetch_add(1, Ordering::SeqCst);
+                }
+            }
+        })
+    };
+    let readers: Vec<_> = (0..2)
+        .map(|_| {
+            let (stop, counts) = (stop.clone(), counts.clone());
+            std::thread::spawn(move || {
+                while !stop.load(Ordering::SeqCst) {
+                    match files() {
+                        Some(files) if files.paths.len() == 1 => {
+                            counts[1].fetch_add(1, Ordering::SeqCst);
+                        }
+                        _ => {
+                            counts[2].fetch_add(1, Ordering::SeqCst);
+                        }
+                    }
+                }
+            })
+        })
+        .collect();
+    std::thread::sleep(std::time::Duration::from_secs(seconds));
+    stop.store(true, Ordering::SeqCst);
+    let _ = writer.join();
+    for reader in readers {
+        let _ = reader.join();
+    }
+    println!(
+        "pass a file published {} times while two threads read the clipboard: {} reads found its one path, {} found the clipboard between two publishes or busy, and the program is still here",
+        counts[0].load(Ordering::SeqCst),
+        counts[1].load(Ordering::SeqCst),
+        counts[2].load(Ordering::SeqCst)
+    );
+    0
 }
 
 #[cfg(test)]

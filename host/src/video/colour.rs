@@ -66,6 +66,28 @@ impl Nv12 {
             .then_some(&self.bytes[..])
     }
 
+    /// The picture's own bytes whatever pads it: brightness, then colour, row after row with
+    /// nothing between them. As an encoder takes a picture from memory (the exact cut, S5.13).
+    pub fn packed(&self) -> std::borrow::Cow<'_, [u8]> {
+        if let Some(bytes) = self.unpadded() {
+            let own =
+                self.width as usize * (self.height as usize + self.height.div_ceil(2) as usize);
+            return std::borrow::Cow::Borrowed(&bytes[..own]);
+        }
+        let (width, height) = (self.width as usize, self.height as usize);
+        let mut packed = Vec::with_capacity(width * (height + height.div_ceil(2)));
+        for row in 0..height {
+            let at = row * self.stride;
+            packed.extend_from_slice(&self.bytes[at..at + width]);
+        }
+        let colour = self.stride * self.rows;
+        for row in 0..height.div_ceil(2) {
+            let at = colour + row * self.stride;
+            packed.extend_from_slice(&self.bytes[at..at + width]);
+        }
+        std::borrow::Cow::Owned(packed)
+    }
+
     /// What the file holds at a pixel. The colour differences are those of its two by two
     /// block, taken as they are and not smoothed.
     pub fn held(&self, x: u32, y: u32) -> (u8, u8, u8) {
@@ -222,6 +244,32 @@ mod tests {
         assert!(near(to_file((255, 0, 0)), (62.56, 102.34, 240.0)));
         // Under BT.601 red's brightness would be 81.5; the two must not be mistaken.
         assert!((to_file((255, 0, 0)).0 - 81.5).abs() > 15.0);
+    }
+
+    /// A picture of four by two as a decoder hands it back, padded to eight across and four
+    /// down with a filler that must not get out: its own bytes alone, brightness then colour.
+    #[test]
+    fn a_padded_picture_is_packed_to_its_own_bytes() {
+        let (stride, rows) = (8usize, 4usize);
+        let mut bytes = vec![0xEEu8; stride * rows + stride * rows.div_ceil(2)];
+        for row in 0..2 {
+            for x in 0..4 {
+                bytes[row * stride + x] = (10 * (row + 1) + x) as u8;
+            }
+        }
+        for x in 0..4 {
+            bytes[stride * rows + x] = 100 + x as u8;
+        }
+        let padded = Nv12::new(4, 2, stride, rows, bytes).expect("a padded picture");
+        assert!(padded.unpadded().is_none());
+        assert_eq!(
+            padded.packed().as_ref(),
+            [10, 11, 12, 13, 20, 21, 22, 23, 100, 101, 102, 103]
+        );
+        // One that nothing pads is its own bytes as they are, however many came after them.
+        let own: Vec<u8> = (0..12).chain([0xEE; 5]).collect();
+        let plain = Nv12::new(4, 2, 4, 2, own).expect("a plain picture");
+        assert_eq!(plain.packed().as_ref(), (0..12).collect::<Vec<u8>>());
     }
 
     #[test]

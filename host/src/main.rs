@@ -645,6 +645,57 @@ fn main() {
         if let Some(folder) = arg_value("--video-document") {
             std::process::exit(video::document_check::run(std::path::Path::new(&folder)));
         }
+        // `--drive-register <id> <key>`: the user's own registration at Google written into
+        // the settings file (the recording plan's C25), every other setting kept.
+        if let Some(id) = arg_value("--drive-register") {
+            let key = std::env::args().next_back().unwrap_or_default();
+            let known = id.ends_with(".apps.googleusercontent.com") && !key.is_empty() && key != id;
+            let code = if !known {
+                println!("NOT written: the id should end in .apps.googleusercontent.com, with the key after it");
+                1
+            } else {
+                match config::save_drive_client(Some((&id, &key))) {
+                    Ok(path) => {
+                        println!(
+                            "The registration is in {}. Recon can export to Google Drive now.",
+                            path.display()
+                        );
+                        0
+                    }
+                    Err(err) => {
+                        println!("NOT written: {err}");
+                        1
+                    }
+                }
+            };
+            std::process::exit(code);
+        }
+        if let Some(folder) = arg_value("--video-drive") {
+            std::process::exit(video::drive_check::run(std::path::Path::new(&folder)));
+        }
+        if let Some(folder) = arg_value("--video-trim") {
+            let timed = arg_value("--size").and_then(|size| {
+                Some((
+                    video::check::size(&size).ok()?,
+                    arg_value("--seconds")?.parse().ok()?,
+                ))
+            });
+            std::process::exit(video::trim_check::run(
+                std::path::Path::new(&folder),
+                std::env::args().any(|a| a == "--broken"),
+                timed,
+            ));
+        }
+        if let Some(seconds) = arg_value("--clipboard-race") {
+            std::process::exit(clipboard::race_check(seconds.parse().unwrap_or(5)));
+        }
+        if let Some(file) = arg_value("--video-outbox-time") {
+            let folder = std::env::args().next_back().unwrap_or_default();
+            std::process::exit(video::outbox::time_copy(
+                std::path::Path::new(&file),
+                std::path::Path::new(&folder),
+            ));
+        }
         if let Some(folder) = arg_value("--video-interface") {
             std::process::exit(video::interface_check::run(
                 std::path::Path::new(&folder),

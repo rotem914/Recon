@@ -7,7 +7,8 @@
 // element: a press the stage takes for its own drag looks harmless to them. Here the
 // browser itself is told to press, move and release at a place, as a mouse does, on a
 // desktop nobody sees. A recording comes on screen after a capture, the state the trial was
-// in, and then after a capture with a tool in hand. The film is muted before it plays.
+// in, and then after a capture with a tool in hand. The film is muted before it plays. The
+// trim's frame (S5.13) is dragged the same way: each side pressed where it stands and carried.
 import { spawn } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -115,6 +116,45 @@ try {
     `a drag along the line follows the hand: at the press ${!!atPress}, half way ${!!atMid}, at the release ${!!atEnd}; it stands at ${(await film('currentTime')).toFixed(2)} of ${length.toFixed(2)} s`);
   const after = await state();
   check(after.notes === 0 && !after.placing && after.recording, `none of it made a note or moved a picture: ${JSON.stringify(after)}`);
+
+  console.log('=== the two sides of the trim\'s frame, dragged (S5.13)');
+  // A side as a person sees it: the frame's own edge, half way up the line.
+  const side = (which) => ask(`(() => { const r = document.querySelector('#film-trim').getBoundingClientRect();
+    return { x: ${which === 'from' ? 'r.left + 2' : 'r.right - 2'}, y: r.top + r.height / 2 }; })()`);
+  const trim = () => ask('reconEditor.model.image.recording && reconEditor.model.image.recording.trim');
+  const carry = async (which, along) => {
+    const [at, on, end] = [await side(which), await placeOf('#film-line', which === 'from' ? along / 2 : (1 + along) / 2), await placeOf('#film-line', along)];
+    await mouse('mouseMoved', at, { button: 'none' });
+    await mouse('mousePressed', at, { buttons: 1, clickCount: 1 });
+    await mouse('mouseMoved', on, { buttons: 1 });
+    await mouse('mouseMoved', end, { buttons: 1 });
+    await mouse('mouseReleased', end, { buttons: 0, clickCount: 1 });
+    await ask('reconEditor.trimSettled().then(() => true)');
+  };
+  const untrimmed = await trim();
+  await carry('from', 0.25);
+  const front = await until(async () => { const t = await trim(); return t && Math.abs(t[0] - length * 0.25) < 0.1 ? t : null; }, 5000);
+  check(untrimmed == null && !!front, `the left side, pressed and carried to a quarter of the line, cuts the start: ${JSON.stringify(untrimmed)}, then ${JSON.stringify(await trim())}`);
+  await carry('to', 0.6);
+  const both = await until(async () => { const t = await trim(); return t && Math.abs(t[0] - length * 0.25) < 0.1 && Math.abs(t[1] - length * 0.6) < 0.1 ? t : null; }, 5000);
+  await until(async () => { const t = await trim(); return t && (await film('currentTime')) < t[1] && !(await film('seeking')); }, 3000);
+  const stands = await film('currentTime');
+  check(!!both && stands >= both[0] && stands < both[1],
+    `the right side, carried to six tenths, cuts the end, and the player stands inside the kept part: ${JSON.stringify(await trim())}, at ${stands.toFixed(2)} s`);
+  // Inside the frame the line is the line still: a press there moves the player, not a side.
+  const inside = await placeOf('#film-line', 0.4);
+  await mouse('mouseMoved', inside, { button: 'none' });
+  await mouse('mousePressed', inside, { buttons: 1, clickCount: 1 });
+  await mouse('mouseReleased', inside, { buttons: 0, clickCount: 1 });
+  const moved = await until(() => ask(`Math.abs(reconEditor.film.currentTime - ${length * 0.4}) < 0.4 && !reconEditor.film.seeking`), 5000);
+  const kept = await trim();
+  check(!!moved && !!both && !!kept && kept[0] === both[0] && kept[1] === both[1],
+    `a press inside the frame moves the player and leaves the trim: at ${(await film('currentTime')).toFixed(2)} s, ${JSON.stringify(kept)}`);
+  await carry('from', 0);
+  await carry('to', 1);
+  const whole = await until(async () => (await trim()) == null, 5000);
+  const quiet = await state();
+  check(!!whole && quiet.notes === 0 && !quiet.placing && quiet.recording, `both sides carried back to the ends keep the whole again, and no note was made: ${JSON.stringify(await trim())}, ${JSON.stringify(quiet)}`);
 
   console.log('=== and after a capture with a tool in hand');
   await ask(`reconEditor.strip.querySelector('.thumb[data-id="${shot}"]').click() || true`);

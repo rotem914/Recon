@@ -726,6 +726,24 @@ pub fn load_store() {
     // Recordings that were being made when Recon ended: kept once the list is whole.
     #[cfg(feature = "stage0-checks")]
     crate::video::recorded::recover_at_start();
+    // An upload to Drive that a cut or a Quit left on its way carries on (S5.16).
+    #[cfg(feature = "stage0-checks")]
+    std::thread::spawn(|| {
+        let carried = crate::video::drive::carry_on(&|step| export_step(0, step));
+        if let Some(ended) = carried {
+            export_ended(0, None, ended);
+        }
+    });
+    // Copies of recordings left in the outbox that the clipboard no longer names.
+    #[cfg(feature = "stage0-checks")]
+    {
+        let swept = crate::video::outbox::sweep_now();
+        if swept > 0 {
+            crate::log(&format!(
+                "outbox: {swept} copies the clipboard no longer names removed"
+            ));
+        }
+    }
     if let Some(id) = latest {
         match show_document(id) {
             Ok(()) => crate::log(&format!("store: document {id} reopened")),
@@ -1024,6 +1042,7 @@ fn recording_info(recorded: &crate::video::recorded::Recorded) -> ImageInfo {
         seconds: Some(recorded.seconds),
         recovered: recorded.recovered,
         address: crate::video::recorded::address(recorded.id).ok(),
+        trim: recorded.trim,
     }
 }
 
@@ -1127,10 +1146,12 @@ pub(crate) fn announce_recording(id: u64) {
 
 /// A recording a person made has ended (S5.11): Recon comes forward on it (C10), and a
 /// recording that ended by itself, or was not kept, says why in a line that stays.
+/// Says whether there is a Recon to come forward: a check that records with no window has
+/// none, and nothing more follows its end.
 #[cfg(feature = "stage0-checks")]
-pub(crate) fn recording_ended(line: Option<String>) {
+pub(crate) fn recording_ended(line: Option<String>) -> bool {
     let Ok(app) = app() else {
-        return;
+        return false;
     };
     if let Some(line) = line {
         crate::log(&format!("recording: {line}"));
@@ -1141,6 +1162,34 @@ pub(crate) fn recording_ended(line: Option<String>) {
     let _ = crate::focus::remember_foreground();
     if let Err(err) = show(app) {
         crate::log(&format!("EDITOR NOT SHOWN for the recording: {err}"));
+    }
+    true
+}
+
+/// At his own Stop a recording goes onto the clipboard by itself, as a capture does (C16,
+/// Rotem's `At Stop` of 2026-12-30). The page says so for a moment; a copy that failed,
+/// and a line the end already had to say, stay.
+#[cfg(feature = "stage0-checks")]
+pub(crate) fn recording_copied_at_stop(id: u64, line: Option<String>) {
+    let started = Instant::now();
+    let (copied, failed) = match copy_recording(id) {
+        Ok(copied) => (format!("copied {}, {}", copied.name, copied.size), false),
+        Err(err) => (format!("NOT COPIED: {err}"), true),
+    };
+    crate::log(&format!(
+        "recording {id}: {copied}, by itself at Stop, {} ms after it was a document",
+        started.elapsed().as_millis()
+    ));
+    let stays = failed || line.is_some();
+    let line = match line {
+        Some(line) => format!("{copied}. {line}"),
+        None => copied,
+    };
+    if let Ok(app) = app() {
+        let _ = app.emit(
+            "recording-copied",
+            serde_json::json!({ "line": line, "stays": stays }),
+        );
     }
 }
 
@@ -1614,7 +1663,8 @@ pub struct DocumentLine {
     /// A pointer to an opened file, not a document: removing it keeps nothing in the trash
     /// and never touches the file.
     pub linked: bool,
-    /// A recording's length in seconds; none for a picture.
+    /// A recording's length in seconds, its kept part's once it is trimmed (Rotem,
+    /// 2026-12-31); none for a picture.
     #[cfg(feature = "stage0-checks")]
     pub seconds: Option<f64>,
     /// A recording that a later start kept, the Recon that was making it having ended (C8).
@@ -1680,7 +1730,7 @@ pub fn editor_documents() -> Vec<DocumentLine> {
                     created_ms: r.created_ms,
                     current: r.id == current,
                     linked: false,
-                    seconds: Some(r.seconds),
+                    seconds: Some(r.kept_seconds()),
                     recovered: r.recovered,
                 });
             }
@@ -1714,7 +1764,356 @@ pub fn editor_storage() -> Storage {
     // From the store's ledger (S2.8), never a walk: a folder is measured when it is read
     // at startup and again by whatever writes, moves or removes it.
     let (documents, bytes) = crate::store::storage();
+    // The copies of recordings that wait to be pasted count too (the recording plan's 3.9).
+    #[cfg(feature = "stage0-checks")]
+    let bytes = bytes + crate::video::outbox::bytes();
     Storage { documents, bytes }
+}
+
+/// What a copy of a recording put on the clipboard, for the page's line.
+#[cfg(feature = "stage0-checks")]
+#[derive(serde::Serialize)]
+pub struct RecordingCopied {
+    pub name: String,
+    pub bytes: u64,
+    pub size: String,
+}
+
+/// What a trim came to, as the page hears it: the kept part in seconds, each end at a
+/// picture's own edge, or nothing when the whole is kept; and the whole length.
+#[cfg(feature = "stage0-checks")]
+#[derive(serde::Serialize)]
+pub struct RecordingTrim {
+    pub trim: Option<(f64, f64)>,
+    pub seconds: f64,
+}
+
+/// Trim (the recording plan's 3.9; S5.13): the two handles' places are kept in the
+/// recording's document, put at pictures' own edges by the host. Nothing, or the two ends,
+/// keeps the whole again. The recording's file is not touched.
+#[cfg(feature = "stage0-checks")]
+#[tauri::command(async)]
+pub fn editor_recording_trim(
+    id: u64,
+    from: Option<f64>,
+    to: Option<f64>,
+) -> Result<RecordingTrim, String> {
+    let recorded = crate::video::recorded::trim(id, from.zip(to))?;
+    Ok(RecordingTrim {
+        trim: recorded.trim,
+        seconds: recorded.seconds,
+    })
+}
+
+/// How far the exact cut of a trimmed recording is, in hundredths, as the page hears it
+/// while a copy, a save or an export waits on it.
+#[cfg(feature = "stage0-checks")]
+fn tell_of_cut(id: u64, part: u32) {
+    if let Ok(app) = app() {
+        let _ = app.emit(
+            "recording-cutting",
+            serde_json::json!({ "id": id, "part": part }),
+        );
+    }
+}
+
+/// Copy, over a recording (the recording plan's 3.9; S5.12): a readable copy of its file
+/// goes into the outbox and that copy's path onto the clipboard, as a file, with the hint
+/// that a paste copies. The page names the document and never a path. A copy the clipboard
+/// then refuses is taken back out of the outbox.
+#[cfg(feature = "stage0-checks")]
+#[tauri::command(async)]
+pub fn editor_recording_copy(id: u64) -> Result<RecordingCopied, String> {
+    copy_recording(id)
+}
+
+/// The copy itself, for the key and for a Stop.
+#[cfg(feature = "stage0-checks")]
+fn copy_recording(id: u64) -> Result<RecordingCopied, String> {
+    use crate::video::{outbox, recorded};
+    let recording = recorded::get(id).ok_or("that recording is not among the documents")?;
+    let started = Instant::now();
+    let (path, bytes) = outbox::stage(&recording, move |part| tell_of_cut(id, part))?;
+    let staged_ms = started.elapsed().as_millis();
+    if let Err(err) = crate::clipboard::publish_file(&path, outbox::IN_HISTORY) {
+        let _ = std::fs::remove_file(&path);
+        return Err(err);
+    }
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_default();
+    crate::log(&format!(
+        "recording {id} copied as a file: {name}, {bytes} bytes, written in {staged_ms} ms, on the clipboard {} ms from the ask",
+        started.elapsed().as_millis()
+    ));
+    Ok(RecordingCopied {
+        name,
+        bytes,
+        size: outbox::size_text(bytes),
+    })
+}
+
+/// What an export to Google Drive is doing, as the page hears it (the recording plan's
+/// 3.14, D10; S5.16): "signing-in", "linked", "uploading", "done" or "failed".
+#[cfg(feature = "stage0-checks")]
+#[derive(serde::Serialize, Clone, Default)]
+pub struct ExportState {
+    pub state: String,
+    pub id: u64,
+    pub sent: u64,
+    pub total: u64,
+    pub link: String,
+    /// Anyone with the link can watch.
+    pub shared: bool,
+    /// What the page says, where this state has something to say.
+    pub line: String,
+}
+
+#[cfg(feature = "stage0-checks")]
+fn tell_of_export(state: ExportState) {
+    if let Ok(app) = app() {
+        let _ = app.emit("export-state", state);
+    }
+}
+
+/// A step of an export, as the page hears it.
+#[cfg(feature = "stage0-checks")]
+fn export_step(id: u64, step: crate::video::drive::Step) {
+    use crate::video::drive::Step;
+    tell_of_export(match step {
+        Step::SigningIn => ExportState {
+            state: "signing-in".into(),
+            id,
+            line: "Your browser is open on Google: let Recon add files to your Drive".into(),
+            ..ExportState::default()
+        },
+        Step::Linked { link, shared } => ExportState {
+            state: "linked".into(),
+            id,
+            shared,
+            line: format!(
+                "the link is copied: {}; uploading",
+                if shared {
+                    "anyone with the link can watch"
+                } else {
+                    "it opens only for people you add in Drive"
+                }
+            ),
+            link,
+            ..ExportState::default()
+        },
+        Step::Uploading { sent, total } => ExportState {
+            state: "uploading".into(),
+            id,
+            sent,
+            total,
+            ..ExportState::default()
+        },
+    });
+}
+
+/// Said once in a run: Drive plays a recording at 1920 by 1080 at the most.
+#[cfg(feature = "stage0-checks")]
+static SMALLER_SAID: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The end of an export, told to the page and by Windows' own notification.
+#[cfg(feature = "stage0-checks")]
+fn export_ended(
+    id: u64,
+    size: Option<(u32, u32)>,
+    ended: Result<crate::video::drive::Exported, String>,
+) {
+    let state = match ended {
+        Ok(exported) => {
+            let mut line = format!(
+                "{} is in Google Drive, {}; the link is copied: {}",
+                exported.name,
+                crate::video::outbox::size_text(exported.bytes),
+                if exported.shared {
+                    "anyone with the link can watch"
+                } else {
+                    "your account does not allow open links, so it opens only for people you add in Drive"
+                }
+            );
+            if size.is_some_and(|(width, height)| width > 1920 || height > 1080)
+                && !SMALLER_SAID.swap(true, Ordering::SeqCst)
+            {
+                line.push_str(". Drive plays it smaller, at 1920 by 1080 at the most; downloaded, it is whole");
+            }
+            crate::video::toast::show("Recon: the upload is done", &line);
+            ExportState {
+                state: "done".into(),
+                id,
+                sent: exported.bytes,
+                total: exported.bytes,
+                link: exported.link,
+                shared: exported.shared,
+                line,
+            }
+        }
+        Err(err) => {
+            let line = format!("NOT EXPORTED: {err}");
+            crate::log(&format!("drive: recording {id} {line}"));
+            crate::video::toast::show("Recon: the upload did not finish", &err);
+            ExportState {
+                state: "failed".into(),
+                id,
+                line,
+                ..ExportState::default()
+            }
+        }
+    };
+    tell_of_export(state);
+}
+
+/// Export to Google Drive (D10): the press. It answers at once; the upload runs on a
+/// thread of its own and the page hears each step. The page names the document, never a
+/// path and never a token.
+#[cfg(feature = "stage0-checks")]
+#[tauri::command]
+pub fn editor_recording_export(id: u64) -> Result<(), String> {
+    use crate::video::{drive, outbox, recorded};
+    let recording = recorded::get(id).ok_or("that recording is not among the documents")?;
+    if drive::busy() {
+        return Err("An export is already on its way.".into());
+    }
+    std::thread::Builder::new()
+        .name("recon-export".into())
+        .spawn(move || {
+            // A trimmed recording goes out as its exact cut (S5.13), written into the outbox
+            // first, where it stands until it is sent. With no registration the export has
+            // only that to say, and no cut is written for it.
+            let leaving = if recording.trim.is_some() && crate::config::drive_client().is_some() {
+                outbox::stage(&recording, move |part| tell_of_cut(id, part)).map(|(file, _)| {
+                    recorded::Recorded {
+                        file,
+                        ..recording.clone()
+                    }
+                })
+            } else {
+                Ok(recording.clone())
+            };
+            let ended =
+                leaving.and_then(|leaving| drive::export(&leaving, &|step| export_step(id, step)));
+            export_ended(id, Some((recording.width, recording.height)), ended);
+        })
+        .map_err(|err| format!("no thread for the export: {err}"))?;
+    Ok(())
+}
+
+/// What Settings and the Export button need to know of Drive.
+#[cfg(feature = "stage0-checks")]
+#[derive(serde::Serialize)]
+pub struct DriveState {
+    pub registered: bool,
+    pub signed_in: bool,
+    pub busy: bool,
+}
+
+#[cfg(feature = "stage0-checks")]
+#[tauri::command]
+pub fn editor_drive_state() -> DriveState {
+    DriveState {
+        registered: crate::config::drive_client().is_some(),
+        signed_in: crate::video::drive::signed_in(),
+        busy: crate::video::drive::busy(),
+    }
+}
+
+/// Sign out, in Settings: Google is told and what Windows kept is removed.
+#[cfg(feature = "stage0-checks")]
+#[tauri::command(async)]
+pub fn editor_drive_sign_out() -> Result<(), String> {
+    crate::video::drive::sign_out()
+}
+
+/// A recording written to the path chosen in Save As: a new file only. A name that exists
+/// is never written over, and the free one to offer comes back in its place.
+#[cfg(feature = "stage0-checks")]
+fn save_recording(
+    recording: &crate::video::recorded::Recorded,
+    chosen: &std::path::Path,
+) -> Result<crate::export::Written, String> {
+    let folder = chosen.parent().unwrap_or(std::path::Path::new("."));
+    if chosen.exists() {
+        let name = chosen
+            .file_name()
+            .map(|name| name.to_string_lossy().to_string())
+            .unwrap_or_default();
+        return Ok(crate::export::Written::Exists {
+            chosen: chosen.to_path_buf(),
+            offered: crate::export::available(folder, &name),
+        });
+    }
+    std::fs::create_dir_all(folder)
+        .map_err(|err| format!("{} could not be created: {err}", folder.display()))?;
+    // The stored recording is read and never moved: what is saved is a copy, or with a
+    // trim its exact cut (S5.13). The cut is written in the outbox first, so that its
+    // working files never stand in a folder of his.
+    if recording.trim.is_some() {
+        use crate::video::{outbox, recorded};
+        let scratch = outbox::scratch()?;
+        let id = recording.id;
+        let saved = recorded::write_out(recording, &scratch, move |part| tell_of_cut(id, part))
+            .and_then(|_| outbox::copy_new(&scratch, chosen));
+        let _ = std::fs::remove_file(&scratch);
+        saved?;
+    } else {
+        crate::video::outbox::copy_new(&recording.file, chosen)?;
+    }
+    crate::export::remember_folder(folder);
+    Ok(crate::export::Written::New(chosen.to_path_buf()))
+}
+
+/// Save As, over a recording (S5.12): Windows' own dialog on the last export folder, the
+/// recording's name filled in, MP4 its one type. The outcome reaches the page as the
+/// picture's does, by the same two events.
+#[cfg(feature = "stage0-checks")]
+#[tauri::command]
+pub fn editor_recording_save_as(app: AppHandle, id: u64) -> Result<(), String> {
+    use crate::video::{outbox, recorded};
+    let recording = recorded::get(id).ok_or("that recording is not among the documents")?;
+    let window = app
+        .get_webview_window("editor")
+        .ok_or("there is no editor window")?;
+    let owner = window.hwnd().map_err(|err| err.to_string())?.0 as isize;
+    set_save_as_outcome(SaveAsOutcome::open());
+    std::thread::spawn(move || {
+        let owner = windows::Win32::Foundation::HWND(owner as *mut _);
+        let mut folder = crate::export::folder();
+        let mut name = outbox::name_of(&recording);
+        let outcome = loop {
+            match crate::dialog::save_recording_as(Some(owner), &folder, &name) {
+                Ok(None) => break SaveAsOutcome::cancelled(),
+                Err(err) => break SaveAsOutcome::failed(err),
+                Ok(Some(chosen)) => match save_recording(&recording, &chosen) {
+                    Ok(crate::export::Written::New(path))
+                    | Ok(crate::export::Written::Replaced(path)) => {
+                        break SaveAsOutcome::saved_recording(&path, &recording)
+                    }
+                    Ok(crate::export::Written::Exists { chosen, offered }) => {
+                        folder = offered.parent().map(|p| p.to_path_buf()).unwrap_or(folder);
+                        name = offered
+                            .file_name()
+                            .map(|n| n.to_string_lossy().to_string())
+                            .unwrap_or(name);
+                        set_save_as_outcome(SaveAsOutcome::offered(&chosen, &offered));
+                        let _ =
+                            app.emit("save-as-offered", SaveAsOutcome::offered(&chosen, &offered));
+                    }
+                    Err(err) => break SaveAsOutcome::failed(err),
+                },
+            }
+        };
+        crate::log(&format!(
+            "Save As, recording {}: {}",
+            recording.id, outcome.line
+        ));
+        set_save_as_outcome(outcome.clone());
+        let _ = app.emit("save-as-done", outcome);
+    });
+    Ok(())
 }
 
 /// Deletes a document (§3.8, S2.5): out of the list, its folder into Recon's trash for
@@ -2623,10 +3022,27 @@ pub fn with_editor(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         checks::editor_check_recording_picture,
         checks::editor_check_recording_framed,
         checks::editor_check_recording_ended,
+        checks::editor_check_clipboard_files,
+        checks::editor_check_recording_save,
+        checks::editor_check_outbox,
+        checks::editor_check_film,
+        checks::editor_check_drive,
         editor_recording_frame,
         editor_recording_step,
         editor_player_sound,
         editor_player_sound_set,
+        #[cfg(feature = "stage0-checks")]
+        editor_recording_trim,
+        #[cfg(feature = "stage0-checks")]
+        editor_recording_copy,
+        #[cfg(feature = "stage0-checks")]
+        editor_recording_save_as,
+        #[cfg(feature = "stage0-checks")]
+        editor_recording_export,
+        #[cfg(feature = "stage0-checks")]
+        editor_drive_state,
+        #[cfg(feature = "stage0-checks")]
+        editor_drive_sign_out,
         checks::editor_check_recordings_clear,
         checks::editor_save_as_outcome,
         checks::editor_file_kind,
@@ -3276,6 +3692,10 @@ pub struct ImageInfo {
     /// The address the page plays that recording from: its number and its file's version.
     #[cfg(feature = "stage0-checks")]
     pub address: Option<String>,
+    /// That recording's trim (S5.13): where its kept part begins and ends, in seconds; none
+    /// while the whole of it is kept.
+    #[cfg(feature = "stage0-checks")]
+    pub trim: Option<(f64, f64)>,
 }
 
 #[tauri::command]
@@ -3378,6 +3798,8 @@ pub fn editor_image_info() -> Result<ImageInfo, String> {
         recovered: false,
         #[cfg(feature = "stage0-checks")]
         address: None,
+        #[cfg(feature = "stage0-checks")]
+        trim: None,
     })
 }
 
@@ -3649,6 +4071,25 @@ impl SaveAsOutcome {
             path: path.display().to_string(),
             width,
             height,
+            ..Default::default()
+        }
+    }
+    #[cfg(feature = "stage0-checks")]
+    fn saved_recording(
+        path: &std::path::Path,
+        recording: &crate::video::recorded::Recorded,
+    ) -> Self {
+        let bytes = std::fs::metadata(path).map_or(0, |file| file.len());
+        Self {
+            state: "saved".into(),
+            line: format!(
+                "saved the recording, {}, to {}",
+                crate::video::outbox::size_text(bytes),
+                path.display()
+            ),
+            path: path.display().to_string(),
+            width: recording.width,
+            height: recording.height,
             ..Default::default()
         }
     }
@@ -5379,9 +5820,85 @@ mod checks {
 
     /// A recording a person made has ended, as the session says so at Stop (S5.11): Recon
     /// comes forward, and with a line, the line is said.
+    /// With `stopped`, it ended at his own Stop and is that document: what the session
+    /// does then, the copy by itself included.
     #[tauri::command(async)]
-    pub fn editor_check_recording_ended(line: Option<String>) {
-        super::recording_ended(line);
+    pub fn editor_check_recording_ended(line: Option<String>, stopped: Option<u64>) {
+        match stopped {
+            Some(id) => crate::video::session::after_end(id, true, line),
+            None => {
+                super::recording_ended(line);
+            }
+        }
+    }
+
+    /// What the clipboard says of files now, as a paste would find it (S5.12).
+    #[tauri::command]
+    pub fn editor_check_clipboard_files() -> Option<crate::clipboard::Files> {
+        crate::clipboard::files()
+    }
+
+    /// Save As for a recording with the dialog's answer given: the write alone, as the
+    /// dialog's thread makes it. "saved", or "offered" with the free name.
+    #[tauri::command(async)]
+    pub fn editor_check_recording_save(id: u64, path: String) -> Result<(String, String), String> {
+        let recording = crate::video::recorded::get(id).ok_or("that recording is not here")?;
+        match super::save_recording(&recording, std::path::Path::new(&path))? {
+            crate::export::Written::Exists { offered, .. } => {
+                Ok(("offered".into(), offered.display().to_string()))
+            }
+            crate::export::Written::New(path) | crate::export::Written::Replaced(path) => {
+                Ok(("saved".into(), path.display().to_string()))
+            }
+        }
+    }
+
+    /// The checks' own Google, on this machine (S5.16): started once, with a registration
+    /// in the settings file when `registered`. Says how many files it holds whole, and the
+    /// name, the sharing and the size of the last.
+    #[tauri::command(async)]
+    pub fn editor_check_drive(
+        registered: bool,
+    ) -> Result<Option<(usize, String, bool, u64)>, String> {
+        crate::video::drive_check::for_the_page()?;
+        crate::config::check_drive_client(registered)?;
+        Ok(crate::video::drive_check::page_holds())
+    }
+
+    /// The outbox's folder, what it holds, and a sweep as a start makes it.
+    #[tauri::command]
+    pub fn editor_check_outbox(sweep: bool) -> Result<(String, Vec<String>, usize), String> {
+        let gone = if sweep {
+            crate::video::outbox::sweep_now()
+        } else {
+            0
+        };
+        let folder = crate::video::outbox::folder()?;
+        let mut names: Vec<String> = std::fs::read_dir(&folder)
+            .map(|entries| {
+                entries
+                    .flatten()
+                    .map(|entry| entry.file_name().to_string_lossy().to_string())
+                    .collect()
+            })
+            .unwrap_or_default();
+        names.sort();
+        Ok((folder.display().to_string(), names, gone))
+    }
+
+    /// What a file of made pictures holds: how many pictures, how long it runs, the numbers
+    /// its first and its last picture say, and its size in bytes.
+    type FilmHeld = (usize, f64, Option<u32>, Option<u32>, u64);
+
+    /// What a file of made pictures holds (S5.13), read back from the file itself.
+    #[tauri::command(async)]
+    pub fn editor_check_film(path: String) -> Result<FilmHeld, String> {
+        let path = std::path::Path::new(&path);
+        let (pictures, seconds, first, last) = crate::video::recorded::numbers(path)?;
+        let bytes = std::fs::metadata(path)
+            .map_err(|err| err.to_string())?
+            .len();
+        Ok((pictures, seconds, first, last, bytes))
     }
 
     /// The recording and the picture the last "annotate this frame" was made from.

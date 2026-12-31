@@ -378,6 +378,11 @@ pub enum SourceRecord {
         /// It was kept by a later start, the Recon that was making it having ended (C8).
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         recovered: bool,
+        /// The trim (the recording plan's 3.9; S5.13): where the kept part begins and where
+        /// it ends, in seconds of the recording, each at a picture's own edge. Absent until
+        /// it is trimmed. The recording's file is never cut, so the two numbers are all of it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        trim: Option<(f64, f64)>,
     },
 }
 
@@ -713,15 +718,18 @@ mod tests {
                 seconds: 12.5,
                 pictures: 375,
                 recovered: false,
+                trim: None,
             };
             let text = serde_json::to_string(&kept).unwrap();
             assert!(text.contains(r#""kind":"recording""#), "{text}");
             assert!(!text.contains("recovered"), "{text}");
+            // An untrimmed recording's record is as it was before there was a trim.
+            assert!(!text.contains("trim"), "{text}");
             let back: Record = serde_json::from_str(&text).unwrap();
             assert_eq!(back.main_file(), RECORDING);
             assert!(matches!(
                 back.source,
-                SourceRecord::Recording { seconds, pictures: 375, recovered: false } if seconds == 12.5
+                SourceRecord::Recording { seconds, pictures: 375, recovered: false, trim: None } if seconds == 12.5
             ));
             // One that a later start kept says so, and one that says nothing but its kind
             // still reads.
@@ -729,10 +737,17 @@ mod tests {
                 seconds: 1.0,
                 pictures: 30,
                 recovered: true,
+                trim: Some((0.1, 0.9)),
             };
-            assert!(serde_json::to_string(&kept)
-                .unwrap()
-                .contains(r#""recovered":true"#));
+            let text = serde_json::to_string(&kept).unwrap();
+            assert!(text.contains(r#""recovered":true"#), "{text}");
+            // A trim is two numbers, and reads back as the same two.
+            assert!(text.contains(r#""trim":[0.1,0.9]"#), "{text}");
+            let back: Record = serde_json::from_str(&text).unwrap();
+            assert!(matches!(
+                back.source,
+                SourceRecord::Recording { trim: Some((from, to)), .. } if from == 0.1 && to == 0.9
+            ));
             let bare: Record = serde_json::from_str(&record(r#"{"kind":"recording"}"#)).unwrap();
             assert!(matches!(
                 bare.source,

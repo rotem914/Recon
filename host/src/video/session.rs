@@ -286,7 +286,21 @@ fn wait_for_the_end() {
     if session.bordered && line.is_none() && !BORDER_SAID.swap(true, Ordering::SeqCst) {
         line = Some(BORDER.to_string());
     }
-    crate::editor::recording_ended(line);
+    let at_stop = matches!(
+        (&finished.document, &finished.ended.why),
+        (Ok(Some(_)), Why::Stopped)
+    );
+    after_end(finished.id, at_stop, line);
+}
+
+/// What follows a recording's end: Recon comes forward, with the line the end has to say;
+/// and at his own Stop, with the recording kept, it goes onto the clipboard by itself (C16).
+/// Recon first, since the copy of a long recording takes a second or more. An end that was
+/// not his Stop copies nothing: his clipboard is not written over by something he did not do.
+pub fn after_end(id: u64, at_stop: bool, line: Option<String>) {
+    if crate::editor::recording_ended(line.clone()) && at_stop {
+        crate::editor::recording_copied_at_stop(id, line);
+    }
 }
 
 /// Whether what the recorder kept becomes a document: not when X was answered with yes.

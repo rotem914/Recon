@@ -23,14 +23,41 @@
   #logo { flex: none; width: 103px; height: 32px; margin-left: 16px; pointer-events: none; }
   /* The bar's empty middle: it holds no text, it keeps the window buttons at the right. */
   #title { flex: 1 1 auto; min-width: 0; }
-  #winbtns { display: flex; flex: 0 0 auto; height: 100%; }
-  #winbtns button { width: 48px; height: 40px; border: none; padding: 0; background: transparent;
+  #winbtns, #winmore { display: flex; flex: 0 0 auto; height: 100%; }
+  #winbtns button, #winmore button { width: 48px; height: 40px; border: none; padding: 0; background: transparent;
                     color: #cfd4da; display: grid; place-items: center; cursor: default; }
-  #winbtns button:hover { background: rgba(255,255,255,.09); color: #f2f2f2; }
+  #winbtns button:hover, #winmore button:hover { background: rgba(255,255,255,.09); color: #f2f2f2; }
   #winbtns #win-close:hover { background: #c42b1c; color: #fff; }
-  #winbtns svg { width: 10px; height: 10px; stroke: currentColor; fill: none; stroke-width: 1; }
+  #winbtns svg, #winmore svg { width: 10px; height: 10px; stroke: currentColor; fill: none; stroke-width: 1; }
   /* The close X alone is 2 px larger than the other window buttons: 12 px, not 10 (Rotem, 2026-09-21). */
   #winbtns #win-close svg { width: 12px; height: 12px; }
+  /* Export (the recording plan's D10 and C28; Rotem, 2026-12-26 and 2026-12-30): at the top
+     right, shown only while a recording is on screen, one of the window's own buttons until he
+     restyles it. It stands in a holder of its own beside the window's four, which stay the
+     four they are. All of this look is provisional: an arrow leaving a tray as its icon, the
+     icon giving way to a turning ring while the upload runs, and its dropdown the tabs' menu's
+     fill, text and corners, 4 px under the button, its item under the pointer in the thumbnail
+     hover border's #323A43. */
+  #winmore #win-export { display: none; }
+  body.filming #winmore #win-export { display: grid; }
+  #win-export .turning { display: none; width: 10px; height: 10px; box-sizing: border-box; border: 1px solid currentColor;
+                         border-top-color: transparent; border-radius: 50%; animation: export-turn 800ms linear infinite; }
+  #win-export.busy svg { display: none; }
+  #win-export.busy .turning { display: block; }
+  @keyframes export-turn { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { #win-export .turning { animation: none; } }
+  #export-menu { position: fixed; display: none; z-index: 6; padding: 4px; border-radius: 10px; background: #21222C; }
+  #export-menu.open { display: block; }
+  #export-menu button { display: block; width: 100%; height: 32px; padding: 0 10px; border: none; border-radius: 6px; text-align: left;
+                        background: transparent; color: #f2f2f2; font: 14px/32px ui-sans-serif, "Segoe UI", system-ui, sans-serif;
+                        cursor: pointer; white-space: nowrap; transition: background-color 144ms ease-out; /* A1 */ }
+  #export-menu button:hover, #export-menu button:focus-visible { background: #323A43; outline: none; }
+  @media (prefers-reduced-motion: reduce) { #export-menu button { transition: none; } }
+  /* Settings' row for Google Drive: shown only where the export is built, its button the
+     shortcut field's look. Provisional like the rest of the modal. */
+  .setting[data-drive] { display: none; }
+  .setting[data-drive].shown { display: grid; }
+  .setting[data-drive] .key:disabled { color: #8b9098; cursor: default; }
   body.fullscreen #bar { display: none; }
   /* Settings (Rotem, 2026-09-18): a button left of minimize, a chevron pointing down, the window buttons'
      own box and icon size, opening a modal with the two global shortcuts. The modal's look
@@ -240,6 +267,18 @@
   .film-line::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 4px; border-radius: 2px; background: #21222C; }
   .film-line > div { position: absolute; left: 0; top: 6px; height: 4px; border-radius: 2px; background: #C3C6CA; width: 0; pointer-events: none; }
   #film-line { flex: 1 1 auto; }
+  /* Trim (the recording plan's 3.9, S5.13; Rotem, 2026-12-31: a frame): the kept part of the
+     line stands in a thin frame in the brand's blue, whose two sides are the handles, and the
+     cut ends of the line go dim. The frame stands around the whole line until it is trimmed.
+     Provisional beyond that word, his to restyle: 2 px above and below, 4 px sides, 4 px
+     corners, the cut ends at four tenths, a side taken on itself and up to 8 px outside it, so
+     that a press inside the frame is always the line's. */
+  #film-line::before { background: linear-gradient(to right, rgba(33,34,44,.4) 0 var(--from, 0%), #21222C var(--from, 0%) var(--to, 100%), rgba(33,34,44,.4) var(--to, 100%) 100%); }
+  #film-trim { position: absolute; top: 0; bottom: 0; left: var(--from, 0%); right: calc(100% - var(--to, 100%)); box-sizing: border-box;
+               border: solid #2D41D7; border-width: 2px 4px; border-radius: 4px; pointer-events: none; }
+  #film-trim i { position: absolute; top: -4px; bottom: -4px; width: 12px; cursor: ew-resize; pointer-events: auto; touch-action: none; }
+  #film-trim i[data-end="from"] { left: -12px; }
+  #film-trim i[data-end="to"] { right: -12px; }
   #film-volume { flex: none; width: 64px; }
   @media (prefers-reduced-motion: reduce) { #film-bar button { transition: none; } }
   /* The trash (S2.7): a chip at the end of the timeline opens it in the same strip, each
@@ -473,6 +512,9 @@
     </div>
    </div>
   </div>
+  <div id="winmore">
+    <button id="win-export" type="button" title="Export" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 10 10"><path d="M5 6.5V.8M2.6 3L5 .6 7.4 3M1 6.5V9h8V6.5"/></svg><span class="turning"></span></button>
+  </div>
   <div id="winbtns">
     <button id="win-settings" type="button" title="Settings"><svg viewBox="0 0 10 10"><path d="M1 3.5l4 4 4-4"/></svg></button>
     <button id="win-min" type="button" title="Minimize"><svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></button>
@@ -512,6 +554,12 @@
       <button class="box" type="button" role="checkbox" aria-checked="true" aria-labelledby="setting-show-name"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button>
       <div class="said"></div>
     </div>
+    <div class="setting" data-drive>
+      <span>Google Drive</span>
+      <button class="key" type="button"></button>
+      <span></span>
+      <div class="said"></div>
+    </div>
   </div>
 </div>
 <div id="stage">
@@ -522,7 +570,7 @@
   <div id="film-bar">
     <button id="film-play" type="button" aria-label="Play"><svg viewBox="0 0 20 20"><path class="play solid" d="M7 4.5v11l9-5.5z"/><path class="pause" d="M7 5v10M13 5v10"/></svg></button>
     <span id="film-at">0:00</span>
-    <div id="film-line" class="film-line" role="slider" aria-label="Position"><div></div></div>
+    <div id="film-line" class="film-line" role="slider" aria-label="Position"><div></div><span id="film-trim"><i data-end="from" role="slider" aria-label="Trim start"></i><i data-end="to" role="slider" aria-label="Trim end"></i></span></div>
     <span id="film-length">0:00</span>
     <button id="film-mute" type="button" aria-label="Mute"><svg viewBox="0 0 20 20"><path class="solid" d="M3 8v4h3l4 3.5v-11L6 8z"/><path class="on" d="M13 7.5a3.5 3.5 0 0 1 0 5M15 5a7 7 0 0 1 0 10"/><path class="off" d="M13.5 8l4 4M17.5 8l-4 4"/></svg></button>
     <div id="film-volume" class="film-line" role="slider" aria-label="Volume"><div></div></div>
@@ -538,6 +586,7 @@
 <div id="image-size"></div>
 <div id="tabbar" role="tablist"><button id="tab-add" type="button" aria-label="New tab" title="New tab"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg></button></div>
 <div id="tab-menu" role="menu"><button type="button" role="menuitem">Delete</button></div>
+<div id="export-menu" role="menu"><button type="button" role="menuitem">Export to Google Drive</button></div>
 <div id="strip"></div>
 <div id="strip-handle" title="Drag to resize the timeline; double-click to reset"></div>
 <div id="report"></div>
@@ -1757,9 +1806,9 @@
     drawImageSize();
     if (model.image.recording) {
       const r = model.image.recording;
-      hud.textContent = `${r.width}x${r.height}  recording  ${lengthText(r.seconds)}${r.recovered ? '  recovered' : ''}` +
+      hud.textContent = `${r.width}x${r.height}  recording  ${lengthText(r.trim ? r.trim[1] - r.trim[0] : r.seconds)}${r.recovered ? '  recovered' : ''}` +
         (model.image.total > 0 ? `  ${model.image.position} of ${model.image.total} in ${model.image.context}` : '') +
-        '\nSpace play  Left/Right 5 s  Up/Down volume  M mute  [ ] one frame  a tool annotates this frame  PgUp/PgDn previous next  Ctrl+Del delete document  Ctrl+Z/Y undo redo' +
+        '\nSpace play  Left/Right 5 s  Up/Down volume  M mute  [ ] one frame  drag the frame\'s sides to trim  a tool annotates this frame  PgUp/PgDn previous next  Ctrl+Del delete document  Ctrl+Z/Y undo redo' +
         (currentNotice ? `\n${currentNotice}` : '');
       return;
     }
@@ -1945,6 +1994,9 @@
         el.classList.toggle('current', !!cell.doc.current);
         el.classList.toggle('picked', isPicked(cell.doc));
         if (cell.tab) el.classList.toggle('checked', cell.tab.done.includes(cell.doc.id));
+        // A recording's label follows its trim (S5.13): the kept part is what it counts.
+        const length = cell.doc.seconds != null ? el.querySelector('.length') : null;
+        if (length && length.textContent !== lengthText(cell.doc.seconds)) length.textContent = lengthText(cell.doc.seconds);
       } else if (cell.kind === 'chip') {
         el.firstChild.textContent = cell.chip.text;
       }
@@ -2811,18 +2863,48 @@
   const filmVolume = document.getElementById('film-volume');
   const filmPlay = document.getElementById('film-play');
   const filmMute = document.getElementById('film-mute');
+  const filmTrim = document.getElementById('film-trim');
   let filmAsk = 0; // each recording shown takes a number, so what belongs to an earlier one is let go
   let filmShown = null; // the picture the player shows now: when it begins, in seconds, by the player
+  let filmGap = 1 / 30; // how long a picture lasts, by the last two the player showed one after the other
+  let filmDrag = null; // a handle of the trim in the hand: which end, and the kept part as the drag has it
   let filmWatching = 0;
   const watchFilm = () => {
     const watching = (filmWatching += 1);
     const shown = (now, picture) => {
       if (watching !== filmWatching) return;
+      const before = filmShown && filmShown.ask === filmAsk ? filmShown.time : null;
+      if (before != null && picture.mediaTime > before && picture.mediaTime - before < 0.5) filmGap = picture.mediaTime - before;
       filmShown = { time: picture.mediaTime, frames: picture.presentedFrames, ask: filmAsk };
+      holdAtTrimEnd();
       drawPlayer();
       film.requestVideoFrameCallback(shown);
     };
     film.requestVideoFrameCallback(shown);
+  };
+  // Trim (the recording plan's 3.9; S5.13): the kept part is two numbers in the recording's
+  // document, each at a picture's own edge, and the player never leaves it. The recording's file
+  // and its address are what they were. How long the whole runs, and where the kept part begins
+  // and ends: the handles' own while one is dragged.
+  const filmWhole = () => (Number.isFinite(film.duration) && film.duration > 0 ? film.duration : (model.image.recording ? model.image.recording.seconds : 0));
+  const filmSpan = () => {
+    const whole = filmWhole();
+    const trim = filmDrag ? filmDrag.span : (model.image.recording && model.image.recording.trim);
+    return trim ? { from: Math.max(0, Math.min(whole, trim[0])), to: Math.max(0, Math.min(whole, trim[1])), whole, trimmed: true }
+      : { from: 0, to: whole, whole, trimmed: false };
+  };
+  // Whether the player stands on the kept part's last picture, or past it: by the picture it
+  // shows, where that is the picture of the place it stands at and not one from before a move.
+  const atTrimEnd = (to) => {
+    const shown = filmShown && filmShown.ask === filmAsk && Math.abs(filmShown.time - film.currentTime) < 0.25 ? filmShown.time : null;
+    return (shown != null && shown + filmGap >= to - 0.002) || film.currentTime >= to - 0.002;
+  };
+  // Playing stops on the last kept picture: the one after it is never shown.
+  const holdAtTrimEnd = () => {
+    const trim = model.image.recording && model.image.recording.trim;
+    if (!trim || filmDrag || film.paused || film.seeking || !atTrimEnd(trim[1])) return;
+    film.pause();
+    if (film.currentTime > trim[1] - 0.001) seekFilm(trim[1]);
   };
   // The moment the picture on screen begins, as the player says it.
   const filmMoment = () => (filmShown && filmShown.ask === filmAsk ? filmShown.time : film.currentTime);
@@ -2839,14 +2921,27 @@
     return { seconds: film.currentTime, own: false };
   };
   const drawPlayer = () => {
-    const length = Number.isFinite(film.duration) && film.duration > 0 ? film.duration : (model.image.recording ? model.image.recording.seconds : 0);
-    const at = Math.min(length, film.currentTime || 0);
+    // The kept part is what the two times count (Rotem, 2026-12-31): how far into it the player
+    // is, and how long it runs. The line is the whole recording, with the frame around the kept part.
+    const span = filmSpan();
+    const length = span.to - span.from;
+    const at = Math.max(0, Math.min(length, (film.currentTime || 0) - span.from));
+    const part = (seconds) => `${span.whole ? (seconds / span.whole) * 100 : 0}%`;
     filmBar.classList.toggle('playing', !film.paused && !film.ended);
     filmBar.classList.toggle('muted', film.muted || film.volume === 0);
     // Where it is, in whole seconds gone by, as a player counts; its length rounded, as its label is.
     if (filmAt.textContent !== lengthText(Math.floor(at))) filmAt.textContent = lengthText(Math.floor(at));
     if (filmLength.textContent !== lengthText(length)) filmLength.textContent = lengthText(length);
-    filmLine.firstElementChild.style.width = `${length ? (at / length) * 100 : 0}%`;
+    filmLine.firstElementChild.style.left = part(span.from);
+    filmLine.firstElementChild.style.width = part(at);
+    filmLine.style.setProperty('--from', part(span.from));
+    filmLine.style.setProperty('--to', span.whole ? part(span.to) : '100%');
+    for (const [side, seconds] of [[filmTrim.firstElementChild, span.from], [filmTrim.lastElementChild, span.to]]) {
+      side.setAttribute('aria-valuemin', '0');
+      side.setAttribute('aria-valuemax', String(Math.round(span.whole)));
+      side.setAttribute('aria-valuenow', String(Math.floor(seconds)));
+      side.setAttribute('aria-valuetext', lengthText(Math.floor(seconds)));
+    }
     filmVolume.firstElementChild.style.width = `${film.muted ? 0 : film.volume * 100}%`;
     // What each control is and where it stands, for whoever hears the page and does not see it.
     const playing = !film.paused && !film.ended;
@@ -2862,6 +2957,7 @@
     filmVolume.setAttribute('aria-valuenow', String(muted ? 0 : Math.round(film.volume * 100)));
   };
   for (const name of ['play', 'pause', 'ended', 'timeupdate', 'seeked', 'durationchange', 'volumechange', 'loadeddata']) film.addEventListener(name, drawPlayer);
+  film.addEventListener('timeupdate', holdAtTrimEnd);
   film.addEventListener('contextmenu', (event) => event.preventDefault());
   // A recording that cannot be read says so, and a move that was on its way is let go.
   film.addEventListener('error', () => {
@@ -2871,8 +2967,12 @@
   });
   const playPause = () => {
     if (!model.image.recording) return;
-    if (film.paused || film.ended) film.play().catch((err) => notice(`NOT PLAYED: ${err}`, 0));
-    else film.pause();
+    if (film.paused || film.ended) {
+      // At the kept part's end, play starts it again from its beginning, as a film that ended does.
+      const span = filmSpan();
+      if (span.trimmed && (film.ended || atTrimEnd(span.to))) film.currentTime = span.from > 0 ? span.from + 0.001 : 0;
+      film.play().catch((err) => notice(`NOT PLAYED: ${err}`, 0));
+    } else film.pause();
   };
   // A place asked for while the player is still on its way to the one before waits its turn,
   // and only the last one asked is gone to: a drag along the line shows what the player can show.
@@ -2880,7 +2980,11 @@
   let filmWanted = null;
   const seekFilm = (seconds) => {
     const length = Number.isFinite(film.duration) ? film.duration : 0;
-    filmWanted = Math.max(0, Math.min(length, seconds));
+    const span = filmSpan();
+    // Inside the kept part, from its first picture to its last: a picture's own time and a
+    // millisecond is what makes a player show it, and a millisecond before its end is still it.
+    filmWanted = span.trimmed ? Math.max(span.from > 0 ? span.from + 0.001 : 0, Math.min(span.to - 0.001, seconds))
+      : Math.max(0, Math.min(length, seconds));
     if (filmSeeking) return;
     filmSeeking = true;
     const to = filmWanted;
@@ -2941,6 +3045,84 @@
     if (Number.isFinite(film.duration)) seekFilm(part * film.duration);
   }, () => { if (filmWasPlaying) film.play().catch(() => {}); });
   dragLine(filmVolume, (part) => setVolume(part));
+  // A trim is kept by the host, which puts each handle at a picture's own edge and answers with
+  // where they stand. One at a time, in the order asked, so Ctrl+Z and Ctrl+Shift+Z pressed
+  // quickly land in their order.
+  let trimChain = Promise.resolve();
+  const sameTrim = (a, b) => (!a && !b) || (!!a && !!b && a[0] === b[0] && a[1] === b[1]);
+  const setTrim = (id, trim) => {
+    const asked = trimChain.then(async () => {
+      const said = await invoke('editor_recording_trim', { id, from: trim ? trim[0] : null, to: trim ? trim[1] : null });
+      const now = said.trim || null;
+      if (model.image.recording && model.image.document_id === id) {
+        model.image.recording.trim = now;
+        // The player stands inside the kept part.
+        if (now && Number.isFinite(film.duration) && (film.currentTime < now[0] || film.currentTime >= now[1])) { film.pause(); seekFilm(film.currentTime); }
+        drawPlayer();
+        drawHud();
+      }
+      refreshStrip().catch(() => {});
+      return now;
+    });
+    trimChain = asked.catch((err) => { notice(`NOT TRIMMED: ${err}`, 0); });
+    return asked;
+  };
+  // One trim is one act (CLAUDE.md rule 23): Ctrl+Z puts both numbers back, Ctrl+Shift+Z applies
+  // them again, whichever document is on screen by then.
+  const trimRecording = async (id, wanted, was) => {
+    const now = await setTrim(id, wanted);
+    if (!sameTrim(was, now)) recordAct(() => { setTrim(id, was).catch(() => {}); }, () => { setTrim(id, now).catch(() => {}); });
+    return now;
+  };
+  // A side of the frame in the hand: the kept part follows it, never shorter than a tenth of a
+  // second, and the picture it stands on shows, so the cut is made by eye. Let go, it is kept.
+  for (const handle of filmTrim.children) {
+    handle.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || !model.image.recording || filmDrag) return;
+      const whole = filmWhole();
+      if (!whole) return;
+      event.preventDefault();
+      event.stopPropagation();
+      try { handle.setPointerCapture(event.pointerId); } catch { /* a pointer Windows does not know, as a check's is */ }
+      const end = handle.dataset.end;
+      const id = model.image.document_id;
+      const was = model.image.recording.trim;
+      const { from, to } = filmSpan();
+      const drag = (filmDrag = { end, span: [from, to] });
+      const least = Math.min(0.1, whole);
+      film.pause();
+      // A press alone shows the picture the side stands on.
+      seekFilm(end === 'from' ? from : to);
+      const move = (e) => {
+        const r = filmLine.getBoundingClientRect();
+        const at = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width))) * whole;
+        if (end === 'from') drag.span[0] = Math.max(0, Math.min(at, drag.span[1] - least));
+        else drag.span[1] = Math.min(whole, Math.max(at, drag.span[0] + least));
+        seekFilm(end === 'from' ? drag.span[0] : drag.span[1]);
+        drawPlayer();
+      };
+      const up = () => {
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', up);
+        handle.removeEventListener('pointercancel', up);
+        if (filmDrag !== drag) return;
+        filmDrag = null;
+        if (!model.image.recording || model.image.document_id !== id) return;
+        // Where the hand left it, until the host says where the pictures' edges put it.
+        model.image.recording.trim = drag.span;
+        drawPlayer();
+        // A trim the host could not keep is not shown as one.
+        trimRecording(id, drag.span, was).catch(() => {
+          if (!model.image.recording || model.image.document_id !== id) return;
+          model.image.recording.trim = was;
+          drawPlayer();
+        });
+      };
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', up);
+      handle.addEventListener('pointercancel', up);
+    });
+  }
   // The keys while a recording is shown (C15, as written; Rotem, 2026-12-30). True when taken.
   const filmKey = (event) => {
     if (!model.image.recording || event.ctrlKey || event.altKey || event.metaKey) return false;
@@ -2975,6 +3157,7 @@
     filmShown = null;
     filmWanted = null;
     filmSeeking = false;
+    filmDrag = null;
     document.body.classList.remove('filming');
     if (film.hasAttribute('src')) {
       film.pause();
@@ -2995,7 +3178,7 @@
     // recording has none to save.
     model.image = { width: 0, height: 0, source: 'recording', kind: 'recording', document_id: info.document_id, managed: false,
       position: info.position, total: info.total, context: info.context,
-      recording: { width: info.width, height: info.height, seconds: info.seconds, recovered: !!info.recovered } };
+      recording: { width: info.width, height: info.height, seconds: info.seconds, recovered: !!info.recovered, trim: info.trim || null } };
     model.save = { state: 'saved', error: '', dirty: false };
     canvas.style.display = 'none';
     mat.style.display = 'none';
@@ -3014,6 +3197,10 @@
     film.muted = sound.muted;
     if (!info.address) { notice('NOT PLAYED: the recording has no address', 0); return; }
     film.src = info.address;
+    // A trimmed recording waits on its first kept picture.
+    if (info.trim && info.trim[0] > 0) {
+      film.addEventListener('loadedmetadata', () => { if (ask === filmAsk) film.currentTime = info.trim[0] + 0.001; }, { once: true });
+    }
     watchFilm();
     drawPlayer();
   };
@@ -3107,7 +3294,27 @@
     }
     pointerSwitch.setAttribute('aria-checked', String(!settingsState.keys || settingsState.keys.pointer !== false));
     showBox.setAttribute('aria-checked', String(!settingsState.keys || settingsState.keys.show_after_capture !== false));
+    // Google Drive (the recording plan's 3.14): Sign out while a sign-in is kept, and nothing
+    // to press when none is. The row is not there where the export is not built.
+    const drive = settingsState.drive;
+    driveRow.classList.toggle('shown', !!drive);
+    driveButton.textContent = drive && drive.signed_in ? 'Sign out' : 'Not signed in';
+    driveButton.disabled = !drive || !drive.signed_in;
   };
+  const driveRow = settingsPanel.querySelector('.setting[data-drive]');
+  const driveButton = driveRow.querySelector('.key');
+  driveButton.addEventListener('click', async () => {
+    const said = driveRow.querySelector('.said');
+    try {
+      await invoke('editor_drive_sign_out');
+      said.textContent = '';
+    } catch (err) {
+      said.textContent = String(err);
+    }
+    said.classList.toggle('shown', !!said.textContent);
+    settingsState.drive = await invoke('editor_drive_state').catch(() => null);
+    drawSettings();
+  });
   // The switch for the mouse pointer in a capture (Rotem, 2026-09-21): on until switched off,
   // kept by the host in the settings file, and in force from the next capture.
   const pointerRow = settingsPanel.querySelector('.setting[data-switch="pointer"]');
@@ -3186,6 +3393,7 @@
     // takes the keyboard, as a click outside the bubble would.
     if (model.editing) commitEditing();
     settingsState.keys = await invoke('editor_settings').catch(() => null);
+    settingsState.drive = await invoke('editor_drive_state').catch(() => null);
     settingsState.open = true;
     document.body.classList.add('settings');
     drawSettings();
@@ -3814,11 +4022,13 @@
       event.preventDefault();
       return;
     }
-    // Over a recording, copying it as a file, Copy and Return and Save As are S5.12's (C15).
-    // Until then the three keys are taken and do nothing, as Rogers' is: a recording has no
-    // composed picture to copy or save.
+    // Over a recording the three keys are the recording's (C15; S5.12): Ctrl+C copies it as a
+    // file, Ctrl+Enter copies it and returns, Ctrl+S is Save As. A recording has no composed
+    // picture, so the picture's own three never run here.
     if (model.image.recording && event.ctrlKey && !event.shiftKey && !event.altKey
         && (event.key === 'Enter' || event.code === 'KeyS' || event.code === 'KeyC')) {
+      if (event.code === 'KeyS') saveRecordingAs().catch((err) => console.error('save as', err));
+      else copyRecording(event.key === 'Enter').catch((err) => console.error('copy', err && err.stack ? err.stack : String(err)));
       event.preventDefault();
       return;
     }
@@ -4434,6 +4644,114 @@
     return true;
   };
 
+  // A recording goes out as a file (the recording plan's 3.9; S5.12). The page names the
+  // document and never a path: the host writes a readable copy and puts that on the clipboard.
+  // A long recording takes seconds to copy, so the line says it is on its way; one copy at a
+  // time. Copy and Return then hides the editor, unless he moved on meanwhile.
+  let copyingRecording = false;
+  const copyRecording = async (andReturn) => {
+    if (!model.image.recording || copyingRecording) return { copied: false, hidden: false, reason: 'busy' };
+    copyingRecording = true;
+    const id = model.image.document_id;
+    notice('copying the recording', 0);
+    let copied;
+    try {
+      copied = await invoke('editor_recording_copy', { id });
+    } catch (err) {
+      notice(`NOT COPIED: ${err}`, 0);
+      return { copied: false, hidden: false, reason: String(err) };
+    } finally {
+      copyingRecording = false;
+    }
+    const line = `copied ${copied.name}, ${copied.size}`;
+    if (!andReturn) { notice(line, 3000); return { ...copied, copied: true, hidden: false }; }
+    if (model.image.document_id !== id) {
+      notice(`${line}; the editor stays, since you moved on`, 2500);
+      return { ...copied, copied: true, hidden: false, reason: 'moved on' };
+    }
+    notice(line, 3000);
+    film.pause();
+    const returned = await invoke('editor_hide');
+    return { ...copied, copied: true, hidden: true, returned };
+  };
+  const saveRecordingAs = async () => {
+    if (!model.image.recording || saveAsOpen) return false;
+    saveAsOpen = true;
+    try {
+      await invoke('editor_recording_save_as', { id: model.image.document_id });
+      notice('Save As is open', 0);
+    } catch (err) {
+      saveAsOpen = false;
+      notice(`NOT SAVED: ${err}`, 0);
+      throw err;
+    }
+    return true;
+  };
+
+  // Export to Google Drive (the recording plan's 3.14, D10; S5.16). The button opens a dropdown
+  // with one item; a press on it starts the upload in the host, and the button shows loading
+  // until the host says it ended. The page names the document, never a path and never a token:
+  // the host uploads, and the page's content policy is not touched.
+  const exportButton = document.getElementById('win-export');
+  const exportMenu = document.getElementById('export-menu');
+  let exporting = false;
+  const drawExport = () => {
+    exportButton.classList.toggle('busy', exporting);
+    exportButton.title = exporting ? 'Exporting to Google Drive' : 'Export';
+  };
+  const exportMenuOpen = () => exportMenu.classList.contains('open');
+  const closeExportMenu = () => {
+    exportMenu.classList.remove('open');
+    exportButton.setAttribute('aria-expanded', 'false');
+  };
+  exportButton.addEventListener('click', (event) => {
+    event.currentTarget.blur();
+    if (exportMenuOpen()) { closeExportMenu(); return; }
+    // While an upload runs the button only shows it: one export at a time.
+    if (exporting || !model.image.recording) return;
+    const at = exportButton.getBoundingClientRect();
+    exportMenu.style.top = `${at.bottom + 4}px`;
+    exportMenu.style.right = `${window.innerWidth - at.right}px`;
+    exportMenu.classList.add('open');
+    exportButton.setAttribute('aria-expanded', 'true');
+  });
+  const exportRecording = async () => {
+    if (!model.image.recording || exporting) return false;
+    exporting = true;
+    drawExport();
+    notice('exporting to Google Drive', 0);
+    try {
+      await invoke('editor_recording_export', { id: model.image.document_id });
+    } catch (err) {
+      exporting = false;
+      drawExport();
+      notice(`NOT EXPORTED: ${err}`, 0);
+      return false;
+    }
+    return true;
+  };
+  exportMenu.firstElementChild.addEventListener('click', () => { closeExportMenu(); exportRecording(); });
+  // A press anywhere else closes the dropdown, and so does Escape, which goes no further.
+  window.addEventListener('pointerdown', (event) => {
+    if (exportMenuOpen() && !exportMenu.contains(event.target) && !exportButton.contains(event.target)) closeExportMenu();
+  }, true);
+  window.addEventListener('keydown', (event) => {
+    if (!exportMenuOpen() || event.key !== 'Escape') return;
+    closeExportMenu();
+    event.stopImmediatePropagation();
+    event.preventDefault();
+  }, true);
+  // What the host says of an export: each step in the line, and loading until its end. An end
+  // that is good news goes after a while, as every good line does; a failure stays.
+  const exportSaid = (state) => {
+    const ended = state.state === 'done' || state.state === 'failed';
+    exporting = !ended;
+    drawExport();
+    if (ended) notice(state.line, state.state === 'failed' ? 0 : 8000);
+    else if (state.line) notice(state.line, 0);
+    else if (state.state === 'uploading' && state.total) notice(`uploading to Google Drive, ${Math.floor((state.sent / state.total) * 100)}%`, 0);
+  };
+
   // ---------------------------------------------------------------- the notes Lasso leaves
   //
   // Rotem, 2026-12-26: in a client's meeting he holds a key in his other program, Lasso, clicks
@@ -4812,6 +5130,11 @@
     handles,
     snapshot,
     copyAndReturn,
+    copyRecording,
+    exportRecording,
+    filmSpan,
+    filmGap: () => filmGap,
+    trimSettled: () => trimChain,
     fitMargin,
     heightOf,
     placeCallout,
@@ -4910,6 +5233,15 @@
     // A recording that ended by itself, was not kept, or could not start says why (S5.11), in a
     // line that stays until the next one.
     await window.__TAURI__.event.listen('recording-said', (event) => notice(event.payload, 0));
+    // At his own Stop the recording was copied by itself (C16): said for a moment, as a copy is;
+    // a copy that failed, or one that comes with a line that stays, stays.
+    await window.__TAURI__.event.listen('export-state', (event) => exportSaid(event.payload));
+    // An upload that a start carries on shows as loading from the first moment.
+    invoke('editor_drive_state').then((drive) => { exporting = !!drive.busy; drawExport(); }).catch(() => {});
+    await window.__TAURI__.event.listen('recording-copied', (event) => notice(event.payload.line, event.payload.stays ? 0 : 3000));
+    // A trimmed recording leaves as its exact cut (S5.13), written fresh, which takes a moment:
+    // the line says how far it is, and the copy, the save or the export says the rest.
+    await window.__TAURI__.event.listen('recording-cutting', (event) => { if (event.payload.part < 100) notice(`trimming the recording, ${event.payload.part}%`, 0); });
     await window.__TAURI__.event.listen('lasso-notes', () => { takeNotes(); });
     await window.__TAURI__.event.listen('dialogs-open', (event) => { dialogsOpen = event.payload; touched = performance.now(); });
     await window.__TAURI__.event.listen('open-failed', takeOpenFailure);

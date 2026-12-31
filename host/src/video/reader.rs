@@ -133,6 +133,43 @@ impl<'m> Reader<'m> {
         all().map_err(|err| format!("the sound read back: {err}"))
     }
 
+    /// How many samples a second the sound has, and how many sides: as Windows hands it back.
+    pub fn sound_shape(&self) -> Result<(u32, u32), String> {
+        unsafe {
+            self.reader.GetCurrentMediaType(SOUND).and_then(|kind| {
+                Ok((
+                    kind.GetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND)?,
+                    kind.GetUINT32(&MF_MT_AUDIO_NUM_CHANNELS)?,
+                ))
+            })
+        }
+        .map_err(|err| format!("the sound's kind asked: {err}"))
+    }
+
+    /// The next piece of the sound, every side of it, and when its first sample is, in
+    /// ten-millionths of a second; `None` after the last.
+    pub fn sound_piece(&self) -> Result<Option<(i64, Vec<i16>)>, String> {
+        let piece = || -> windows::core::Result<Option<(i64, Vec<i16>)>> {
+            let Some((time, sample)) = self.next(SOUND)? else {
+                return Ok(None);
+            };
+            unsafe {
+                let buffer = sample.ConvertToContiguousBuffer()?;
+                let (mut bytes, mut length) = (std::ptr::null_mut(), 0);
+                buffer.Lock(&mut bytes, None, Some(&mut length))?;
+                let pcm = std::slice::from_raw_parts(bytes, length as usize)
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .map(|pair| i16::from_le_bytes(*pair))
+                    .collect();
+                buffer.Unlock()?;
+                Ok(Some((time, pcm)))
+            }
+        };
+        piece().map_err(|err| format!("a piece of sound read back: {err}"))
+    }
+
     fn next(&self, stream: u32) -> windows::core::Result<Option<(i64, IMFSample)>> {
         loop {
             let (mut flags, mut time, mut sample) = (0, 0, None);

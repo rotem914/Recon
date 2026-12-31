@@ -166,129 +166,11 @@ task touches. A line in _italics_ means part of that entry no longer holds.
 - 2026-12-30 · A recording plays in the editor under Recon's own bar, the content policy has its one line, and a tool picked over it makes the picture on screen a document, by Rotem's answer to C31.
 - 2026-12-30 · Ctrl in the capture overlay records the area, and counts only once it was let go after the shortcut and pressed again; its copy with Recon left down is out of every build. Supersedes the entry of 2026-09-22 on a capture taken with Ctrl held.
 - 2026-12-30 · A recording's outline and bar are the host's own windows, asked once to be kept out of screen copies; the two sound switches are on the bar and thrown while it runs, by Rotem's answer to C9; X asks on the bar itself and pauses meanwhile.
+- 2026-12-30 · A copied recording is a file on the clipboard, a plain copy in an outbox under a name a person can read; the outbox is swept by reading the clipboard itself. The clipboard's contract gains its third kind of publish.
+- 2026-12-30 · The export to Google Drive speaks through Windows' own HTTP to Google's two hosts and no other, keeps its sign-in in a file Windows encrypts for the user, makes the file under its id before a byte is sent, and follows no redirect. The first network call Recon makes.
+- 2026-12-31 · A trim is two numbers in a recording's document and never a cut of its file. What leaves by Copy, Save As and the export is the exact cut, decoded and written fresh the way a recording goes, on a thread of its own.
 
 ---
-
-## 2026-10-14 · A scrolling capture calls a page lost only once it rests out of reach; a page drawn between whole pixels is on its way, never placed and never lost
-
-### Context
-Rotem reported on 2026-10-14 that one notch of the wheel made the bar say "Too fast. Scroll
-back up a little" at once. Recorded on his Chrome at the session's pace, on a Facebook post
-dialog: every notch is drawn over about six frames in which the page sits between whole
-pixels, each row a blend of two, and no row of those frames is a row of the last placed
-frame; the stitcher matches rows exactly, so it called every one of them lost, and a steady
-scroll keeps the page moving past the 350 ms the bar waits. The frame the page rests on
-matched exactly. The same browser's main page scroll landed on whole pixels and joined live.
-The self test's stand-in scrolls in whole rows and never showed it.
-
-### Options
-1. Match rows with a tolerance, and place the blended frames.
-2. Track the blended frames approximately, to know how far the page went, and place only
-   exact ones.
-3. Keep exact matching, call a frame that cannot be placed while the page still moves "on
-   its way", and wait for the frame it rests on.
-
-### Decision
-Option 3, by the assistant, inside Rotem's report. A blended frame placed into the picture
-is a blurred strip in a screenshot, so option 1 trades the warning for a worse picture.
-Option 2 adds a second matcher only to say "too fast" sooner. The page is at rest when a
-frame is the frame before it again, by the same 97% the stitcher already uses for an
-unchanged frame, so a caret or a fading scrollbar does not keep it moving. The bar's wait
-starts again with every frame on its way, and only a placed or unchanged frame counts as
-the page being back.
-
-### Consequences
-A slow scroll joins at every pause, however the browser draws the way there. A long flick
-that never pauses joins nothing until the page rests, and is told "Too fast" only when it
-rests further than a frame from the last placed one, a frame later than before. A video or
-an animation wider than two strips keeps every frame different, so the bar now says nothing
-there where it said "Too fast" while nobody scrolled (the 2026-09-22 entry's consequence);
-nothing joins there either way. Revisit if a page is found that never rests between the
-notches of a slow scroll.
-
-## 2026-10-15 · The Recon Rotem runs lives in `app/`, outside the build folder, with the release before it kept in `app/previous/`
-
-### Context
-Every release was copied over `host/target/release/recon-host.exe`, inside cargo's build
-folder, and Windows' Run value, the image types' "Open with" and Rotem's taskbar pin pointed
-into that folder. On 2026-10-15 the investigation of `host\` offered for deletion found that
-the assistant had then twice called `host\target\` safe to delete: it held the Recon Rotem
-runs every day, and the only copy of the release, since each release overwrote the last.
-Rotem approved moving it.
-
-### Options
-1. Keep it in the build folder and say so wherever the folder is described.
-2. A folder of its own inside the project, `app/`, out of git, the release before it kept.
-3. A folder outside the project, such as the user's programs folder.
-
-### Decision
-Option 2, Rotem's approval of the assistant's proposal. Option 1 leaves the next cleanup of
-the build folder one sentence away from removing his Recon. Option 3 is outside the project,
-where nothing the assistant writes may go (`CLAUDE.md` rule 12). The product keeps nothing
-beside its own executable: its settings, store, trash and logs are under the user's folders,
-and only check builds write beside themselves, so the move changes no data.
-
-### Consequences
-`host/target/` is a build cache again, which a clean rebuilds whole. A bad release goes back
-by one copy, `app/previous/recon-host.exe`. Windows' Run value and "Open with" are written
-from the executable that writes them, and the tick reads only whether a Run value exists,
-whatever path it holds; so they move only in this order: every Recon quit, then
-`app\recon-host.exe` started (a copy started while another Recon runs hands itself to that
-one and exits, and a tick made there writes the OLD path again), then Start with Windows
-unticked and ticked again, then `app\recon-host.exe --register-types`, then the taskbar pin
-and any other shortcut made anew. `reg query` of the Run value and of
-`HKCU\Software\Classes\Recon.Image\shell\open\command` proves it. Running a check build's
-`--register-types` points "Open with" at that build, as had already happened before this
-move (it pointed at `host/target/debug/`). A Go backup now carries the two executables,
-about 30 MB. Revisit if Recon gets an installer of its own, or if one copy back proves too
-few.
-
-## 2026-10-15 · A show refused the foreground asks again for a second and a half, never takes it by force
-
-### Context
-The first open of the day, from the Start menu while the Recon started by Windows sits in the
-tray, showed the editor behind the other windows with its taskbar button flashing (Rotem,
-2026-10-15). Measured with a probe copy of the host: the launching Recon does hand its right
-to the foreground over (the 2026-10-10 fix), and the Recon in the tray shows its window at
-once, while the Start menu, or Search, is still the window in front; Windows refuses the
-foreground to a desktop window then, whatever right the process holds, and Tauri's focus
-call asks once, with its ALT-key trick, and gives up. The menu closes by itself a moment
-later, and nothing asked again. A Store app in front, Settings, does not refuse.
-
-### Options
-1. After a show that was refused, ask for the foreground again on a timer, every 100 ms for
-   up to 1.5 s, while the window is visible and not in front; a refused ask changes nothing.
-2. Take the foreground by force: attach the window's thread to the input of the one in front
-   (`AttachThreadInput`) and set the foreground through it, which the rule does not stop.
-3. Create the hidden window unfocused (`focused(false)`), so the web view's focus at build
-   time does not activate the hidden window; tried first, then measured not to matter: the
-   hand-off comes up fine with the old window, Chrome in front.
-4. Have the launching Recon, which holds the right, wait for the window and bring it forward
-   itself, instead of handing the right over.
-
-### Decision
-Option 1, the assistant's, Rotem's to veto. The rule Windows applies is the one that stops a
-background program stealing the window a person is typing in, and option 2 defeats it for
-every show, the tray click and the capture included; it also fails against the Start menu
-itself, a process its thread cannot attach to. Option 1 takes nothing a person did not ask
-for: the ask succeeds only with the right the launch handed over, and that right is gone the
-moment the person clicks or types elsewhere, so the window never comes forward over work that
-moved on. Option 4 leaves the launching Recon alive for a second with a window to find by
-title. Option 3 is reverted, and offered to Rotem apart: a Recon started by Windows takes the
-foreground invisibly at logon through that focus, which is a defect of its own.
-
-### Consequences
-`editor::show` ends in `bring_forward_again`: nothing when the window is in front already,
-otherwise a thread that asks on the window's own thread up to fifteen times and logs the
-count, or that the window is still behind and who is in front. Every caller of `show` gets
-it: the tray, the Open shortcut, the second launch, a capture, the page's own bring-up. A
-process with no right to the foreground, such as a check build started from a shell, makes
-fifteen refused asks and nothing else. Not measured here: that the handed-over right outlives
-the Start menu's own closing, which the probe could not close without a keystroke that would
-take the right away; Rotem's first open from the Start menu after the release is the proof.
-Revisit if that proof fails, which would mean the shell revokes the right as the menu closes,
-and option 4 or the shell's own activation becomes the route; or if a second and a half shows
-as a window arriving late.
 
 ## 2026-10-19 · The everyday copy re-points Start with Windows to itself at every start, told by its folder's name, `app`
 
@@ -1308,3 +1190,168 @@ not in `project-os/Design.md` until Rotem's `Go rule`. Nothing here is an act of
 recording with both switches off now has two idle threads and ends 40 ms later than it
 did. Worth revisiting: the second icon for the tray (C37), and the bar's place if he
 wants it kept.
+
+## 2026-12-30 · A copied recording is a file on the clipboard, a plain copy in an outbox, swept by reading the clipboard itself
+
+### Context
+S5.12 gets a recording out of Recon. The clipboard has carried two things until now, a
+picture in three formats and one line of text, each published whole in one transaction,
+and the product never read the clipboard. A recording cannot go up as bytes: programs
+take a video from the clipboard as a file, and a file on the clipboard is only its path.
+
+### Options
+- **The store's own file on the clipboard.** No copy and no wait. The path shows the
+  store to whatever is pasted into, every pasted file is called `recording.mp4`, and a cut
+  and paste would move the recording out of the store.
+- **A hard link in an outbox.** No bytes copied. A link is the same file to Windows'
+  sharing rules, so an uploader holding it open could block deleting the document.
+- **A plain copy in an outbox.** A second copy on the disk until it is swept; a gigabyte
+  takes a second and a half here.
+- **Sweeping by counting clipboard changes.** The count dies with the process and the
+  clipboard's content does not.
+- **Sweeping by reading the clipboard.** The product reads the clipboard for the first
+  time, for names only.
+
+### Decision
+- **A third kind of publish,** `clipboard::publish_file`: the path as Explorer writes it,
+  the hint that a paste copies, and, by default, Windows' three documented marks that
+  keep it out of the clipboard's history and the synced clipboard (C19, the plan's
+  recommendation until Rotem answers). Built before the clipboard is touched, in the same
+  single transaction as the other two.
+- **The path is a plain copy in `outbox\` beside the documents,** created new, flushed,
+  under `Recon`, the day and the minute the recording was made (C18, likewise). A name
+  that is there gets a number. A path of 260 characters or more is refused.
+- **The sweep reads the clipboard itself:** at every copy and every start, a copy the
+  clipboard names stays and any other older than ten minutes goes. A clipboard that
+  cannot be opened is not one that names nothing, and sweeps nothing.
+- **Save As is the picture's,** with MP4 its one type: a new file only, never over a name
+  that exists.
+- **The page names the document and never a path.**
+- **At his own Stop the recording is copied by itself** (C16, Rotem's `At Stop` of
+  2026-12-30), by the host, after Recon has come forward, since the copy of a long
+  recording takes a second or more. Only his own Stop: an end by itself, a recording
+  thrown away, and one a start kept leave the clipboard as it was. The host does it and
+  not the page, which is told of every finished recording alike and cannot tell a Stop.
+- **One thread of the program at the clipboard at a time,** by a gate around every
+  opening of it. Windows lets a second thread of one program open a clipboard the first
+  holds with no window of its own; one's emptying then frees what the other reads, and
+  the program ends with its memory corrupted. Found when a copy met a read.
+
+### Consequences
+The outbox is a new place Recon writes; only Recon's own files are ever there, so rule 11
+is untouched, and it counts toward the disk figure. Copying and saving are no acts of
+undo, as a picture's are not. A recording deleted for good leaves its copies to the
+sweep. All of it is in the checks build until Rotem moves recording into the product.
+Every Stop now writes a copy into the outbox, which the sweep takes ten minutes after
+the clipboard names something else. Worth revisiting: the ten minutes, if an uploader is
+found reading longer.
+
+## 2026-12-30 · The export to Google Drive: Windows' own HTTP to two hosts, a sign-in kept by Windows, the id first, and nothing followed
+
+### Context
+S5.16 is the first time Recon speaks to the network: one recording, at one press, into the
+user's own Drive, with a link on the clipboard (D7, D10). The plan's 3.14 left three picks
+to this step, the network code, where the sign-in is kept, and how Windows' notification
+is shown, and two calls to Rotem: who can open the link (C24), and the button's look (C38).
+
+### Options
+- **The network.** `reqwest`, in the tree already through Tauri, given a TLS library; or
+  Windows' own HTTP through the `windows` crate, which adds one feature and no crate.
+- **The sign-in for later.** Windows' Credential Manager, a line among the user's saved
+  passwords; or a file Windows encrypts for the user, beside the documents.
+- **The link before the end.** Add the link's permission when the upload ends; or make
+  the file empty under its id first, add the permission, copy the link, then send.
+- **The notification.** Tauri's plugin, a new crate; or Windows' own call, with Recon's
+  name registered for it.
+
+### Decision
+- **Windows' own HTTP,** in one file, `host/src/video/net.rs`. It refuses every host but
+  `oauth2.googleapis.com` and `www.googleapis.com` before a socket is opened, and its log
+  names the host and the answer's number and nothing else, since a token is in the rest.
+  Size was not measured against `reqwest`: the choice adds no crate at all.
+- **Nothing is followed.** Windows took Drive's 308, its word for "go on", for a move to
+  another address and failed on it; with following switched off a token can also never be
+  carried to an address Recon was not given.
+- **The sign-in is Google's flow for a desktop program:** the system's browser, the answer
+  back on `127.0.0.1`, PKCE and a state checked, one permission, `drive.file`. The page
+  the browser lands on is fixed words and echoes nothing it was sent.
+- **What Google hands out for later is kept by Windows for this user** (`secret.rs`), in
+  `drive.token` beside the documents; an upload's address is kept the same way, since
+  whoever holds it can send bytes into that file for a week. Neither is in the settings
+  file or in a log.
+- **The id first:** the file is made empty under an id Drive hands out, opened to anyone
+  with the link (C24, Rotem), the link copied, and then the bytes sent in pieces of two
+  megabytes, read from the recording a piece at a time with the file never held open.
+- **An upload that was left carries on;** one that cannot is let go, and its part taken
+  out of Drive, so no half-made file stays behind an open link.
+- **The registration is the user's own** (C25): its id and key are written into the
+  settings file by a command, never by hand and never into the repository.
+- **Windows' notification by Windows' own call,** under a name written once into the
+  user's own part of the registry, taken away with Recon's other entries there.
+- **Export is a window button of Recon's own, provisional** (C38, Rotem), in a holder of
+  its own beside the window's four, shown only while a recording is on screen (C28).
+
+### Consequences
+Nothing of this has met Google: every proof is against a stand-in on this machine that
+answers as Google's pages say Google does. The first real export is Rotem's, with his own
+registration. A recording larger than 1920 by 1080 is said, once in a run, to play
+smaller in Drive. An export is no act of undo. The checks show no notification and write
+nothing into the registry. All of it is in the checks build until recording moves into
+the product. Worth revisiting: the Credential Manager, if a second secret ever joins; a
+measure of what `reqwest` would add, if Windows' HTTP is found wanting on a network that
+needs more; and the stand-in's answers, the day Google's real ones differ.
+
+## 2026-12-31 · A trim is two numbers in the recording's document, and what leaves is the exact cut, written fresh the way a recording goes
+
+### Context
+S5.13, at Rotem's word to carry on to the next step. The plan's 3.9 had settled the shape:
+the stored recording is never cut, the trim is two numbers, and Copy and Save As always
+write the exact cut. It left the making of that cut, where its files stand while it is
+made, and two calls of Rotem's: the handles' look (C39) and which length a trimmed
+recording shows (C40).
+
+### Options
+- **What the two numbers are.** Pictures' numbers; or seconds, each put at a picture's own
+  edge by the host.
+- **How the cut is fed to the encoder.** Decoded on the card and handed on as the card's
+  own pictures; decoded in memory and handed to the card's encoder from memory; or turned
+  to colours and back through the converter a recording goes through.
+- **The file's layout.** Windows' ordinary MP4, its index at the end; or the way a
+  recording goes, a working file in fragments and Recon's own kept file of it.
+- **Where a cut stands while it is written.** Beside the name it will have, in whatever
+  folder that is; or always in the outbox.
+- **Which thread.** The one that reads recordings back; or one of its own.
+
+### Decision
+- **Seconds, at pictures' own edges,** in the record's `trim`, absent until there is one:
+  the page works in seconds and the list needs no index to say the kept length, and the
+  same two numbers always read back as the same pictures. One picture is kept at the least,
+  and both sides at the ends is no trim.
+- **Decoded in memory, encoded on the card from memory.** The card's encoder takes a
+  picture from memory as it is (`--video-trim` proves it), so nothing is turned to colours
+  and back and no rounding is added. Windows' own encoder writes the cut where the card's
+  will not.
+- **The way a recording goes:** the same writer and settings, a working file and Recon's
+  own kept file of it, so a cut is laid out as every other recording is, one index at its
+  front and both tracks from zero.
+- **Each kept picture at the tick it stood at,** counted from the first, and the sound of
+  exactly that stretch, sample for sample: a recording that lost pictures to a crash stays
+  in step with its sound.
+- **Always in the outbox,** under a name of the process's own that the sweep leaves, and
+  given its readable name once it is whole. Save As copies it from there, so no working
+  file stands in a folder of the user's; a cut on its way to Drive stays until it is sent.
+- **A thread of its own for cuts:** one takes 14 seconds for a minute of recording at
+  3840x1080, and a recording that ends meanwhile must not wait behind it.
+- **The handles are a frame** in the brand's blue around the kept part (C39, Rotem), and
+  **the kept length is what is shown** (C40, Rotem). The player never leaves the kept part.
+- **One drag of a side is one act of undo** (rule 23).
+
+### Consequences
+A copy, a save and an export of a trimmed recording each wait on a fresh encode, and each
+makes its own: nothing is kept between them. A recording cannot be deleted while it is
+being cut. The whole recording that went onto the clipboard at Stop is still there after a
+trim until he copies again, which is C41, open. The trim has no keys. The frame stands
+around the whole line of every recording, trimmed or not. All of it is in the checks
+build. Worth revisiting: decoding on the card, if a cut's seconds come to matter; one cut
+kept for a copy, a save and an export that follow each other; and a cut that can be
+stopped once it has begun.

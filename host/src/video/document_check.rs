@@ -266,6 +266,7 @@ fn whole(folder: &Path, tally: &mut Tally) -> Result<(), String> {
             seconds,
             pictures,
             recovered,
+            ..
         } => Some((seconds, pictures, recovered)),
         _ => None,
     };
@@ -428,6 +429,7 @@ fn whole(folder: &Path, tally: &mut Tally) -> Result<(), String> {
             seconds,
             pictures,
             recovered,
+            ..
         } => Some((seconds, pictures, recovered)),
         _ => None,
     };
