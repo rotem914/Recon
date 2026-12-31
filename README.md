@@ -44,6 +44,12 @@ Everything here was built and measured on one computer, with Windows 11 and an N
 - While anything records the screen, the pointer can feel slightly heavier. That is Windows.
 - Recon ships no video encoder. Windows and the graphics card's driver do that work. FFmpeg is left out on purpose: it would bring the question of H.264's patents with it, and add 81 MB or more, about five times what Recon weighs.
 
+### Pasting it somewhere
+
+- Places limit what is pasted into them: GitHub 10 MB, a mail in Gmail 25 MB. The size is said at every copy.
+- Copy under 25 MB, in the Export menu, writes the recording again, coarser. At best it comes to about half the weight of a window's recording and a quarter of a whole screen's, so it holds some six busy minutes of a window and under three of a whole screen. A longer one is refused, with the smallest it can be made: trim it, or export it to Drive.
+- Making the smaller copy takes a while, up to half a minute for each minute of a whole screen, and cannot be stopped once begun.
+
 ### What leaves the computer
 
 - Recon itself uses the network for one thing: Export to Google Drive. When you press it, that one recording goes to your own Drive, after you sign in at Google the first time.

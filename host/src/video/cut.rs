@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 
 use super::kept::Working;
 use super::media::Media;
-use super::path::{Card, Container, Encoder, Shape, Writer, STEPS};
+use super::path::{Card, Container, Encoder, Shape, Steps, Writer, STEPS};
 use super::path::{CHANNELS, RATE};
 use super::reader::Reader;
 use super::still::Index;
@@ -135,6 +135,22 @@ pub fn write(
     into: &Path,
     tell: &dyn Fn(u32, u32),
 ) -> Result<Written, String> {
+    write_with(media, from, index, first, last, into, STEPS, tell)
+}
+
+/// The same, its pictures drawn by the steps given: a recording's own, or coarser ones for a
+/// copy that has to fit a size (the smaller copy, S5.14).
+#[allow(clippy::too_many_arguments)]
+pub fn write_with(
+    media: &Media,
+    from: &Path,
+    index: &Index,
+    first: usize,
+    last: usize,
+    into: &Path,
+    steps: Steps,
+    tell: &dyn Fn(u32, u32),
+) -> Result<Written, String> {
     if first > last || last >= index.len() {
         return Err(format!(
             "pictures {first} to {last} of a recording that has {}",
@@ -148,7 +164,9 @@ pub fn write(
     let (part, whole) = beside(into);
     let shape = Shape::of(index.width, index.height);
     let by = Encoder::of(shape);
-    let mut made = cut(media, from, index, first, last, &part, &whole, by, tell);
+    let mut made = cut(
+        media, from, index, first, last, &part, &whole, steps, by, tell,
+    );
     let _ = std::fs::remove_file(&part);
     // Where the card's encoder would not write it, Windows' own does: what leaves must not
     // depend on a card that is busy or refuses a size.
@@ -165,6 +183,7 @@ pub fn write(
             last,
             &part,
             &whole,
+            steps,
             Encoder::Software,
             tell,
         );
@@ -204,6 +223,7 @@ fn cut(
     last: usize,
     part: &Path,
     whole: &Path,
+    steps: Steps,
     by: Encoder,
     tell: &dyn Fn(u32, u32),
 ) -> Result<(u32, String), String> {
@@ -228,7 +248,7 @@ fn cut(
         part,
         shape,
         Container::Direct { fragment: None },
-        STEPS,
+        steps,
         by,
     )?;
     // Windows' own encoder gives itself no name.

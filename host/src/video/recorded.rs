@@ -587,6 +587,57 @@ pub fn write_out(
     Ok(written.bytes)
 }
 
+/// A smaller copy of a recording as it leaves, its kept part where it is trimmed, written
+/// so that it is `limit` bytes at the most (S5.14; `smaller.rs`). Every file it writes is
+/// made by `scratch`, and only the copy is left. `tell` hears how far it is, in hundredths.
+pub fn write_smaller(
+    recorded: &Recorded,
+    limit: u64,
+    scratch: impl Fn() -> Result<PathBuf, String> + Send + 'static,
+    tell: impl Fn(u32) + Send + 'static,
+) -> Result<super::smaller::Fitted, super::smaller::No> {
+    use super::smaller::{self, No};
+    let id = recorded.id;
+    let (file, index) = index_of(id).map_err(No::Failed)?;
+    let (first, last) = match recorded.trim {
+        Some((from, to)) => index.kept(from, to),
+        None => (0, index.len() - 1),
+    };
+    let bytes = std::fs::metadata(&file)
+        .map_err(|err| No::Failed(format!("{}: {err}", file.display())))?
+        .len();
+    let rest = smaller::rest(bytes, &index, first, last);
+    let said = std::sync::atomic::AtomicU32::new(u32::MAX);
+    let fitted = CUTS
+        .run(move |media| {
+            smaller::fit(
+                media,
+                &file,
+                &index,
+                first,
+                last,
+                rest,
+                limit,
+                &scratch,
+                &|part| {
+                    if said.swap(part, std::sync::atomic::Ordering::Relaxed) != part {
+                        tell(part);
+                    }
+                },
+            )
+        })
+        .map_err(No::Failed)
+        .and_then(|fitted| fitted);
+    crate::log(&match &fitted {
+        Ok(fitted) => format!(
+            "recording {id} made smaller: pictures {first} to {last} in {} bytes for a limit of {limit}, at steps {}, in {} passes",
+            fitted.bytes, fitted.steps, fitted.passes
+        ),
+        Err(no) => format!("recording {id} NOT made smaller for a limit of {limit}: {no}"),
+    });
+    fitted
+}
+
 /// For the checks: what a file of made pictures holds, read back: how many pictures, how
 /// long it runs, and the numbers its first and its last picture say.
 #[cfg(feature = "stage0-checks")]
@@ -607,9 +658,10 @@ pub fn numbers(file: &Path) -> Result<(usize, f64, Option<u32>, Option<u32>), St
 
 /// For the checks: a recording of made pictures, so many seconds long, written through the
 /// way a recording goes and kept as a document, the screen not recorded. `recovered` keeps
-/// it as a later start keeps one that was left unfinished, and announces it so.
+/// it as a later start keeps one that was left unfinished, and announces it so. `noisy`
+/// gives every picture a band of noise, so that the recording has weight to lose.
 #[cfg(feature = "stage0-checks")]
-pub fn made(recovered: bool, seconds: u32) -> Result<Recorded, String> {
+pub fn made(recovered: bool, seconds: u32, noisy: bool) -> Result<Recorded, String> {
     let id = crate::editor::issue_document_id();
     let dir = store::folder(id)?;
     std::fs::create_dir_all(&dir)
@@ -619,6 +671,7 @@ pub fn made(recovered: bool, seconds: u32) -> Result<Recorded, String> {
         let mut tally = super::judge::Tally::default();
         let mut wanted = super::check::Wanted::plain(folder.join(KEPT), (480, 270));
         wanted.seconds = seconds.max(1);
+        wanted.noisy = noisy;
         super::check::write(&wanted, &mut tally)?;
         adopt(media, id, &folder, recovered)
     })

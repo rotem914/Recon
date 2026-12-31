@@ -7,7 +7,8 @@
 // The checks build is asked for one thing, a film of made pictures; nothing of the screen is
 // recorded and nothing is heard. Two folders are left in the store as a Recon that died leaves
 // them, one with its recording whole and one with its working file torn, and the product does
-// the rest; a picture is there too, brought by a note of Lasso's. What it cannot reach is the release with Ctrl counting: a desktop nobody sees has
+// the rest, the smaller copy from the Export menu among it; a picture is there too, brought
+// by a note of Lasso's. What it cannot reach is the release with Ctrl counting: a desktop nobody sees has
 // no screen to take. The scratch folder is emptied first. One line a check; 1 when any failed.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -155,6 +156,16 @@ try {
   const waiting = existsSync(outbox) ? readdirSync(outbox) : [];
   check('Ctrl+C puts one file with a readable name in the outbox, lighter than the whole', !!copied && waiting.length === 1 && /^Recon \d{4}-\d\d-\d\d \d\d\.\d\d\.mp4$/.test(waiting[0]) && statSync(join(outbox, waiting[0])).size < statSync(film).size, waiting.join(', '));
   check('and it is on the clipboard', running.said().includes('copied as a file') && running.said().includes('on the clipboard'));
+  console.log('A smaller copy, from the Export menu');
+  await press('#win-export');
+  await until(() => ask('document.getElementById("export-menu").classList.contains("open")'), 3000);
+  await press('#export-menu [data-smaller]');
+  const under = await says('it was under 25 MB as it is', 30000);
+  const both2 = existsSync(outbox) ? readdirSync(outbox) : [];
+  check('Copy under 25 MB, pressed in the menu, copies the kept part as it is, since it is under the size, as a second file', !!under && both2.length === 2 && both2.some((n) => / \(2\)\.mp4$/.test(n))
+    && (await ask('!document.getElementById("export-menu").classList.contains("open")')), both2.join(', '));
+
+  console.log('Undo, and the recording\'s own file');
   await key('z', 'KeyZ', 90, CTRL);
   await ask('reconEditor.trimSettled().then(() => true)');
   check('Ctrl+Z takes the trim back', !!(await until(() => record(whole).source.trim === undefined, 5000)));
@@ -190,7 +201,7 @@ try {
   const again = await until(async () => { const lines = await listed(); return lines.length === 3 ? lines : null; });
   const kept = (again || []).find((l) => l.id === whole);
   check('the recording, the picture made of it and the other are there, the trim with it', !!kept && Math.abs(kept.seconds - 6) < 0.15 && again.filter((l) => l.seconds == null).length === 2, JSON.stringify((again || []).map((l) => [l.id, l.seconds])));
-  check('the copy the clipboard may still name was left in the outbox', existsSync(outbox) && readdirSync(outbox).length === 1, existsSync(outbox) ? readdirSync(outbox).join(', ') : 'no outbox');
+  check('the two copies, one of which the clipboard may still name, were left in the outbox', existsSync(outbox) && readdirSync(outbox).length === 2, existsSync(outbox) ? readdirSync(outbox).join(', ') : 'no outbox');
 } finally {
   if (running) await running.stop();
 }

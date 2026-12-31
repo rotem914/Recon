@@ -170,39 +170,9 @@ task touches. A line in _italics_ means part of that entry no longer holds.
 - 2026-12-30 · The export to Google Drive speaks through Windows' own HTTP to Google's two hosts and no other, keeps its sign-in in a file Windows encrypts for the user, makes the file under its id before a byte is sent, and follows no redirect. The first network call Recon makes.
 - 2026-12-31 · A trim is two numbers in a recording's document and never a cut of its file. What leaves by Copy, Save As and the export is the exact cut, decoded and written fresh the way a recording goes, on a thread of its own.
 - 2026-12-31 · Recording is in every build, the Drive export with it, its button showing before Google is connected; only the checks' commands, plants and stand-ins stay behind their feature.
+- 2026-12-31 · A smaller copy is drawn with coarser steps and never by a rate, never coarser than a floor looked at by eye, and found in two passes at the most; one that does not fit at the floor is refused, by Rotem's answer.
 
 ---
-
-## 2026-10-20 · The kit's reply rules take the numbers after Recon's own, 20 on; their numbers are mapped at every update
-
-### Context
-The kit's reply rules, `project-os/Conversations.md`, number 1 to 19 at kit commit `748f930`,
-and a second file, `Conversations-2.md`, carries 20 to 25. Recon's copy already carries two
-rules of its own after the kit's 18: "The plan travels with its change" and "The next step
-names its model", numbered 18 and 19, both Rotem's; `CLAUDE.md` rule 13, `Workflow.md` step 16
-and `Mistakes.md` point at that 19 by number. The kit's new rule 19, the wrap-up box, lands on
-the same number.
-
-### Options
-1. Recon's two rules move to the end, after the kit's, and every reference to them follows.
-2. The kit's rules take the numbers after Recon's: its 19 becomes 20, its second file 21 to 26,
-   and every cross-reference inside the kit's text follows, at each update.
-3. The kit's numbers stay, and Recon's model rule takes a letter, 19b.
-
-### Decision
-Option 2, proposed in the update report and taken with Rotem's GO on 2026-10-20. The merge
-law of `Go update kit` keeps this project's own wording and numbers on every clash, and a rule
-Rotem set is his; the kit's text is what bends. The unfinished run of 2026-10-16 had made the
-same call.
-
-### Consequences
-Every kit update that adds a reply rule, or cites one by number, is mapped by hand: the kit's
-N is Recon's N+1 from 19 on, in the headings, in "rules 21 on" in `CLAUDE.md`, and in every
-"(rule N)" the kit's text carries; the compare tool shows these as clashes and never copies
-them. The kit's mods plugin reads the wrap-up rule by its words, not its number, so the
-renumber costs it nothing (`mods/hooks/Reply-check.ts` at `748f930`). Recon's two rules
-numbered 18 stay as they are; nothing points at the second by number. Revisit if the kit ever
-numbers its rules in a way that cannot be mapped, or if Rotem renumbers his own two.
 
 ## 2026-10-26 · The second instance raises the editor window itself, with the right the click gave it, and the hand-off message is Recon's own
 
@@ -1357,3 +1327,53 @@ own store is skipped and left alone by a release from before it, so going back a
 loses none. `cargo build` with no feature is now the recording Recon: a probe that starts it
 by mistake runs on the user's library, as before. Worth revisiting: the log the product
 keeps holds nothing of a recording, so one that fails there leaves only the line on screen.
+
+## 2026-12-31 · A smaller copy is drawn with coarser steps, never past a floor looked at by eye, and found in two passes at the most
+
+### Context
+Rotem picked the smaller copy as the next task (S5.14's first): a recording made light
+enough for a place with a size limit. His three answers: it is asked for in the Export menu,
+the one size is 25 MB, and a recording that cannot fit and stay readable is refused, with
+the smallest it can be made, never made smaller and blurrier.
+
+### Options
+- **What makes it lighter.** Asking the encoder for a rate, which names the size ahead; or
+  coarser steps, the way a recording is already drawn; or a smaller picture, which his third
+  answer rules out.
+- **How the copy that fits is found.** One pass at steps guessed from the recording's
+  weight; passes until one fits; or the floor first and then one finer.
+- **Where the floor lies,** and how "the smallest" is said for a recording far too long.
+
+### Decision
+By the assistant, inside his three answers, each on a measurement of 2026-12-31 over five
+recordings of real pages.
+- **Steps.** Asked for a rate, the card's encoder gave the same file for 700 and 500 kbit/s
+  and the same again for 300 and 150, up to four fifths over what it was told; and at one
+  weight its worst pictures were 5 dB further from the recording's than the steps'. Steps
+  come out the same on every run and lighter with every step.
+- **The floor is 28 for the key frames and 38 between,** where a recording has 15 and 26.
+  Looked at, a window of 1920x1080 and a whole screen of 4096x1040, each a real page
+  scrolled: text of twelve pixels reads while the page moves and when it rests. Six steps
+  coarser between, it is ragged while it moves. At the floor a window came to half its
+  weight and a whole screen to a quarter.
+- **Two passes at the most.** The floor first: it says whether the recording fits at all,
+  to the byte, and its copy is kept if nothing finer fits. Every step takes about the same
+  share off, so what the floor came to says which finer steps should fit, and a second pass
+  writes those; over the size, the floor's copy goes out. Guessed from the weight alone, a
+  first pass missed too often to be the only one.
+- **Far too long is said before anything is written:** a recording whose pictures would have
+  to come under 15 hundredths of their weight, where the lightest of the five came to 22,
+  is refused at once, with the two sizes its smallest lies between.
+- **25 MB is 25 million bytes,** the smaller of the two things the words are taken to mean.
+
+### Consequences
+A copy is at best about half as heavy as a window's recording and a quarter of a whole
+screen's, so 25 MB holds some six busy minutes of a window and under three of a whole
+screen; the recordings Rotem makes, half an hour and more, are refused, and trimming or the
+export to Drive is their way out. A pass takes 8 seconds for a minute of a window and 16
+for a whole screen, and there are two. It cannot be stopped once begun, as a cut cannot.
+The floor is one person's eye on two recordings, Rotem's still owed. While an upload runs
+the Export menu does not open, so no smaller copy then. Worth revisiting: more sizes, which
+are one constant and one menu line each; a lighter sound, 96 kbit/s being 0.7 MB of every
+minute; and a recording made before 2026-12-27, whose key frames stand closer, which comes
+out lighter than the rule expects and so a little coarser than it had to be.

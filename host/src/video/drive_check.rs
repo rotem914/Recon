@@ -597,7 +597,7 @@ fn whole(folder: &Path, tally: &mut Tally) -> Result<(), String> {
     crate::config::set_path(settings.clone());
     crate::editor::load_store();
     crate::editor::wait_store_loaded();
-    let small = recorded::made(false, 3)?;
+    let small = recorded::made(false, 3, false)?;
     // A second file of many pieces: a megabyte and a half of bytes that are each their place.
     let big_file = data.join("many pieces.mp4");
     let big_bytes: Vec<u8> = (0..(5 * UNIT + 77_777) as usize)

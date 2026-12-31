@@ -52,6 +52,9 @@ pub mod secret;
 pub mod serve;
 pub mod session;
 mod shrink;
+pub mod smaller;
+#[cfg(feature = "stage0-checks")]
+pub mod smaller_check;
 pub mod sound;
 #[cfg(feature = "stage0-checks")]
 pub mod sound_check;

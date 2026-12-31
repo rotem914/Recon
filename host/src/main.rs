@@ -631,6 +631,34 @@ fn main() {
         if let Some(folder) = arg_value("--video-drive") {
             std::process::exit(video::drive_check::run(std::path::Path::new(&folder)));
         }
+        if let Some(file) = arg_value("--video-smaller-try") {
+            let numbers = |flag: &str| -> Vec<u32> {
+                arg_value(flag)
+                    .map(|text| text.split(',').filter_map(|n| n.parse().ok()).collect())
+                    .unwrap_or_default()
+            };
+            let at = numbers("--at");
+            let steps: Vec<video::path::Steps> = arg_value("--steps")
+                .map(|text| text.split(',').filter_map(|s| s.parse().ok()).collect())
+                .unwrap_or_default();
+            let look: Vec<usize> = numbers("--look").iter().map(|&n| n as usize).collect();
+            std::process::exit(video::smaller_check::try_steps(
+                std::path::Path::new(&file),
+                std::path::Path::new(&arg_value("--into").unwrap_or_default()),
+                &steps,
+                &look,
+                (
+                    at.first().copied().unwrap_or(0),
+                    at.get(1).copied().unwrap_or(0),
+                ),
+            ));
+        }
+        if let Some(folder) = arg_value("--video-smaller") {
+            std::process::exit(video::smaller_check::run(
+                std::path::Path::new(&folder),
+                std::env::args().any(|a| a == "--broken"),
+            ));
+        }
         if let Some(folder) = arg_value("--video-trim") {
             let timed = arg_value("--size").and_then(|size| {
                 Some((

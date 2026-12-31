@@ -3004,3 +3004,34 @@ copy and the pin lights. "Open with" is not covered: it stays `--register-types`
 Rotem from `app\`. Supersedes, in the 2026-10-15 entry, the clause "then Start with Windows
 unticked and ticked again". Revisit if the everyday copy ever lives in a folder of another
 name, an installer's for one; the test is then that installer's to carry.
+
+## 2026-10-20 · The kit's reply rules take the numbers after Recon's own, 20 on; their numbers are mapped at every update
+
+### Context
+The kit's reply rules, `project-os/Conversations.md`, number 1 to 19 at kit commit `748f930`,
+and a second file, `Conversations-2.md`, carries 20 to 25. Recon's copy already carries two
+rules of its own after the kit's 18: "The plan travels with its change" and "The next step
+names its model", numbered 18 and 19, both Rotem's; `CLAUDE.md` rule 13, `Workflow.md` step 16
+and `Mistakes.md` point at that 19 by number. The kit's new rule 19, the wrap-up box, lands on
+the same number.
+
+### Options
+1. Recon's two rules move to the end, after the kit's, and every reference to them follows.
+2. The kit's rules take the numbers after Recon's: its 19 becomes 20, its second file 21 to 26,
+   and every cross-reference inside the kit's text follows, at each update.
+3. The kit's numbers stay, and Recon's model rule takes a letter, 19b.
+
+### Decision
+Option 2, proposed in the update report and taken with Rotem's GO on 2026-10-20. The merge
+law of `Go update kit` keeps this project's own wording and numbers on every clash, and a rule
+Rotem set is his; the kit's text is what bends. The unfinished run of 2026-10-16 had made the
+same call.
+
+### Consequences
+Every kit update that adds a reply rule, or cites one by number, is mapped by hand: the kit's
+N is Recon's N+1 from 19 on, in the headings, in "rules 21 on" in `CLAUDE.md`, and in every
+"(rule N)" the kit's text carries; the compare tool shows these as clashes and never copies
+them. The kit's mods plugin reads the wrap-up rule by its words, not its number, so the
+renumber costs it nothing (`mods/hooks/Reply-check.ts` at `748f930`). Recon's two rules
+numbered 18 stay as they are; nothing points at the second by number. Revisit if the kit ever
+numbers its rules in a way that cannot be mapped, or if Rotem renumbers his own two.

@@ -2,7 +2,8 @@
 
 Plan, version 3, 2026-12-26. Asked for by Rotem on 2026-09-20; version 2 was of 2026-09-21.
 **Since 2026-12-31 recording is in every build of Recon,** at Rotem's word to go on to the
-next task; it reaches the Recon he runs with the release that follows his next `Go commit`.
+next task; the release of `fb3f0be` is the first that has it. The same day the first of
+S5.14's items was built at his word: a smaller copy, under 25 MB, from the Export menu.
 All six of its gates, S5.1 to S5.6, are built and closed, and their checks stay in the
 checks build. The recorder (S5.7) and its sound (S5.8) are built and not ticked, the
 recording as a document (S5.9) and its player (S5.10) are built and ticked, and choosing and
@@ -198,6 +199,8 @@ worst it is recovered at the next start.
 
 1. A smaller copy for places with a size limit. It is first because the limits bite early:
    GitHub's free plan stops at 10 MB, which is one busy minute or three still ones.
+   **Built on 2026-12-31, for one size, 25 MB** (S5.14, C43 to C45). It holds some six busy
+   minutes of a window and under three of a whole screen; a longer recording is refused.
 2. Choosing a microphone other than Windows' default. Until then a wrong microphone means
    Cancel, changing Windows' default, and starting again.
 3. The key frames copied as stills for Claude.
@@ -328,6 +331,9 @@ named over it.
 | C28 | **Where Export shows.** Answered by Rotem on 2026-12-26: only while a video is on screen. He does not share pictures through Drive, and for now Recon is built around his own needs. For a picture the button is not there. | Decided. |
 | C38 | **The Export button's look.** Answered by Rotem on 2026-12-30: built from Recon's own parts for now, a window button like Settings and beside it, with a plain dropdown; he restyles it later. The other was to wait for his spec before drawing it. | Decided: Recon's own button, provisional. |
 | C42 | **The Export button before Google is connected.** Asked on 2026-12-31, when recording went into his everyday Recon: nothing can be sent until he makes the registration (C25). Answered by Rotem the same day, the other way from the recommendation: he sees the button already, and a press says that Recon is not registered with Google yet. The other was no button until the day it is connected. | Decided: the button, already. |
+| C43 | **Where the smaller copy is asked for.** Answered by Rotem on 2026-12-31: in the Export menu, a line under Export to Google Drive. The other was a key, Ctrl+Shift+C, with the size picked once in Settings. | Decided: the Export menu. |
+| C44 | **Which sizes.** Answered by Rotem on 2026-12-31: one, 25 MB, the limit of a mail in Gmail. Offered beside it and not taken: 10 MB (GitHub), 100 MB (Teams), 5 MB (Notion's free plan). | Decided: 25 MB alone. |
+| C45 | **A recording too long to fit the size and stay readable.** Answered by Rotem on 2026-12-31: Recon says so. Nothing is copied, and a line says the smallest the recording can be made. The other was a picture made smaller and blurrier until the file fits. | Decided: it is refused, with the smallest it can be made. |
 
 **Wanted with C9 to C15, before the interface, S5.11**
 
@@ -2780,6 +2786,54 @@ never shipped and never linked.
       keystrokes, separate tracks; following a window; the window-exclusion list; the wider
       pool and tone map for HDR; trim, S5.13 (C27); and
       whichever of Part 8's ideas he picks. Model: named when one is taken up.
+      **A smaller copy, built on 2026-12-31, in every build.** At Rotem's `Smaller copy`;
+      his three answers of that day are C43, C44 and C45.
+      **What he sees.** Over a recording, the Export menu has a second line, Copy under
+      25 MB. A recording that is under that as it stands goes onto the clipboard whole, and
+      the line says so. A heavier one is written again, coarser, while the line counts its
+      hundredths, and goes onto the clipboard under the name a copy has, with the words
+      "made smaller to fit 25 MB". One that cannot fit and stay readable is not copied: the
+      line says the smallest it can be made, and stays. A trimmed recording's smaller copy
+      is its kept part.
+      **How** (`host/src/video/smaller.rs`). The exact cut's way, with coarser steps; the
+      picture's size, its thirty a second and the sound are the recording's. Never coarser
+      than a floor, 28 for the key frames and 38 between, looked at on a window and on a
+      whole screen, each a real page scrolled: text of twelve pixels reads while it moves
+      and when it rests. One pass at the floor says whether it fits at all and to the byte
+      how small it can be made; what it came to says which finer steps should fit, and a
+      second pass writes those. Over the size, or failed, the floor's copy goes out. A
+      recording far too long is refused before anything is written, with the two sizes its
+      smallest lies between. 25 MB is 25 million bytes. A rate asked of the card's encoder
+      was tried first and set aside (`project-os/Decisions.md`, 2026-12-31).
+      **Measured,** on five recordings of real pages: at the floor a window of 1920x1080
+      comes to 49 and 51 hundredths of its weight, a whole screen of 4096x1040 to 22 and 24,
+      a small counting window to 37. A pass takes 8 seconds for a minute of the window and
+      16 for the whole screen. So 25 MB holds some six busy minutes of a window and under
+      three of a whole screen.
+      **Undo** (rule 23): a copy is an output, as Copy is, and no act of undo.
+      **The proofs.** `--video-smaller`, nothing recorded and nothing shown, 35 lines and
+      none failing: a recording of made pictures with noise, at 1920x1080 by the card's
+      encoder and at 320x200 by Windows' own, is written as it was where there is room;
+      asked to fit half way between its weight and the floor's it comes to 92 and 93
+      hundredths of the size in two passes, finer than the floor, every picture in it in
+      its order, the size, the length and the sound the recording's, one ordinary file and
+      nothing else left; asked for exactly what the floor comes to, it is the floor's copy
+      to the byte; for one byte less it is refused with that figure and no file; for a
+      tenth of its pictures it is refused with nothing written; trimmed, the copy holds
+      the kept pictures and no other; and two seconds that weigh 37.5 MB come to 23 MB for
+      the product's own 25. With `--broken`, a copy at the recording's own steps whatever
+      the size, 13 lines fail as they must. `--editor-check --only-recordings`, seven new
+      lines on a desktop nobody sees: the menu's second line, drawn as the first; a
+      recording under the size copied whole; one made to fit three quarters of its weight,
+      every picture in it; nothing left in the outbox; trimmed and made to fit; refused at
+      a twentieth, the clipboard as it was; the size 25 MB again.
+      `host/checks/recording-product.mjs`, one new line, on the product build: the menu's
+      line pressed by a real mouse copies the kept part of a trimmed recording. Three unit
+      tests of the rule and one of a stretch's weight.
+      **Still owed.** His eye on a smaller copy of a recording of his own, and the copy
+      pasted into a mail. A recording of his own over 25 MB: the checks' heavy ones are made
+      pictures. The floor is the assistant's eye on two recordings. A fitting cannot be
+      stopped once begun.
 - [ ] **S5.15 The README's known limits,** written from 3.2, 3.3, 3.5 and 3.10, **and a week
       of real recordings,** the friction written to `project-os/History.md` and anything
       deferred to the Backlog at his word. Model: Opus 5, it records.
@@ -2912,9 +2966,10 @@ a designer who records walkthroughs and gives feedback, against what it costs.
    after the selection, so the file never opens on a still second with the pointer racing
    out of the corner. It would answer C12 with no switch. Risk: a recording he believes is
    running and is not, so the bar must say it is waiting. Cost: small.
-10. **Fit a size.** "Copy under 10 MB" and "under 25 MB": the export picks the quality that
-    lands under GitHub's or Gmail's limit (3.9). Already first in Part 1's list of what
-    waits; named here because daily use will ask for it first.
+10. **Fit a size.** Taken into the feature on 2026-12-31, for 25 MB (S5.14). "Copy under
+    10 MB" and "under 25 MB": the export picks the quality that lands under GitHub's or
+    Gmail's limit (3.9). Already first in Part 1's list of what waits; named here because
+    daily use will ask for it first.
 
 **Tempting, and wrong for now.** A webcam bubble, automatic zoom on clicks, backgrounds and
 padding: that is a video editor, which Part 1 rules out. A laser pointer, or ink that fades:

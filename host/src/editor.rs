@@ -1744,6 +1744,8 @@ pub struct RecordingCopied {
     pub name: String,
     pub bytes: u64,
     pub size: String,
+    /// It was made coarser than the recording to fit a size (the smaller copy, S5.14).
+    pub fitted: bool,
 }
 
 /// What a trim came to, as the page hears it: the kept part in seconds, each end at a
@@ -1781,6 +1783,16 @@ fn tell_of_cut(id: u64, part: u32) {
     }
 }
 
+/// The same for a smaller copy, which the page says in its own words.
+fn tell_of_smaller(id: u64, part: u32) {
+    if let Ok(app) = app() {
+        let _ = app.emit(
+            "recording-cutting",
+            serde_json::json!({ "id": id, "part": part, "smaller": true }),
+        );
+    }
+}
+
 /// Copy, over a recording (the recording plan's 3.9; S5.12): a readable copy of its file
 /// goes into the outbox and that copy's path onto the clipboard, as a file, with the hint
 /// that a paste copies. The page names the document and never a path. A copy the clipboard
@@ -1796,9 +1808,22 @@ fn copy_recording(id: u64) -> Result<RecordingCopied, String> {
     let recording = recorded::get(id).ok_or("that recording is not among the documents")?;
     let started = Instant::now();
     let (path, bytes) = outbox::stage(&recording, move |part| tell_of_cut(id, part))?;
+    publish_copy(id, &path, bytes, false, started)
+}
+
+/// A copy that stands in the outbox goes onto the clipboard, as a file. One the clipboard
+/// refuses is taken back out.
+fn publish_copy(
+    id: u64,
+    path: &std::path::Path,
+    bytes: u64,
+    fitted: bool,
+    started: Instant,
+) -> Result<RecordingCopied, String> {
+    use crate::video::outbox;
     let staged_ms = started.elapsed().as_millis();
-    if let Err(err) = crate::clipboard::publish_file(&path, outbox::IN_HISTORY) {
-        let _ = std::fs::remove_file(&path);
+    if let Err(err) = crate::clipboard::publish_file(path, outbox::IN_HISTORY) {
+        let _ = std::fs::remove_file(path);
         return Err(err);
     }
     let name = path
@@ -1806,14 +1831,32 @@ fn copy_recording(id: u64) -> Result<RecordingCopied, String> {
         .map(|name| name.to_string_lossy().to_string())
         .unwrap_or_default();
     crate::log(&format!(
-        "recording {id} copied as a file: {name}, {bytes} bytes, written in {staged_ms} ms, on the clipboard {} ms from the ask",
+        "recording {id} copied as a file: {name}, {bytes} bytes{}, written in {staged_ms} ms, on the clipboard {} ms from the ask",
+        if fitted { ", made smaller" } else { "" },
         started.elapsed().as_millis()
     ));
     Ok(RecordingCopied {
         name,
         bytes,
         size: outbox::size_text(bytes),
+        fitted,
     })
+}
+
+/// The smaller copy (the recording plan's S5.14; Rotem, 2026-12-31), from the Export menu:
+/// the recording on the clipboard as a file of 25 MB at the most. One that is under that as
+/// it stands goes as it is; one that cannot be made to fit and stay readable is refused,
+/// with the smallest it can be made.
+#[tauri::command(async)]
+pub fn editor_recording_copy_smaller(id: u64) -> Result<RecordingCopied, String> {
+    use crate::video::{outbox, recorded, smaller};
+    let recording = recorded::get(id).ok_or("that recording is not among the documents")?;
+    let started = Instant::now();
+    let (path, bytes, fitted) = outbox::stage_smaller(&recording, smaller::limit(), move |part| {
+        tell_of_smaller(id, part)
+    })
+    .map_err(|no| no.to_string())?;
+    publish_copy(id, &path, bytes, fitted, started)
 }
 
 /// What an export to Google Drive is doing, as the page hears it (the recording plan's
@@ -2972,6 +3015,7 @@ pub fn with_editor(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         checks::editor_check_recording_save,
         checks::editor_check_outbox,
         checks::editor_check_film,
+        checks::editor_check_smaller_limit,
         checks::editor_check_drive,
         editor_recording_frame,
         editor_recording_step,
@@ -2979,6 +3023,7 @@ pub fn with_editor(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         editor_player_sound_set,
         editor_recording_trim,
         editor_recording_copy,
+        editor_recording_copy_smaller,
         editor_recording_save_as,
         editor_recording_export,
         editor_drive_state,
@@ -3099,6 +3144,7 @@ pub fn with_editor(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         editor_player_sound_set,
         editor_recording_trim,
         editor_recording_copy,
+        editor_recording_copy_smaller,
         editor_recording_save_as,
         editor_recording_export,
         editor_drive_state,
@@ -5746,8 +5792,36 @@ mod checks {
     /// recording goes, kept as a document and announced as a finished one is, or, with
     /// `recovered`, as one a start kept. The screen is not recorded. Its number.
     #[tauri::command(async)]
-    pub fn editor_check_recording(recovered: bool, seconds: Option<u32>) -> Result<u64, String> {
-        crate::video::recorded::made(recovered, seconds.unwrap_or(3)).map(|recorded| recorded.id)
+    pub fn editor_check_recording(
+        recovered: bool,
+        seconds: Option<u32>,
+        noisy: Option<bool>,
+    ) -> Result<u64, String> {
+        crate::video::recorded::made(recovered, seconds.unwrap_or(3), noisy.unwrap_or(false))
+            .map(|recorded| recorded.id)
+    }
+
+    /// The size a smaller copy has to fit (S5.14), for the checks, whose recordings weigh a
+    /// few megabytes: so many hundredths of a recording's own file; with nothing given,
+    /// the product's 25 MB again. The size in force.
+    #[tauri::command]
+    pub fn editor_check_smaller_limit(
+        id: Option<u64>,
+        hundredths: Option<u64>,
+    ) -> Result<u64, String> {
+        use crate::video::{recorded, smaller};
+        let limit = match (id, hundredths) {
+            (Some(id), Some(hundredths)) => {
+                let recording = recorded::get(id).ok_or("that recording is not here")?;
+                let bytes = std::fs::metadata(&recording.file)
+                    .map_err(|err| err.to_string())?
+                    .len();
+                Some(bytes * hundredths / 100)
+            }
+            _ => None,
+        };
+        smaller::set_limit(limit);
+        Ok(smaller::limit())
     }
 
     /// A new recording is being made, as the page is told of one: for the check that a

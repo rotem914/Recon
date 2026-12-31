@@ -167,6 +167,49 @@ pub fn stage(
     Ok((path, bytes))
 }
 
+/// A copy of a recording in the outbox that is `limit` bytes at the most (the smaller copy,
+/// S5.14): the recording itself where it is under that as it stands, and otherwise written
+/// again, coarser, as `smaller.rs` says. The path, its bytes, and whether it was made
+/// coarser than the recording.
+pub fn stage_smaller(
+    recorded: &Recorded,
+    limit: u64,
+    tell: impl Fn(u32) + Send + 'static,
+) -> Result<(PathBuf, u64, bool), super::smaller::No> {
+    use super::smaller::No;
+    let whole = std::fs::metadata(&recorded.file).map_or(u64::MAX, |file| file.len());
+    if recorded.trim.is_none() && whole <= limit {
+        return stage(recorded, tell)
+            .map(|(path, bytes)| (path, bytes, false))
+            .map_err(No::Failed);
+    }
+    let folder = folder().map_err(No::Failed)?;
+    std::fs::create_dir_all(&folder)
+        .map_err(|err| No::Failed(format!("{} could not be created: {err}", folder.display())))?;
+    if let Some(named) = named() {
+        sweep(&folder, &named, SystemTime::now());
+    }
+    // Said before the writing, which takes a while: a path too long to paste, as `stage` has it.
+    let name = name_of(recorded);
+    let path = crate::export::available(&folder, &name);
+    if std::os::windows::ffi::OsStrExt::encode_wide(path.as_os_str()).count() + 10 >= 260 {
+        return Err(No::Failed(format!(
+            "{} is too long a path to paste",
+            path.display()
+        )));
+    }
+    let fitted = super::recorded::write_smaller(recorded, limit, scratch, tell)?;
+    let path = crate::export::available(&folder, &name);
+    if let Err(err) = std::fs::rename(&fitted.file, &path) {
+        let _ = std::fs::remove_file(&fitted.file);
+        return Err(No::Failed(format!(
+            "{} could not be named: {err}",
+            path.display()
+        )));
+    }
+    Ok((path, fitted.bytes, fitted.steps != super::path::STEPS))
+}
+
 /// How many paths this process has made for a cut on its way somewhere else.
 static SCRATCHES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 

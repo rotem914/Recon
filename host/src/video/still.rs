@@ -24,6 +24,8 @@ pub struct Index {
     /// In the ticks the file counts its pictures in.
     times: Vec<u64>,
     keys: Vec<bool>,
+    /// How many bytes each picture takes in the file.
+    bytes: Vec<u32>,
     ticks: u32,
     pub width: u32,
     pub height: u32,
@@ -65,6 +67,7 @@ impl Index {
         Ok(Index {
             times: track.samples.iter().map(|sample| sample.time).collect(),
             keys: track.samples.iter().map(|sample| sample.key).collect(),
+            bytes: track.samples.iter().map(|sample| sample.length).collect(),
             ticks: track.ticks,
             width: u32::from(pictures.width),
             height: u32::from(pictures.height),
@@ -99,6 +102,15 @@ impl Index {
     /// off at the most.
     pub(super) fn within(&self) -> i64 {
         10_000_000 / i64::from(self.ticks) + 1
+    }
+
+    /// How many bytes pictures `first` to `last` take in the file, both among them: what a
+    /// copy of them weighs before its sound (the smaller copy, S5.14).
+    pub fn weight(&self, first: usize, last: usize) -> u64 {
+        self.bytes[first..=last.min(self.bytes.len() - 1)]
+            .iter()
+            .map(|&bytes| u64::from(bytes))
+            .sum()
     }
 
     /// Whether picture `n` is one a player can start from.
@@ -231,6 +243,10 @@ mod tests {
         Index {
             times: (0..pictures).map(|n| n * 1000).collect(),
             keys: (0..pictures).map(|n| n % 5 == 0).collect(),
+            // A picture a player can start from is the heavy one.
+            bytes: (0..pictures)
+                .map(|n| if n % 5 == 0 { 9_000 } else { 400 })
+                .collect(),
             ticks: 30_000,
             width: 64,
             height: 64,
@@ -297,6 +313,10 @@ mod tests {
     #[test]
     fn a_picture_is_reached_from_the_last_one_a_player_can_start_from() {
         let index = index(90);
+        // What a stretch weighs is its pictures' own bytes, both ends among them.
+        assert_eq!(index.weight(0, 0), 9_000);
+        assert_eq!(index.weight(1, 4), 1_600);
+        assert_eq!(index.weight(0, 89), 18 * 9_000 + 72 * 400);
         assert_eq!(index.key_before(0), 0);
         assert_eq!(index.key_before(4), 0);
         assert_eq!(index.key_before(5), 5);

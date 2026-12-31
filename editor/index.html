@@ -586,7 +586,7 @@
 <div id="image-size"></div>
 <div id="tabbar" role="tablist"><button id="tab-add" type="button" aria-label="New tab" title="New tab"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg></button></div>
 <div id="tab-menu" role="menu"><button type="button" role="menuitem">Delete</button></div>
-<div id="export-menu" role="menu"><button type="button" role="menuitem">Export to Google Drive</button></div>
+<div id="export-menu" role="menu"><button type="button" role="menuitem">Export to Google Drive</button><button type="button" role="menuitem" data-smaller>Copy under 25 MB</button></div>
 <div id="strip"></div>
 <div id="strip-handle" title="Drag to resize the timeline; double-click to reset"></div>
 <div id="report"></div>
@@ -4674,6 +4674,28 @@
     const returned = await invoke('editor_hide');
     return { ...copied, copied: true, hidden: true, returned };
   };
+  // The smaller copy (the recording plan's S5.14; Rotem, 2026-12-31), from the Export menu: the
+  // recording on the clipboard as a file of 25 MB at the most, the limit of a mail. The host
+  // writes it again, coarser, which takes a while, and says how far it is; one that cannot be
+  // made to fit and stay readable is not copied, and the line says the smallest it can be made.
+  const copyRecordingSmaller = async () => {
+    if (!model.image.recording || copyingRecording) return { copied: false, reason: 'busy' };
+    copyingRecording = true;
+    const id = model.image.document_id;
+    notice('making a smaller copy', 0);
+    let copied;
+    try {
+      copied = await invoke('editor_recording_copy_smaller', { id });
+    } catch (err) {
+      notice(`NOT COPIED: ${err}`, 0);
+      return { copied: false, reason: String(err) };
+    } finally {
+      copyingRecording = false;
+    }
+    notice(copied.fitted ? `copied ${copied.name}, ${copied.size}, made smaller to fit 25 MB`
+      : `copied ${copied.name}, ${copied.size}: it was under 25 MB as it is`, 4000);
+    return { ...copied, copied: true };
+  };
   const saveRecordingAs = async () => {
     if (!model.image.recording || saveAsOpen) return false;
     saveAsOpen = true;
@@ -4731,6 +4753,7 @@
     return true;
   };
   exportMenu.firstElementChild.addEventListener('click', () => { closeExportMenu(); exportRecording(); });
+  exportMenu.querySelector('[data-smaller]').addEventListener('click', () => { closeExportMenu(); copyRecordingSmaller(); });
   // A press anywhere else closes the dropdown, and so does Escape, which goes no further.
   window.addEventListener('pointerdown', (event) => {
     if (exportMenuOpen() && !exportMenu.contains(event.target) && !exportButton.contains(event.target)) closeExportMenu();
@@ -5131,6 +5154,7 @@
     snapshot,
     copyAndReturn,
     copyRecording,
+    copyRecordingSmaller,
     exportRecording,
     filmSpan,
     filmGap: () => filmGap,
@@ -5241,7 +5265,7 @@
     await window.__TAURI__.event.listen('recording-copied', (event) => notice(event.payload.line, event.payload.stays ? 0 : 3000));
     // A trimmed recording leaves as its exact cut (S5.13), written fresh, which takes a moment:
     // the line says how far it is, and the copy, the save or the export says the rest.
-    await window.__TAURI__.event.listen('recording-cutting', (event) => { if (event.payload.part < 100) notice(`trimming the recording, ${event.payload.part}%`, 0); });
+    await window.__TAURI__.event.listen('recording-cutting', (event) => { if (event.payload.part < 100) notice(`${event.payload.smaller ? 'making a smaller copy' : 'trimming the recording'}, ${event.payload.part}%`, 0); });
     await window.__TAURI__.event.listen('lasso-notes', () => { takeNotes(); });
     await window.__TAURI__.event.listen('dialogs-open', (event) => { dialogsOpen = event.payload; touched = performance.now(); });
     await window.__TAURI__.event.listen('open-failed', takeOpenFailure);

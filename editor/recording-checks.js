@@ -470,10 +470,10 @@ export async function recordingChecks({ editor, invoke, say, check }) {
       !overPicture && drawn(button) && Math.round(at.width) === 48 && Math.round(at.height) === 40 && Math.abs(at.right - next.left) < 1 && at.top === next.top,
       `over a picture ${overPicture ? 'shown' : 'not shown'}; over a recording ${Math.round(at.width)}x${Math.round(at.height)}, its right edge ${at.right} where Settings begins at ${next.left}`);
     button.click();
-    const opened = menu.classList.contains('open') && menu.children.length === 1 && menu.firstElementChild.textContent === 'Export to Google Drive';
+    const opened = menu.classList.contains('open') && menu.firstElementChild.textContent === 'Export to Google Drive';
     const under = menu.getBoundingClientRect();
     key('Escape');
-    check('a press opens a dropdown with the one item under the button, and Escape closes it and goes no further',
+    check('a press opens a dropdown under the button, Export to Google Drive its first item, and Escape closes it and goes no further',
       opened && !menu.classList.contains('open') && onRecording(sent) && Math.abs(under.top - (at.bottom + 4)) < 1 && Math.abs(under.right - at.right) < 1,
       `open ${opened}, its top ${under.top} for the button's foot ${at.bottom}, closed ${!menu.classList.contains('open')}, the recording still on screen ${onRecording(sent)}`);
     button.click();
@@ -694,6 +694,86 @@ export async function recordingChecks({ editor, invoke, say, check }) {
       wholeAgain[0] == null && wholeAgain[1] == null && !text.includes('trim') && !!wholeHolds && wholeHolds[0] === 360 && wholeHolds[2] === 0 && wholeHolds[3] === 359
         && !!holds && wholeHolds[4] > holds[4] && runs.textContent === '0:12',
       `the document says ${JSON.stringify(wholeAgain[1])}; the copy holds ${JSON.stringify(wholeHolds)}, the cut was ${holds && holds[4]} bytes`);
+  }
+
+  say('=== S5.14: a smaller copy ===');
+  {
+    await invoke('editor_show');
+    editor.selectTab(MAIN);
+    // Six seconds with a band of noise in every picture, so that it has weight to lose.
+    const heavy = await record({ seconds: 6, noisy: true });
+    await until(() => onRecording(heavy));
+    await showsFilm();
+    const button = document.getElementById('win-export');
+    const menu = document.getElementById('export-menu');
+    const item = menu.querySelector('[data-smaller]');
+    const NAME = /^Recon \d{4}-\d\d-\d\d \d\d\.\d\d( \(\d+\))?\.mp4$/;
+    const named = async () => ((await invoke('editor_check_clipboard_files')) || { paths: [] }).paths;
+    const fileOf = async (notThese) => until(async () => { const f = await invoke('editor_check_clipboard_files'); return f && f.paths.length === 1 && !notThese.includes(f.paths[0]) ? f.paths[0] : null; }, 30000);
+    const strays = async () => (await invoke('editor_check_outbox', { sweep: false }))[1].filter((n) => !NAME.test(n));
+    // The line on screen that says so, among the lines the corner holds.
+    const lineOf = (what) => hud.textContent.split('\n').find((line) => what.test(line)) || null;
+    const seen = [];
+    // The menu opened and its line pressed, as a person does; what the line on screen said at once.
+    const ask = () => { button.click(); const open = menu.classList.contains('open'); item.click(); return open && !menu.classList.contains('open') ? hud.textContent : ''; };
+
+    button.click();
+    const look = getComputedStyle(item);
+    check('the Export menu has a second line under Export to Google Drive, Copy under 25 MB, drawn as the first is',
+      menu.classList.contains('open') && menu.children.length === 2 && menu.children[1] === item && item.textContent === 'Copy under 25 MB'
+        && look.height === getComputedStyle(menu.children[0]).height && look.font === getComputedStyle(menu.children[0]).font && item.getAttribute('role') === 'menuitem',
+      `${menu.children.length} lines, the second "${item.textContent}", ${look.height} tall`);
+    button.click();
+
+    say('under the size as it is');
+    seen.push(...(await named()));
+    const said1 = ask();
+    const whole = await fileOf(seen);
+    const wholeHolds = whole ? await invoke('editor_check_film', { path: whole }) : null;
+    const line1 = await until(() => lineOf(/it was under 25 MB as it is/), 5000);
+    check('a recording that is under 25 MB as it stands goes onto the clipboard whole, and the line says so',
+      /making a smaller copy/.test(said1) && !!wholeHolds && wholeHolds[0] === 180 && wholeHolds[2] === 0 && wholeHolds[3] === 179 && !!line1 && line1.includes(whole.slice(whole.lastIndexOf('\\') + 1)),
+      `${JSON.stringify(wholeHolds)}; "${line1}"`);
+    seen.push(whole);
+
+    say('made to fit');
+    const limit = await invoke('editor_check_smaller_limit', { id: heavy, hundredths: 75 });
+    ask();
+    const small = await fileOf(seen);
+    const smallHolds = small ? await invoke('editor_check_film', { path: small }) : null;
+    const line2 = await until(() => lineOf(/made smaller to fit 25 MB/), 5000);
+    const files2 = await invoke('editor_check_clipboard_files');
+    check('with the size set to three quarters of its weight, the copy is under the size, holds every picture, and the line says it was made smaller',
+      !!smallHolds && !!wholeHolds && smallHolds[4] <= limit && smallHolds[4] < wholeHolds[4] && smallHolds[0] === 180 && smallHolds[2] === 0 && smallHolds[3] === 179 && !!line2
+        && NAME.test(small.slice(small.lastIndexOf('\\') + 1)) && files2.effect === 1,
+      `${smallHolds && smallHolds[4]} bytes for a size of ${limit}, the recording ${wholeHolds && wholeHolds[4]}; ${JSON.stringify(smallHolds)}; "${line2}"`);
+    check('nothing it was written through is left in the outbox', (await strays()).length === 0, JSON.stringify(await strays()));
+    seen.push(small);
+
+    say('trimmed, and made to fit');
+    // Seconds one to four are kept: pictures 30 to 119. Three tenths of the whole is six tenths of that.
+    await invoke('editor_recording_trim', { id: heavy, from: 1, to: 4 });
+    const limit3 = await invoke('editor_check_smaller_limit', { id: heavy, hundredths: 30 });
+    ask();
+    const cutSmall = await fileOf(seen);
+    const cutHolds = cutSmall ? await invoke('editor_check_film', { path: cutSmall }) : null;
+    check('trimmed, the smaller copy holds the kept pictures and no other, under the size',
+      !!cutHolds && cutHolds[4] <= limit3 && cutHolds[0] === 90 && cutHolds[2] === 30 && cutHolds[3] === 119,
+      `${JSON.stringify(cutHolds)} for a size of ${limit3}`);
+    seen.push(cutSmall);
+    await invoke('editor_recording_trim', { id: heavy, from: null, to: null });
+
+    say('too long to fit');
+    await invoke('editor_check_smaller_limit', { id: heavy, hundredths: 5 });
+    ask();
+    const refused = await until(() => lineOf(/NOT COPIED: it is too long to fit/), 20000);
+    await sleep(300);
+    const after = await named();
+    check('with the size set to a twentieth of its weight nothing is copied: the line says the smallest it can be made and stays, the clipboard holds what it held, and no file is left',
+      !!refused && /at its smallest it (is|would be about) [\d.]+ MB/.test(refused) && after.length === 1 && after[0] === cutSmall && (await strays()).length === 0,
+      `"${refused}"; the clipboard names ${JSON.stringify(after)}; strays ${JSON.stringify(await strays())}`);
+    const back = await invoke('editor_check_smaller_limit', {});
+    check('the size is 25 MB again', back === 25000000, `${back}`);
   }
 
   // The tab this section made goes, a picture is left on screen, and the recordings are taken
