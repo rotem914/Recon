@@ -42,6 +42,7 @@ Everything here was built and measured on one computer, with Windows 11 and an N
 - If Windows refuses to let Recon record, look in Settings, under Privacy, at "Screenshots and video recording". On a computer from work, a policy may have switched it off.
 - In a remote session or a virtual machine, Windows may hand over no picture at all. Recon says so, and nothing is recorded.
 - While anything records the screen, the pointer can feel slightly heavier. That is Windows.
+- Click rings are shown on your screen as you click, which is how they get into the recording, so anyone watching your screen live sees them too. Left clicks only. Settings switches them off.
 - Recon ships no video encoder. Windows and the graphics card's driver do that work. FFmpeg is left out on purpose: it would bring the question of H.264's patents with it, and add 81 MB or more, about five times what Recon weighs.
 
 ### Pasting it somewhere

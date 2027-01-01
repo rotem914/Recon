@@ -173,106 +173,10 @@ task touches. A line in _italics_ means part of that entry no longer holds.
 - 2026-12-31 · A smaller copy is drawn with coarser steps and never by a rate, never coarser than a floor looked at by eye, and found in two passes at the most; one that does not fit at the floor is refused, by Rotem's answer.
 - 2026-12-31 · Trim is switched on by a button and kept by Save, by Rotem's word; a Save is one act of undo, and a side carried is nobody's until then. (Supersedes "one drag of a side is one act" and the frame around every recording in the entry of the same day on the trim.)
 - 2026-12-31 · The history of exports is kept on this computer alone, in a file Windows encrypts, and its links never reach the page; nothing is asked of Google to list it.
+- 2027-01-01 · Recording's six built steps are closed at Rotem's word, their remaining proofs let go: bugs are found by his daily use and fixed then.
+- 2027-01-01 · A click ring is a small window on the screen, recorded with everything else, not a drawing in the recording's pictures; Windows tells of presses only while a recording runs.
 
 ---
-
-## 2026-12-14 · A tab's hour counts from entering it, on the clock and kept in the tabs' file; the return to Main waits for what is in hand, never for a tab dragged, and a capture past the hour is Main's alone
-
-### Context
-Rotem asked on 2026-12-14 that a tab after Main, once opened or entered, goes back to Main by
-itself after one hour, so captures stop being filed under it. Asked, he chose the hour from
-entering the tab over the hour from the last capture, and the time left shown on the tab. Left
-to the assistant: what the hour is when Recon is closed or the computer sleeps, what happens
-when it ends in the middle of a drag or a rename, and whether the return is a step of undo.
-
-### Options
-1. A timer in the page from the moment of entering, in memory only: a restart or a sleep starts
-   the hour over, so a Recon started in the morning on yesterday's tab files into it for another
-   hour.
-2. The moment of entering on the clock, kept in `tabs.json` beside the selection, and counted
-   against the clock every second while the tab is selected, at every capture and at every
-   start: time with Recon closed or the computer asleep counts too.
-3. As 2, with the return held while a picture is dragged, a name edited, thumbnails are marked by
-   Ctrl or the menu is open, and a capture past the hour kept out of the tab meanwhile.
-
-### Decision
-Option 3, the assistant's, Rotem's to veto. The return is a change of the tab shown, as a click
-on Main is, so it is no step of undo. A tab being dragged does not hold it: a change of the
-selection leaves that drag whole, and the tab drag has no way to end when its release is never
-heard, which would hold the return for good (review). A file from before the hour, with no
-moment in it, starts the hour at the first start; so does a moment ahead of the clock, a clock
-set back, at a start or while the tab is selected. The file stays the page's own object, which
-the host keeps whole: `since` joins it at schema 1, and a Recon from before this change ignores
-it and drops it at its next write, which only starts the hour over.
-
-### Consequences
-A Recon started past the hour opens on Main, and a capture taken the moment a computer wakes
-lands in Main alone even before the clock's next second. A marking left alone holds the return
-until the next capture or click, either of which ends it. The costs: a timer every second while
-a tab after Main is selected, none on Main; and the selected tab is wider by its time, about
-50 px, so the plus leaves the bar one tab sooner while a tab after Main is selected, and a tab
-picked to the right of the selected one moves left under the pointer by that width (review);
-whether the time keeps its room in the row is Rotem's call. Revisit if Rotem wants the hour to
-start again with each capture after all (`captureIntoTab` would set the moment), or another
-length (`TAB_HOUR` in `editor/index.html`, and check section 40c, which states it).
-
-## 2026-12-27 · Windows' media libraries are linked to be found late, and reached only through one door
-
-### Context
-Screen recording compresses with Windows' own encoders (D9 of
-`plans/2026-09-21-screen-recording-plan.md`), which live in Media Foundation. Windows' N and
-KN editions ship without it. A program that names those libraries the ordinary way does not
-start there at all, so the still capture and the viewer would go with recording. Measured at
-S5.1 on 2026-12-26, with a broken `mfplat.dll` beside the program standing in for a Windows
-that has none: exit 0xC000012F and nothing printed, for a flag that has nothing to do with
-video. The plan asked for this choice before any gate's code, since every later step is
-written on it.
-
-### Options
-1. Delay loading: the linker is told, by `/DELAYLOAD` in `host/build.rs`, that `mfplat.dll`,
-   `mfreadwrite.dll` and `mf.dll` are looked for at the first call into each, and the code
-   calls them through the `windows` crate like any other function.
-2. A table of Recon's own: each function looked up by name while the program runs and called
-   through a pointer whose shape is typed by hand.
-3. The recorder as a program of its own, started for a recording, which may import what it
-   likes.
-
-### Decision
-Option 1, by the assistant at S5.1, checked on a second model at Rotem's `Check it` on
-2026-12-27, his to veto. Three things come with it and close its trap:
-
-- One door. Nothing calls Media Foundation without a `Media` (`host/src/video/media.rs`),
-  which exists only once all three libraries were found in Windows' own folder and started.
-  A missing one is said in words that name the Media Feature Pack.
-- Everything made through the door borrows it, so the compiler refuses a `Media` let go
-  while a card, a converter, a writer or a reader lives.
-- `--video-ground` holds the program's late list against the twelve functions the checks
-  call, both ways.
-
-Option 2 was set aside for its cost: twelve shapes typed by hand today and one more with
-every new call, where a wrong one corrupts memory in silence. Option 3 is neither ruled out
-nor an answer to this: the same program started as a worker names the same libraries, so it
-needs option 1 anyway. Whether recording gets a process of its own is S5.7's question.
-
-### Consequences
-A Recon with video starts on a Windows without Media Foundation, captures and views as
-before, and says what recording needs. The product build is untouched until its first such
-call: the same size and the same libraries with the linker's lines and without (measured).
-It holds in a release build (measured: the late list, the words for a missing library, files
-of up to 1.24 GB read back whole).
-
-The traps that remain, each with what catches it. A bare call made without the door, on a
-Windows without the libraries, ends the program: the types prevent it for everything built
-on `Card`, and review holds it for the rest. A function newer than the oldest Windows Recon
-supports would end the program at its call there, so such a function is looked up before it
-is used. Microsoft's linker leaves functions out of the late list without a word when a
-second library names the same DLL in another spelling (windows-rs issue 5442, open since
-2026-11-19): the late-list check fails before a call does.
-
-`d3d11.dll` stays an ordinary import: every Windows has it, and wanting it at the start costs
-0.4 ms of a start of about 10 ms (measured, 300 starts each way, release). Not verified: a
-real N edition. Revisit with a linker other than Microsoft's, or if a real N edition behaves
-otherwise than the stand-in.
 
 ## 2026-12-27 · A recording's frames come through Windows.Graphics.Capture, one display at a time; the border's state is read from Windows' answer and the screen's edge
 
@@ -1365,3 +1269,61 @@ nothing removing a line yet: fine for hundreds, and a thing to come back to if h
 by the thousand. The history is bound to his Windows user on this computer: it does not
 follow him to another. Sign out leaves it, by his word (C53), since the files stay in Drive. The looks, the
 cloud, the lines and the scroller, are provisional and his to restyle.
+
+## 2027-01-01 · Recording's six built steps are closed at Rotem's word, their remaining proofs let go
+
+### Context
+The recorder, its sound, choosing and controlling, getting a recording out, the export to
+Drive and trim were built and stood unticked, each owing proofs: a run of hours, the
+sound's proofs that need the computer free, large uploads and cut ones, a sign-in after
+eight days, and things only Rotem can try on his own screen. Asked what is still open, he
+said the assistant's proofs are not needed: he runs the product, and a bug he finds is fixed.
+
+### Options
+- Keep the six open until every proof has run, offering the long ones whenever he is away.
+- Close them at his word, and let daily use find what the proofs would have.
+
+### Decision
+His: closed at his word. Recon is his daily tool and he is its tester; a proof that waits
+for an empty evening was holding steps open that he already uses.
+
+### Consequences
+The six are ticked in the recording plan, each still listing what was never proved, so a
+bug that turns up there has its likely place named. `Go sound` and `Go long` are no longer
+offered. What was never shown is not known to work: a recording of hours, sound kept in
+step over a long one, an upload of a gigabyte, a sign-in used after eight days. S5.15's
+week of real recordings is the proof now, and a bug from it is fixed with a check that
+could have caught it, as any bug is.
+
+## 2027-01-01 · A click ring is a window on the screen, not a drawing in the recording's pictures
+
+### Context
+Rotem asked for click rings and gave the look. The recording plan had set them aside as
+the one thing needing a mechanism it does not have: drawing into the picture on its way to
+the file. Asked where the ring shows, he chose his own screen too (C54).
+
+### Options
+- **Drawn into each picture** between the screen and the encoder: a ring he does not see
+  while recording. A new step on the graphics card in the recording's route, for every
+  picture, with its own proofs of colour and timing.
+- **A window on the screen**, small, see-through but for the ring, not kept out of screen
+  copies: he sees it, and Windows records it with everything else.
+
+### Decision
+The window, since he wants to see the ring as he clicks. The recording's route is not
+touched at all, so nothing that was proved about it moves. Recon learns of a press by asking
+Windows to tell it of the mouse, for as long as a recording with rings runs and not a
+moment longer; it looks at left presses, keeps nothing but a count, and writes no place of
+a press anywhere. The window takes no press and no focus, so the click lands where it was
+aimed. What Windows calls for each event only leaves a note of a left press; the ring is
+made after that call has returned, and whether the recording is paused is read as one
+number, so nothing in the call waits on a lock or can end Recon.
+
+### Consequences
+A ring is on his screen for anyone watching it live, a meeting included. While a recording
+with rings runs, every move of the mouse passes through Recon for an instant; a stall there
+would be felt as a heavy pointer on the whole computer, so that path does nothing but look
+at the kind of event. Anything added to it later has to keep to that.
+A ring over a page drawn straight to the screen by a game may not show. If he ever wants
+rings he does not see, that is the first option, still unbuilt. Left presses only, one
+colour, by his calls C55 and C56.

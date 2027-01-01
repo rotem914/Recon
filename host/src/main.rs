@@ -628,6 +628,12 @@ fn main() {
         if let Some(folder) = arg_value("--video-document") {
             std::process::exit(video::document_check::run(std::path::Path::new(&folder)));
         }
+        if std::env::args().any(|a| a == "--video-rings") {
+            let folder = arg_value("--video-rings");
+            std::process::exit(video::rings_check::run(
+                folder.as_deref().map(std::path::Path::new),
+            ));
+        }
         if let Some(folder) = arg_value("--video-drive") {
             std::process::exit(video::drive_check::run(std::path::Path::new(&folder)));
         }

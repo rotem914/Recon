@@ -225,6 +225,10 @@ pub fn start(rect: DesktopRect) -> Result<(), String> {
         }
     ));
     super::bar::open(rect);
+    // Click rings (Rotem, 2027-01-01), unless Settings has them off.
+    if crate::config::click_rings() {
+        super::rings::open(rect);
+    }
     tray_recording(true);
     let waiting = std::thread::Builder::new()
         .name("recon-recording-end".to_string())
@@ -249,6 +253,7 @@ fn wait_for_the_end() {
     };
     let ended = SESSION.lock().ok().and_then(|mut session| session.take());
     super::bar::close();
+    super::rings::close();
     tray_recording(false);
     let (Some(finished), Some(session)) = (finished, ended) else {
         return;

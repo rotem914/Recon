@@ -593,6 +593,11 @@
       <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="setting-pointer-name"></button>
       <div class="said"></div>
     </div>
+    <div class="setting" data-switch="rings">
+      <span id="setting-rings-name">Click rings in recordings</span>
+      <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="setting-rings-name"></button>
+      <div class="said"></div>
+    </div>
     <div class="setting" data-check="show">
       <span id="setting-show-name">Show Recon after a screenshot</span>
       <button class="box" type="button" role="checkbox" aria-checked="true" aria-labelledby="setting-show-name"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button>
@@ -3416,6 +3421,7 @@
     }
     pointerSwitch.setAttribute('aria-checked', String(!settingsState.keys || settingsState.keys.pointer !== false));
     showBox.setAttribute('aria-checked', String(!settingsState.keys || settingsState.keys.show_after_capture !== false));
+    ringsSwitch.setAttribute('aria-checked', String(!settingsState.keys || settingsState.keys.click_rings !== false));
     // Google Drive (the recording plan's 3.14): Sign out while a sign-in is kept, and nothing
     // to press when none is. The row is not there where the export is not built.
     const drive = settingsState.drive;
@@ -3445,6 +3451,22 @@
     const said = pointerRow.querySelector('.said');
     try {
       settingsState.keys = await invoke('editor_settings_pointer', { on: pointerSwitch.getAttribute('aria-checked') !== 'true' });
+      said.textContent = '';
+    } catch (err) {
+      said.textContent = String(err);
+    }
+    said.classList.toggle('shown', !!said.textContent);
+    drawSettings();
+  });
+  // The switch for click rings in a recording (Rotem, 2027-01-01): on until switched off, kept
+  // by the host in the settings file, and in force from the next recording. Like every
+  // setting it is outside undo.
+  const ringsRow = settingsPanel.querySelector('.setting[data-switch="rings"]');
+  const ringsSwitch = ringsRow.querySelector('.switch');
+  ringsSwitch.addEventListener('click', async () => {
+    const said = ringsRow.querySelector('.said');
+    try {
+      settingsState.keys = await invoke('editor_settings_click_rings', { on: ringsSwitch.getAttribute('aria-checked') !== 'true' });
       said.textContent = '';
     } catch (err) {
       said.textContent = String(err);

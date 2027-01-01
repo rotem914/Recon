@@ -3118,3 +3118,101 @@ move, the other end. Revisit when Rotem states the handles' size or look, or ask
 the arrow: `endReach` and the holds in `drawArrows`, in `editor/index.html`, are the two places.
 
 ---
+
+## 2026-12-14 · A tab's hour counts from entering it, on the clock and kept in the tabs' file; the return to Main waits for what is in hand, never for a tab dragged, and a capture past the hour is Main's alone
+
+### Context
+Rotem asked on 2026-12-14 that a tab after Main, once opened or entered, goes back to Main by
+itself after one hour, so captures stop being filed under it. Asked, he chose the hour from
+entering the tab over the hour from the last capture, and the time left shown on the tab. Left
+to the assistant: what the hour is when Recon is closed or the computer sleeps, what happens
+when it ends in the middle of a drag or a rename, and whether the return is a step of undo.
+
+### Options
+1. A timer in the page from the moment of entering, in memory only: a restart or a sleep starts
+   the hour over, so a Recon started in the morning on yesterday's tab files into it for another
+   hour.
+2. The moment of entering on the clock, kept in `tabs.json` beside the selection, and counted
+   against the clock every second while the tab is selected, at every capture and at every
+   start: time with Recon closed or the computer asleep counts too.
+3. As 2, with the return held while a picture is dragged, a name edited, thumbnails are marked by
+   Ctrl or the menu is open, and a capture past the hour kept out of the tab meanwhile.
+
+### Decision
+Option 3, the assistant's, Rotem's to veto. The return is a change of the tab shown, as a click
+on Main is, so it is no step of undo. A tab being dragged does not hold it: a change of the
+selection leaves that drag whole, and the tab drag has no way to end when its release is never
+heard, which would hold the return for good (review). A file from before the hour, with no
+moment in it, starts the hour at the first start; so does a moment ahead of the clock, a clock
+set back, at a start or while the tab is selected. The file stays the page's own object, which
+the host keeps whole: `since` joins it at schema 1, and a Recon from before this change ignores
+it and drops it at its next write, which only starts the hour over.
+
+### Consequences
+A Recon started past the hour opens on Main, and a capture taken the moment a computer wakes
+lands in Main alone even before the clock's next second. A marking left alone holds the return
+until the next capture or click, either of which ends it. The costs: a timer every second while
+a tab after Main is selected, none on Main; and the selected tab is wider by its time, about
+50 px, so the plus leaves the bar one tab sooner while a tab after Main is selected, and a tab
+picked to the right of the selected one moves left under the pointer by that width (review);
+whether the time keeps its room in the row is Rotem's call. Revisit if Rotem wants the hour to
+start again with each capture after all (`captureIntoTab` would set the moment), or another
+length (`TAB_HOUR` in `editor/index.html`, and check section 40c, which states it).
+
+## 2026-12-27 · Windows' media libraries are linked to be found late, and reached only through one door
+
+### Context
+Screen recording compresses with Windows' own encoders (D9 of
+`plans/2026-09-21-screen-recording-plan.md`), which live in Media Foundation. Windows' N and
+KN editions ship without it. A program that names those libraries the ordinary way does not
+start there at all, so the still capture and the viewer would go with recording. Measured at
+S5.1 on 2026-12-26, with a broken `mfplat.dll` beside the program standing in for a Windows
+that has none: exit 0xC000012F and nothing printed, for a flag that has nothing to do with
+video. The plan asked for this choice before any gate's code, since every later step is
+written on it.
+
+### Options
+1. Delay loading: the linker is told, by `/DELAYLOAD` in `host/build.rs`, that `mfplat.dll`,
+   `mfreadwrite.dll` and `mf.dll` are looked for at the first call into each, and the code
+   calls them through the `windows` crate like any other function.
+2. A table of Recon's own: each function looked up by name while the program runs and called
+   through a pointer whose shape is typed by hand.
+3. The recorder as a program of its own, started for a recording, which may import what it
+   likes.
+
+### Decision
+Option 1, by the assistant at S5.1, checked on a second model at Rotem's `Check it` on
+2026-12-27, his to veto. Three things come with it and close its trap:
+
+- One door. Nothing calls Media Foundation without a `Media` (`host/src/video/media.rs`),
+  which exists only once all three libraries were found in Windows' own folder and started.
+  A missing one is said in words that name the Media Feature Pack.
+- Everything made through the door borrows it, so the compiler refuses a `Media` let go
+  while a card, a converter, a writer or a reader lives.
+- `--video-ground` holds the program's late list against the twelve functions the checks
+  call, both ways.
+
+Option 2 was set aside for its cost: twelve shapes typed by hand today and one more with
+every new call, where a wrong one corrupts memory in silence. Option 3 is neither ruled out
+nor an answer to this: the same program started as a worker names the same libraries, so it
+needs option 1 anyway. Whether recording gets a process of its own is S5.7's question.
+
+### Consequences
+A Recon with video starts on a Windows without Media Foundation, captures and views as
+before, and says what recording needs. The product build is untouched until its first such
+call: the same size and the same libraries with the linker's lines and without (measured).
+It holds in a release build (measured: the late list, the words for a missing library, files
+of up to 1.24 GB read back whole).
+
+The traps that remain, each with what catches it. A bare call made without the door, on a
+Windows without the libraries, ends the program: the types prevent it for everything built
+on `Card`, and review holds it for the rest. A function newer than the oldest Windows Recon
+supports would end the program at its call there, so such a function is looked up before it
+is used. Microsoft's linker leaves functions out of the late list without a word when a
+second library names the same DLL in another spelling (windows-rs issue 5442, open since
+2026-11-19): the late-list check fails before a call does.
+
+`d3d11.dll` stays an ordinary import: every Windows has it, and wanting it at the start costs
+0.4 ms of a start of about 10 ms (measured, 300 starts each way, release). Not verified: a
+real N edition. Revisit with a linker other than Microsoft's, or if a real N edition behaves
+otherwise than the stand-in.

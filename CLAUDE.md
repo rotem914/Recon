@@ -12,6 +12,8 @@ file. Rotem uses it to replace Snagit and his everyday image viewer; it is meant
 open-source release later. State: Stage 0 of `project-os/Plan.md`, a Rust host with a WebView2
 editor, four of eight foundation steps closed on evidence, nothing usable end to end yet.
 
+Rotem means Recon, its video included, as a tool for daily use for ten to twenty years.
+
 ## Who you work for
 
 You work for Rotem, a product and UX designer.

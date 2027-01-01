@@ -178,13 +178,13 @@ try {
   check('Ctrl+Shift+Z trims it again', !!(await until(() => record(whole).source.trim, 5000)));
   check('the recording\'s own file is what it was', hash(join(documents, String(whole), 'recording.mp4')) === before);
 
-  console.log('Export, with no registration at Google');
+  // Export itself is not pressed here (2026-12-31). This is the product build, which shows
+  // Windows' own notification when an export ends, and writes the name Windows knows it by
+  // into the user's registry: both reached Rotem's own screen and registry from a desktop
+  // nobody sees. An export refused for want of a registration is proved in the checks build,
+  // where no notification is shown: the page's checks and `--video-drive`.
+  console.log('Export, the button');
   check('the button is there over a recording', (await ask('getComputedStyle(document.getElementById("win-export")).display')) !== 'none');
-  await press('#win-export');
-  await until(() => ask('document.getElementById("export-menu").classList.contains("open")'), 3000);
-  await press('#export-menu button');
-  const refused = await says('NOT EXPORTED', 8000);
-  check('a press says so, and nothing is sent', !!refused && refused.includes('not registered with Google'), (refused || await line()).split('\n').at(-1));
 
   console.log('A tool over it, and a delete');
   await press('#tools button[data-tool="callout"]');

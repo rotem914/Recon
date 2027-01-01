@@ -8,7 +8,11 @@ All six of its gates, S5.1 to S5.6, are built and closed, and their checks stay 
 checks build. The recorder (S5.7) and its sound (S5.8) are built and not ticked, the
 recording as a document (S5.9) and its player (S5.10) are built and ticked, and choosing and
 controlling (S5.11), getting it out (S5.12), the export to Google Drive (S5.16) and trim
-(S5.13) are built and not ticked. What the six still owe is at their steps in Part 6. The
+(S5.13) are built and not ticked. What the six still owe is at their steps in Part 6.
+**On 2027-01-01 Rotem let go of what the six still owed:** no more proofs of the
+assistant's, the long run and the sound's among them; he runs Recon every day, and a bug he
+finds is fixed when he finds it. The six are ticked at that word, and each step still lists
+what was never proved. What is left to build is S5.14's list, each item at his word. The
 README's known limits (S5.15) are written; its week of real recordings starts with that
 release. Where a step below says "in the checks build", that is how it stood on its date.
 
@@ -205,6 +209,9 @@ worst it is recovered at the next start.
    Cancel, changing Windows' default, and starting again.
 3. The key frames copied as stills for Claude.
 4. Rings on clicks or a highlight on the pointer, and a switch to keep the pointer out.
+   **The rings were built on 2027-01-01** (S5.14, C21 and C54 to C57): a blue ring at
+   every left click inside the area, on his screen and so in the recording. The switch
+   that keeps the pointer out is not built.
 5. A 16:9 lock with 1920x1080 and 1280x720 sizes. "The same area again". Restart.
 6. A key that mutes the microphone mid-recording. A soft warning at one hour.
 7. GIF export. Sixty pictures a second. Shown keystrokes. Sound as separate tracks.
@@ -342,6 +349,10 @@ named over it.
 | C51 | **How many it lists.** Answered by Rotem on 2026-12-31: all of them, twenty showing and the rest scrolling inside the menu. The other was the last ten. | Decided: all, twenty showing. |
 | C52 | **The Export button's icon.** Asked by Rotem on 2026-12-31: a cloud. Built as a cloud with an arrow going up into it, 16 px where the window's own icons are 10, so that it reads as a cloud. | Decided: a cloud. |
 | C53 | **Sign out and the history.** Answered by Rotem on 2026-12-31: after Sign out the history is still in the menu and its links still copy, since the files stay in his Drive. The other was to empty it. | Decided: it stays. |
+| C54 | **Where a click ring shows.** Answered by Rotem on 2027-01-01: on his screen too, as he clicks, so the recording shows exactly what he saw. The other was only in the video, his screen left clean, which needs drawing into the recording's pictures. | Decided: on screen too. |
+| C55 | **Which presses get a ring.** Answered by Rotem on 2027-01-01: the left click only. The others were left and right alike, and left and right in two colours. | Decided: left only. |
+| C56 | **The ring's colour.** Answered by Rotem on 2027-01-01: Recon's blue, #2D41D7. The others were yellow, and white with a dark edge. | Decided: Recon's blue. |
+| C57 | **How the rings are switched on.** Answered by Rotem on 2027-01-01: a switch in Settings, on until he switches it off. The others were the same switch off at first, and always on with no switch. | Decided: a switch, on. |
 
 **Wanted with C9 to C15, before the interface, S5.11**
 
@@ -354,7 +365,7 @@ named over it.
 
 | # | The call | Recommended |
 |---|---|---|
-| C21 | **Click rings.** Whether he uses Snagit's pointer highlight or click animation today. If yes it moves up to right after the first version; it has to be drawn into the picture, which is a different mechanism from everything else here. | His habit decides. |
+| C21 | **Click rings.** Whether he uses Snagit's pointer highlight or click animation today. If yes it moves up to right after the first version; it has to be drawn into the picture, which is a different mechanism from everything else here. **Answered by Rotem on 2027-01-01:** build them. His own words gave the look: the ring shown, a copy of it growing outward in a fade, an echo, and the ring coming in with a jump, the easing known as back out. | Decided: built. |
 
 ---
 
@@ -2102,7 +2113,8 @@ never shipped and never linked.
       are not readings of it in a stream's first minutes. One run that recorded nothing of
       the tone is not explained, and is S5.8's to catch. What was found is in Part 5. Not
       here to be tried: a Bluetooth headset, an output of eight channels.
-- [ ] **S5.7 The engine.** Built, and run as far as one session can, on 2026-12-29; what
+- [x] **S5.7 The engine.** *Ticked on 2027-01-01 at Rotem's word, the proofs it still owed let go: he runs Recon, and a bug he finds is fixed then.*
+      Built, and run as far as one session can, on 2026-12-29; what
       is still owed is at this step's end. C5 to C8 are answered, 2026-12-28. (a) Start,
       pause, resume, stop, the pacer, the clock, the
       first-frame timeout proved with a flag that withholds frames. (b) The one way down, each
@@ -2151,7 +2163,8 @@ never shipped and never linked.
       changed and put back, which `--only display` does by itself and waits for his word,
       since his screen blinks. A real shutdown or sign-out during a recording is not
       tried by anything here.
-- [ ] **S5.8 Sound in the file.** Begun on 2026-12-29; what is built and what is owed is
+- [x] **S5.8 Sound in the file.** *Ticked on 2027-01-01 at Rotem's word, the proofs it still owed let go: he runs Recon, and a bug he finds is fixed then.*
+      Begun on 2026-12-29; what is built and what is owed is
       at this step's end. C29 is answered, 2026-12-29: as it was made. (a) The mixer on S5.7's clock, the
       limiter, the corrector, on `sound.rs` as S5.6 left it: 100 ms behind the clock, the
       computer's sound placed by its stamp, which is the moment it is heard, and a watch for
@@ -2436,7 +2449,8 @@ never shipped and never linked.
       paused player's picture to the colour is S5.5's proof and was not run again. A
       real recording, made by a person and played with its sound, waits for S5.11; the
       films here are made pictures. Copying and saving a recording are S5.12's.
-- [ ] **S5.11 Choosing and controlling.** (a) The pause key if C1 keeps one, refused when
+- [x] **S5.11 Choosing and controlling.** *Ticked on 2027-01-01 at Rotem's word, the proofs it still owed let go: he runs Recon, and a bug he finds is fixed then.*
+      (a) The pause key if C1 keeps one, refused when
       taken like the others; the sound switches as C9
       decided, in the Settings rows that exist. (b) The overlay to the engine (D4, 3.13):
       Ctrl counts only once it has been let go after the shortcut and pressed again; the
@@ -2541,7 +2555,8 @@ never shipped and never linked.
       and gives nothing, said after three seconds, which needs the microphone open. A
       sound switched on in the middle heard in the file, which needs a sound played and
       joins S5.8's proofs. And C37.
-- [ ] **S5.12 Getting it out.** Copy as a file inside the clipboard's one transaction, Copy
+- [x] **S5.12 Getting it out.** *Ticked on 2027-01-01 at Rotem's word, the proofs it still owed let go: he runs Recon, and a bug he finds is fixed then.*
+      Copy as a file inside the clipboard's one transaction, Copy
       and Return, the outbox, its names and its sweep, C16 to C20 as decided, the size shown,
       Save As. A file copied WITHOUT the history flags is first shown to appear in Win+V. The
       clipboard's path read back under a profile folder with Hebrew in it. Copy, delete the
@@ -2627,7 +2642,8 @@ never shipped and never linked.
       that; with one picture beside them it does not happen. And the log the product keeps
       holds a capture's timing lines and none of a recording's, so a recording that fails in
       his Recon says why on screen and leaves no trace.
-- [ ] **S5.16 Export to Google Drive** (D7, 3.14). It follows S5.12, and is numbered last so
+- [x] **S5.16 Export to Google Drive** *Ticked on 2027-01-01 at Rotem's word, the proofs it still owed let go: he runs Recon, and a bug he finds is fixed then.*
+      (D7, 3.14). It follows S5.12, and is numbered last so
       that no step is renumbered. (a) Rotem makes the registration (C25), from steps written
       out for him; its id goes into the settings file, never into the repository. (b) The
       sign-in: his browser, the answer on this machine, the token kept by Windows and found
@@ -2780,7 +2796,8 @@ never shipped and never linked.
       8. Put the two into the command Recon's assistant gives him, in place of its two
          words, and run it. Then press Export in Recon: the browser opens once, on
          Google's page, where he lets Recon add files to his Drive.
-- [ ] **S5.13 Trim.** It waits, and is built at Rotem's word (C27).
+- [x] **S5.13 Trim.** *Ticked on 2027-01-01 at Rotem's word, the proofs it still owed let go: he runs Recon, and a bug he finds is fixed then.*
+      It waits, and is built at Rotem's word (C27).
       Two handles on the scrubber, kept in the document, the player clamped to
       them, the stored file and its address unchanged. The exact cut at Copy and Save As: a
       counter recording trimmed at a time that is not a key frame gives an export whose first
@@ -2882,6 +2899,34 @@ never shipped and never linked.
       keystrokes, separate tracks; following a window; the window-exclusion list; the wider
       pool and tone map for HDR; trim, S5.13 (C27); and
       whichever of Part 8's ideas he picks. Model: named when one is taken up.
+      **Click rings, built on 2027-01-01, in every build** (C21, C54 to C57), at Rotem's
+      word and in his words for the look. While a recording runs, a left press inside the
+      area gets a ring where it landed: Recon's blue, coming in with a small jump past its
+      size, with a copy of it growing outward and fading, all of it over in half a second.
+      A press on the recording's own bar gets none, nor one outside the area or while the
+      recording is paused. Settings has a switch, Click rings in recordings, on until he
+      switches it off; it holds from the next recording.
+      *How.* The plan held that a ring has to be drawn into the picture, a mechanism it
+      does not have. Checked, that is true only for a ring he does not see: a small window
+      of its own on the screen, not kept out of screen copies, is recorded with everything
+      else. So nothing in the recording's route changed. The window takes no press and no
+      focus. Windows tells Recon of mouse presses only while a recording with rings runs,
+      and Recon keeps none of it but a count. Every move of the mouse passes through that
+      telling, so it does next to nothing: for a left press it leaves a note of where, and
+      the ring is made after it has returned. It takes no lock and cannot end Recon.
+      *The sizes and times, provisional and his to restyle:* a radius of 16 px and a line
+      of 3 px at 100%; in over 180 ms, whole until 260, gone at 480; the echo from 60 ms,
+      out to 1.9 times the radius, with a line of 2 px.
+      *The proofs,* on a desktop nobody sees: `--video-rings`, 10 lines, a press planted as
+      Windows would tell of one, a second recording straight after the first among them;
+      three tests of the look's numbers and its pixels; three lines for the switch in
+      Settings; a picture of the ring at nine moments, looked at.
+      *Not shown, and his to see in one recording:* a real mouse, which such a desktop has
+      none of, and the ring in a recording's pictures.
+      *Not tried:* a press in a program that runs as administrator, of which Windows may
+      not tell a program that does not [inference]; a ring over a game drawn straight to
+      the screen.
+      *Not built:* the switch that keeps the pointer out of a recording.
       **A smaller copy, built on 2026-12-31, in every build.** At Rotem's `Smaller copy`;
       his three answers of that day are C43, C44 and C45.
       **What he sees.** Over a recording, the Export menu has a second line, Copy under

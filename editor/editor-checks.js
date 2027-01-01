@@ -2926,6 +2926,23 @@ export async function runChecks(editor, invoke) {
     await settled(() => pointerSwitch.getAttribute('aria-checked') === 'true');
     check('and a second click switches it on again', pointerSwitch.getAttribute('aria-checked') === 'true' && (await file()).capture_pointer === true, JSON.stringify(await file()));
 
+    // The switch for click rings in a recording (Rotem, 2027-01-01).
+    const ringsRow = panel.querySelector('.setting[data-switch="rings"]');
+    const ringsSwitch = ringsRow.querySelector('.switch');
+    const ringsBox = ringsSwitch.getBoundingClientRect();
+    check('a row under the pointer\'s, Click rings in recordings, holds a switch like it that is on, with nothing in the file about it',
+      ringsRow.querySelector('span').textContent === 'Click rings in recordings' && Math.round(ringsRow.getBoundingClientRect().top) > Math.round(pointerRow.getBoundingClientRect().top)
+      && ringsSwitch.getAttribute('role') === 'switch' && ringsSwitch.getAttribute('aria-checked') === 'true' && Math.round(ringsBox.width) === 32 && Math.round(ringsBox.height) === 18
+      && Math.round(ringsBox.right) === Math.round(switchBox.right) && !('click_rings' in (await file())) && (await invoke('editor_settings')).click_rings === true,
+      `${ringsSwitch.getAttribute('aria-checked')} ${ringsBox.width}x${ringsBox.height} ${JSON.stringify(await file())}`);
+    ringsSwitch.click();
+    await settled(() => ringsSwitch.getAttribute('aria-checked') === 'false');
+    check('a click switches the rings off, in the file too, and the pointer\'s switch and the shortcuts stay', ringsSwitch.getAttribute('aria-checked') === 'false' && (await file()).click_rings === false
+      && (await invoke('editor_settings')).click_rings === false && (await file()).capture_pointer === true && (await file()).hotkey === 'Ctrl+Shift+5', JSON.stringify(await file()));
+    ringsSwitch.click();
+    await settled(() => ringsSwitch.getAttribute('aria-checked') === 'true');
+    check('and a second click switches them on again', ringsSwitch.getAttribute('aria-checked') === 'true' && (await file()).click_rings === true, JSON.stringify(await file()));
+
     // The checkbox for showing Recon after a screenshot (Rotem, 2026-09-27).
     const showRow = panel.querySelector('.setting[data-check="show"]');
     const showBox = showRow.querySelector('.box');

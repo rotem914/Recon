@@ -328,6 +328,29 @@ pub fn save_player_sound(volume: f64, muted: bool) -> Result<PathBuf, String> {
     write_object(path, object)
 }
 
+/// Whether a recording shows a ring at every left click: Settings' "Click rings in
+/// recordings" (Rotem, 2027-01-01). On unless the file says `"click_rings": false`. Read at
+/// the start of every recording, so the switch holds from the next one.
+pub fn click_rings() -> bool {
+    file_value().as_ref().is_none_or(|value| {
+        value
+            .get("click_rings")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(true)
+    })
+}
+
+/// Writes Settings' switch for the click rings into the config file, every other key kept.
+pub fn save_click_rings(on: bool) -> Result<PathBuf, String> {
+    let path = config_path().ok_or("there is no application data folder to save into")?;
+    let mut object = match file_value() {
+        Some(serde_json::Value::Object(map)) => map,
+        _ => serde_json::Map::new(),
+    };
+    object.insert("click_rings".into(), on.into());
+    write_object(path, object)
+}
+
 /// Writes Settings' checkbox for showing Recon after a screenshot into the config file,
 /// every other key kept.
 pub fn save_show_after_capture(on: bool) -> Result<PathBuf, String> {
@@ -429,6 +452,11 @@ mod tests {
         // shortcut save and across the pointer switch.
         assert!(load().show_after_capture);
         save_show_after_capture(false).unwrap();
+        assert!(!load().show_after_capture);
+        // The click rings: on when the file says nothing, and their save keeps the rest.
+        assert!(click_rings());
+        save_click_rings(false).unwrap();
+        assert!(!click_rings());
         assert!(!load().show_after_capture);
         // The checkbox's own save keeps the other keys, as the shortcut save does.
         assert_eq!(load().hotkey, "Ctrl+Alt+S");

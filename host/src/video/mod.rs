@@ -45,6 +45,9 @@ pub mod reader;
 #[cfg(feature = "stage0-checks")]
 pub mod record_check;
 pub mod recorded;
+pub mod rings;
+#[cfg(feature = "stage0-checks")]
+pub mod rings_check;
 mod saver;
 #[cfg(feature = "stage0-checks")]
 pub mod screen_check;

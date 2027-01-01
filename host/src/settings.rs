@@ -318,6 +318,8 @@ pub struct SettingsView {
     pointer: bool,
     /// The checkbox: Recon's editor comes up after a capture.
     show_after_capture: bool,
+    /// The switch: a recording shows a ring at every left click.
+    click_rings: bool,
 }
 
 fn view(keys: &Keys) -> SettingsView {
@@ -330,7 +332,20 @@ fn view(keys: &Keys) -> SettingsView {
         open_active: keys.open.active,
         pointer: capture_pointer(),
         show_after_capture: show_after_capture(),
+        click_rings: config::click_rings(),
     }
+}
+
+/// The switch for the click rings in a recording (Rotem, 2027-01-01). The file first, as
+/// the pointer's switch is; it holds from the next recording.
+#[tauri::command]
+pub fn editor_settings_click_rings(on: bool) -> Result<SettingsView, String> {
+    config::save_click_rings(on).map_err(|err| format!("NOT SAVED: {err}"))?;
+    crate::log(&format!(
+        "settings: click rings in a recording are {}",
+        if on { "on" } else { "off" }
+    ));
+    editor_settings()
 }
 
 /// The switch for the mouse pointer. The file first: a switch that was not saved is said
